@@ -1,5 +1,5 @@
 import { hallAt, warmHall } from './halls';
-import { HEART_WORLD, keepFor, LAST_WORLD, payMul, systemOf, WORLDS, worldArt } from './worlds';
+import { coatAt, HEART_WORLD, keepFor, LAST_WORLD, payMul, systemOf, WORLDS, worldArt } from './worlds';
 import './fonts.css';
 import { heroUrl } from './herourl';
 import './style.css';
@@ -1485,7 +1485,7 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
     short: tutorial || surv ? 1 : teamShort(runDepth, heroPower(h)) * (foes?.tougher ?? 1),
     endless: surv, goldMul: (surv ? 1 : payMul(depth)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')) * (1 + 0.04 * works('beacon')) * (workOn('road') ? 1.1 : 1) * landGold() * bastionGold() * anchorGold() * pay, oreMul: pay, depth: runDepth, floorName: hl ? hl.name : surv ? 'Survival' : mode === 'deep' ? 'The Deep Run' : FLOORS[depth - 1],
     town: { spiritHeal: 0.04 * works('shrine'), revive: works('shrine') >= 3 ? 0.2 + 0.02 * works('shrine') : 0, rerolls: bl('workshop') ? 1 + Math.floor((bl('workshop') - 1) / 3) : 0 }, practice, tutorial, heartsLeft: 0, keysLeft: 1 - hs.keys, enemyArt: foeArt, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), deep: mode === 'deep', heroModel: heroModel(h),
-    floorArt: worldArt(hl?.world ?? depth), hall: hallAt(hl?.world ?? depth), chestModel: '/models/chest/rift-chest.glb',
+    floorArt: worldArt(hl?.world ?? depth), hall: hallAt(hl?.world ?? depth), coat: coatAt(hl?.world ?? depth), chestModel: '/models/chest/rift-chest.glb',
   });
   app.inert = bare = false;
   if (r.pace) track('battle_pace', { ...r.pace, touch: matchMedia('(pointer: coarse)').matches, cores: navigator.hardwareConcurrency ?? 0 });

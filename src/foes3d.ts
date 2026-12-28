@@ -39,7 +39,7 @@ export interface FoeKit { has(art: number): boolean; top(art: number): number; m
 
 const V = 13; // bump with every rebuild of the figures: the server lets browsers keep it for a year
 /** The five painted views on one sheet of 3 x 2 squares: front, left, back / right, top. */
-const SKIN_GLSL = /* glsl */`uniform sampler2D uSheet; uniform vec4 uBox; uniform float uHas, uLift; varying vec4 vSee; varying float vTopW, vTopY; varying vec3 vRaw;
+const SKIN_GLSL = /* glsl */`uniform sampler2D uSheet; uniform vec4 uCoat, uBox; uniform float uHas, uLift; varying vec4 vSee; varying float vTopW, vTopY; varying vec3 vRaw;
   const float uRelief = .008;
   vec3 view(vec2 q, vec2 cell){ q = clamp(q / uBox.w * .5 + .5, .004, .996); return texture2D(uSheet, vec2((cell.x + q.x) / 3., (1. - cell.y + q.y) / 2.)).rgb; }
   vec3 skin(vec3 base, out float l){ vec3 q = vRaw - uBox.xyz; vec4 w = vSee * uHas; float tp = vTopW * uHas, s = w.x + w.y + w.z + w.w + tp; vec3 c = base * max(0., 1. - s);
@@ -84,7 +84,9 @@ const bytes = (u: string) => fetch(u).then(r => r.ok ? r.arrayBuffer() : null);
 export const warmFoes = (arts: number[] = []) => Promise.allSettled([keepSkins(arts), fetch(`/models/foes/foes.json?v=${V}`).then(r => r.arrayBuffer()), ...arts.map(a => bytes(ONE(a)))]);
 
 /** arts: the figures wanted now; the kit is ready when they are here, and the rest of the set follows quietly. */
-export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: number[] = []): Promise<FoeKit | null> {
+export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: number[] = [], coat = 0): Promise<FoeKit | null> {
+  // v122: the crystal that grows on every foe takes the light of the floor's star (coatAt in worlds.ts); 0 leaves it violet.
+  const uCoat = { value: new THREE.Vector4(0, 0, 0, 0) }; if (coat) { const c = new THREE.Color(coat); uCoat.value.set(c.r, c.g, c.b, 1); }
   const meta = await fetch(`/models/foes/${set}.json?v=${V}`).then(r => r.ok ? r.json() : null).catch(() => null) as { foes: Rec[] } | null; if (!meta) return null;
   let gone = false; const recs = new Map<number, Rec>(), data = new Map<number, ArrayBuffer>(), skinAt = new Map<number, number>();
   const size = (r: Rec) => r.v * 14 + r.i * 2;
@@ -132,7 +134,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
     const box = skinAt.has(art) ? viewOf(geoOf(recs.get(art)!)) : null, uSheet = box ? sheetOf(art) : null;
     const m = new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0, envMapIntensity: 0.6 });
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, u); if (box) Object.assign(sh.uniforms, { uSheet, uHas: uSheet!.has, uBox: { value: box }, uLift: { value: BIG(art) ? 1 : 1.32 } });
+      Object.assign(sh.uniforms, u); if (box) Object.assign(sh.uniforms, { uSheet, uCoat, uHas: uSheet!.has, uBox: { value: box }, uLift: { value: BIG(art) ? 1 : 1.32 } });
       sh.vertexShader = 'attribute vec3 aCol; attribute float aMat; uniform float uTop; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vN0 = normal; vC = aCol; vMt = aMat; vO = position; vH = .62 + .62 * smoothstep(.05, .75, position.y / uTop);');
       sh.fragmentShader = 'uniform vec3 uHue, uEdge; uniform float uGlow, uDis, uRim; uniform vec4 uFlash; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + NOISE + sh.fragmentShader
         .replace('#include <color_fragment>', `
@@ -161,7 +163,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
     if (box) { const base = m.onBeforeCompile.bind(m); m.onBeforeCompile = (sh, rr) => { base(sh, rr);
       sh.vertexShader = 'attribute vec4 aSee; attribute float aTop; varying vec4 vSee; varying float vTopW, vTopY; varying vec3 vRaw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSee = aSee; vTopW = aTop; vRaw = position; vTopY = uTop;');
       sh.fragmentShader = SKIN_GLSL + sh.fragmentShader.replace('diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));', `
-          float pl; { vec3 pc = skin(pow(vC, vec3(2.2)), pl); pc = mix(pc, pc * (.55 + .75 * hu / max(max(hu.r, hu.g), max(hu.b, .05))), (gl + cr) * .55); pc = max(mix(vec3(dot(pc, vec3(.333))), pc, 1.3 + .2 * max(cr, gl)), 0.); cc = pow(pc, vec3(1.18)) * .74 * uLift * mix(mix(.62, .84, step(1.01, uLift)), 1.12, smoothstep(.0, .75, vRaw.y / vTopY)); }
+          float pl; { vec3 pc = skin(pow(vC, vec3(2.2)), pl); { float vi = smoothstep(.06, .34, (min(pc.r, pc.b) - pc.g) / max(max(pc.r, pc.b), .02)) * uCoat.w; pc = mix(pc, uCoat.rgb * (pl * 1.5 + .02), vi); } pc = mix(pc, pc * (.55 + .75 * hu / max(max(hu.r, hu.g), max(hu.b, .05))), (gl + cr) * .55); pc = max(mix(vec3(dot(pc, vec3(.333))), pc, 1.3 + .2 * max(cr, gl)), 0.); cc = pow(pc, vec3(1.18)) * .74 * uLift * mix(mix(.62, .84, step(1.01, uLift)), 1.12, smoothstep(.0, .75, vRaw.y / vTopY)); }
           diffuseColor.rgb = cc * (1.0 - .45 * (gl + fx));`)
         .replace('rim * uRim * .85', 'rim * uRim * .46 + (vec3(.10, .09, .12) + uHue * .62) * step(1.01, uLift) * smoothstep(.55, .95, 1. - abs(dot(normalize(normal), normalize(vViewPosition)))) * smoothstep(.1, .7, vN0.y) * .55')
         .replace('cr * (.22 + .30 * uGlow)', 'cr * (.34 + .34 * uGlow)')
@@ -169,14 +171,14 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
         .replace('float metalnessFactor = mt * .4;', 'float metalnessFactor = mt * .35;')
         .replace('float roughnessFactor = mix(.80, .60, mt);', 'float roughnessFactor = mix(.92, .62, mt) - .16 * smoothstep(.1, .45, pl) * mt;')
         .replace('#include <normal_fragment_maps>', '{ vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), a = cross(dy, normal), b = cross(normal, dx); float h = pl * uRelief, dt = dot(dx, a); vec3 g = sign(dt) * (dFdx(h) * a + dFdy(h) * b); normal = normalize(abs(dt) * normal - g); }'); };
-      const key = 'foe-skin78'; m.customProgramCacheKey = () => key; return m; }
+      const key = 'foe-skin122'; m.customProgramCacheKey = () => key; return m; }
     m.customProgramCacheKey = () => 'foe-fig'; return m;
   };
   // Where a pillar hides a foe, a faint warm shape shows through it, so the player still sees what the bolts fly at.
   const xMat = new THREE.MeshBasicMaterial({ color: 0xffb259, transparent: false, blending: THREE.CustomBlending, opacity: 0.32, /* custom blending keeps it in the opaque pass: after the room, before any figure, so a figure never washes itself */ depthWrite: false, depthFunc: THREE.GreaterDepth, toneMapped: false, stencilWrite: true, stencilRef: 7, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
 
   function make(art: number): FoeFig {
-    const r = recs.get(art)!, geo = geoOf(r), u: U = { uTop: { value: r.top }, uHue: { value: new THREE.Color(0xa050ff) }, uGlow: { value: 1 }, /* wide flat stone catches too much edge light */ uRim: { value: r.plan === 'dais' ? 0.06 : r.plan === 'chest' || r.plan === 'hearth' ? 0.45 : 1 }, uFlash: { value: new THREE.Vector4() }, uDis: { value: 0 }, uEdge: { value: new THREE.Color(0xff8a3a) } };
+    const r = recs.get(art)!, geo = geoOf(r), u: U = { uTop: { value: r.top }, uHue: { value: new THREE.Color(coat || 0xa050ff) }, uGlow: { value: 1 }, /* wide flat stone catches too much edge light */ uRim: { value: r.plan === 'dais' ? 0.06 : r.plan === 'chest' || r.plan === 'hearth' ? 0.45 : 1 }, uFlash: { value: new THREE.Vector4() }, uDis: { value: 0 }, uEdge: { value: new THREE.Color(0xff8a3a) } };
     const bones: Bone[] = [], B: Record<string, Bone> = {}, rest: THREE.Vector3[] = [];
     for (const [n, p, x, y, z] of r.bones) { const b = new THREE.Bone(); b.name = n; const q = p < 0 ? [0, 0, 0] : r.bones[p].slice(2) as number[]; b.position.set(x - q[0], y - q[1], z - q[2]); rest.push(b.position.clone()); if (p >= 0) bones[p].add(b); bones.push(b); B[n] = b; }
     const mat = paint(u, art), mesh = new THREE.SkinnedMesh(geo, mat), group = new THREE.Group(), body = new THREE.Group();

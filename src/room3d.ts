@@ -57,7 +57,7 @@ export interface Proj { x: number; y: number; k: number }
 export interface Room3DOpts {
   stage: HTMLElement; W: number; H: number; WW: number; WH: number; top: number; door: { x: number; w: number }; spot: { x: number; y: number };
   /** the figures this floor will bring, the first room's first */ arts?: number[]; /** how many of them stand in the first room */ first?: number;
-  hall: HallName; props: HTMLImageElement[]; foes: HTMLImageElement[]; heroArt: HTMLImageElement;
+  hall: HallName; /** v122: the colour of the crystal on the foes; 0: violet */ coat?: number; props: HTMLImageElement[]; foes: HTMLImageElement[]; heroArt: HTMLImageElement;
   heroModel?: string; chestModel?: string; phone: boolean; reduced: () => boolean;
   /** The WebGL context was lost mid-run: the caller drops this room and draws the rest of the run in 2D. */
   onLost?: () => void;
@@ -165,7 +165,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const pal = { accent: new THREE.Color(pics.art.accent), sky: new THREE.Color(pics.art.sky) };
 
   const scene = new THREE.Scene();
-  const foeKitP = new URLSearchParams(location.search).has('flatfoes') ? Promise.resolve(null) : loadFoes('foes', o.arts), lootKitP = loadFoes('loot'), arts = o.arts ?? [], first = arts.slice(0, o.first ?? 5), skinsP = keepSkins(first);
+  const foeKitP = new URLSearchParams(location.search).has('flatfoes') ? Promise.resolve(null) : loadFoes('foes', o.arts, (o.coat = q.has('debug3d') && q.has('coat') ? parseInt(q.get('coat')!, 16) : o.coat)), lootKitP = loadFoes('loot'), arts = o.arts ?? [], first = arts.slice(0, o.first ?? 5), skinsP = keepSkins(first);
   // One deadline for everything the cover waits for: it lifts by itself at 25 s, and the room must be there first.
   const t0 = performance.now(), wait = (ms: number, by = 21000) => new Promise<null>(r => setTimeout(() => r(null), Math.max(0, Math.min(ms, t0 + by - performance.now()))));
   const heroP = o.heroModel ? heroActor(o.heroModel, 2, undefined, { run: true }).catch(() => null) : null;
@@ -507,7 +507,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       r.yaw = Math.atan2(g.dx, g.dy / S); r.col = '?'; r.f.reset(); figRecs.set(keyObj, r);
     }
     r.stamp = frame; r.f.group.visible = true;
-    if (r.col !== p.col) { r.col = p.col; if (/^h-?\d+$/.test(p.col)) FIG_HUE.setHSL(+p.col.slice(1) / 360, 0.95, 0.5); else FIG_HUE.setHex(0x8f35ff); r.f.hue(FIG_HUE); }
+    if (r.col !== p.col) { r.col = p.col; if (/^h-?\d+$/.test(p.col)) FIG_HUE.setHSL(+p.col.slice(1) / 360, 0.95, 0.5); else FIG_HUE.setHex(o.coat || 0x8f35ff); r.f.hue(FIG_HUE); }
     // It turns to its heading at a body's pace, a big one slower, so no figure ever flips.
     const big = g.r > 22, want = Math.atan2(g.dx, g.dy / S); let d = want - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const cap = (big ? 5 : 11) * g.dt; r.yaw += Math.max(-cap, Math.min(cap, d * (1 - Math.exp(-g.dt * 12))));
     const sc = figScale(p.art, g.r) * vary, x = X(g.x), z = Z(g.y), c = Math.cos(r.yaw), sn = Math.sin(r.yaw), kx = g.kx, kz = g.ky / S;
