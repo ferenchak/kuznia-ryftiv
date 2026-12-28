@@ -1,0 +1,21 @@
+import {createRequire} from 'module'; const {chromium}=createRequire('/home/user/kuznia-ryftiv/')('playwright');
+import http from 'http'; import fs from 'fs';
+const D='/home/user/corner-page3', mt={html:'text/html',js:'text/javascript',json:'application/json',webp:'image/webp',glb:'model/gltf-binary'};
+const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0],f=D+(u==='/'?'/index.html':u);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':mt[f.split('.').pop()]});r.end(fs.readFileSync(f))}).listen(0);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const [w,h,dpr,tag]=process.argv.slice(2);
+const p=await b.newPage({viewport:{width:+w,height:+h},deviceScaleFactor:+dpr,reducedMotion:'reduce'});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>m.type()==='error'&&console.log(m.text().slice(0,700)));
+await p.goto(`http://localhost:${srv.address().port}/`);await p.waitForFunction(()=>document.body.dataset.ready,null,{timeout:80000});
+const s=async n=>{await p.waitForTimeout(1500);await p.screenshot({path:`/tmp/w/a-${tag}-${n}.png`,timeout:60000})};
+const mk=await p.evaluate(()=>{const {T,gl,scene,eye,uOn,banks}=window.corner.lab,N=1536,rt=new T.WebGLRenderTarget(N,N);const hid=[];scene.traverse(o=>{if((o.material&&o.material.map&&o.isMesh&&!o.material.vertexColors&&o.geometry.type==='PlaneGeometry')||o.isSprite){hid.push(o);o.visible=false}});uOn.value=0;gl.setRenderTarget(rt);gl.setClearColor(0,0);gl.clear();gl.render(scene,eye);const a=new Uint8Array(N*N*4);gl.readRenderTargetPixels(rt,0,0,N,N,a);gl.setRenderTarget(null);const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),d=x.createImageData(N,N);for(let y=0;y<N;y++)for(let i=0;i<N;i++){const q=(y*N+i)*4,s=((N-1-y)*N+i)*4;d.data[q]=d.data[q+1]=d.data[q+2]=a[s+3];d.data[q+3]=255}x.putImageData(d,0,0);return c.toDataURL('image/png')});fs.writeFileSync('/tmp/w/mask.png',Buffer.from(mk.split(',')[1],'base64'));process.exit(0);
+await p.click('#signs .clear'); await s('1gate');
+// taps on the picture itself, heap by heap
+const tapAll=async k=>{for(let j=0;j<k;j++){const xy=await p.evaluate(()=>{const c=window.corner,g=c.lands.find(q=>q.state==='free');if(!g)return null;for(let j=0;j<g.heaps;j++){const q=c.part['cover'+g.i+j];if(!q.userData.off){const a=q.userData.at;return c.screen(a[0],a[1],a[2]+.9)}}return null});if(!xy)break;await p.mouse.click(xy[0],xy[1]);await p.waitForTimeout(500)}};
+await tapAll(4); await s('2half'); await tapAll(6); await s('3open');
+await p.click('#home'); await p.waitForTimeout(900);
+const c=await p.evaluate(()=>{const c=window.corner,l=c.lots[2];return c.screen(l.c[0],l.c[1],l.z+1.6)}); await p.mouse.click(c[0],c[1]); await s('4lift');
+const m=p.locator('#signs .here'); console.log('places',await m.count()); await m.first().click(); await s('5moved');
+await p.evaluate(()=>window.corner.set({x:6,y:-12,zoom:window.corner.zoom()*1.6})); await s('6close');
+await p.evaluate(()=>window.corner.set({x:-6,y:-2})); await s('7left');
+console.log(await p.evaluate(()=>window.corner.lands.map(l=>l.state+l.left)), await p.textContent('#say'));
+await b.close();srv.close();

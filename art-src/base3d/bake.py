@@ -67,9 +67,11 @@ def run(S, cam, out, houses):
     haze = [o for o in S.objects if o.type == 'MESH' and any(s.material and s.material.name.startswith('haze') for s in o.material_slots)]
     boats = [e for e in S.objects if e.type == 'EMPTY' and e.name.startswith('sail')]; groups = {}
     for i, e in enumerate(boats): groups['barge%d' % i] = [q for q in tree(e) if q.type == 'MESH' and q not in haze]; groups['haze%d' % i] = [q for q in tree(e) if q in haze]
+    covers = [e for e in S.objects if e.type == 'EMPTY' and e.name.startswith('cover')]      # what lies on the wild land: every heap goes by itself
+    for e in covers: groups[e.name] = [q for q in tree(e) if q.type == 'MESH']
     groups['film'] = [o for o in S.objects if o.name.startswith('film')]; taken |= {q for v in groups.values() for q in v}
     groups['town'] = [o for o in S.objects if o.type == 'MESH' and o not in taken and not o.hide_render]
-    old = [o for v in groups.values() for o in v]; pivot = {'barge%d' % i: list(e.matrix_world.translation) for i, e in enumerate(boats)}; pivot.update({'haze%d' % i: pivot['barge%d' % i] for i in range(len(boats))}); pivot['film'] = list(groups['film'][0].matrix_world.translation)
+    old = [o for v in groups.values() for o in v]; pivot = {'barge%d' % i: list(e.matrix_world.translation) for i, e in enumerate(boats)}; pivot.update({'haze%d' % i: pivot['barge%d' % i] for i in range(len(boats))}); pivot.update({e.name: list(e.matrix_world.translation) for e in covers}); pivot['film'] = list(groups['film'][0].matrix_world.translation)
     film = groups['film'][0]; fc = fetch(film.data.color_attributes['c'].data, 'color', 4)[:, :3] * 1.6
     made = {n: solid(v, 'k-' + n, to_cam) for n, v in groups.items() if v and n != 'film'}
     for o in old:

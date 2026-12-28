@@ -31,12 +31,25 @@ PATH = mat('path', (.13, .11, .08), bump=.8, scale=1.1, col2=(.31, .27, .21)); C
 SLATE = mat('slate', (.115, .12, .13), bump=.7, scale=1.6, col2=(.24, .23, .21)); RED = mat('red', (.42, .07, .04), bump=.5, scale=9); COPPER = mat('copper', (.42, .17, .08), rough=.45, bump=.3); FIRE = mat('fire', (1, .32, .05), emit=9); CREAM = mat('cream', (.75, .66, .5))
 
 # x to the right, y away from the viewer, z up. A lot: the yard's outline, its height, the door's point and the way it looks
-LOTS = [dict(p=[(-9.6, 4.4), (-4.2, 3.6), (-2.2, 4.8), (-2.6, 9.2), (-5.2, 10.4), (-9.2, 9.4)], z=5.2, c=(-5.9, 7.1), turn=8),
-        dict(p=[(1.6, 2.0), (4.0, .8), (8.8, 1.6), (9.4, 5.6), (6.6, 7.2), (2.2, 6.4)], z=3.6, c=(5.5, 4.1), turn=-10),
-        dict(p=[(-9.4, -5.8), (-4.6, -6.6), (-2.6, -4.6), (-2.4, -1.0), (-5.0, .4), (-9.0, -.6)], z=1.6, c=(-5.9, -3.1), turn=10),
-        dict(p=[(-4.4, 12.6), (-1.6, 11.4), (2.4, 11.4), (5.0, 12.8), (5.4, 16.6), (2.6, 18.6), (-2.2, 18.6), (-4.8, 16.6)], z=7.9, c=(.3, 15.2), turn=0)]      # the Keep's, on the crest
-CY, RX, RY = 2.4, 12.4, 16.6      # the island's middle and half-widths
-STREET = [(1.6, -11.5, 0), (1.3, -8, .5), (.2, -5, 1.3), (-.9, -2, 2.0), (-.4, .8, 2.8), (.2, 3.4, 3.7), (-.8, 6.0, 4.7), (.3, 8.6, 5.7), (.35, 11.2, 7.3)]
+LOTS = [dict(p=[(-10.8, 4.2), (-4.4, 3.3), (-2.3, 4.6), (-2.6, 9.6), (-5.4, 11.0), (-10.4, 10.0)], z=4.6, c=(-6.4, 7.2), turn=8),
+        dict(p=[(1.7, 2.0), (4.2, .5), (9.8, 1.3), (10.4, 6.0), (7.0, 7.7), (2.3, 6.7)], z=3.2, c=(6.0, 4.2), turn=-10),
+        dict(p=[(-10.4, -6.4), (-5.0, -7.3), (-2.7, -4.9), (-2.5, -.9), (-5.2, .5), (-10.0, -.4)], z=1.5, c=(-6.4, -3.3), turn=10),
+        dict(p=[(-5.0, 12.6), (-1.6, 11.4), (2.4, 11.4), (6.6, 12.6), (7.6, 17.2), (4.2, 20.8), (-3.0, 20.8), (-5.8, 17.8)], z=6.6, c=(.8, 16.0), turn=0)]      # the Keep's, on the crest
+CY, RX, RY = 2.4, 14.6, 19.6      # the middle and half-widths of the cared-for land
+# The wild land. It is the same island, but dead or solid stone, behind a wall with a chained gate; the Keep's level and a clearing run open
+# it (LAND in src/data.ts: the south shelf at Keep 3, the far ledge at 5, the tapped spur at 7). Two yards lie finished under each cover.
+# Middle, half-widths, height, the gate, the lane that ends at it, the middles of its yards, and the heaps that cover it.
+WILD = [dict(at=(10.2, -13.2), r=(9.0, 5.4), z=.25, to=(3.6, -13.2), lane=[(2.2, -13.2), (3.4, -13.2)], kind='waste', yards=[(6.9, -13.8), (13.4, -13.2)],
+             heaps=[(5.4, -11.9), (5.3, -15.2), (8.3, -13.5), (8.8, -16.3), (11.3, -11.5), (11.7, -14.7), (14.7, -12.3), (14.8, -15.2)]),
+        dict(at=(-17.2, 1.4), r=(7.4, 11.8), z=3.0, to=(-12.0, 1.4), lane=[(-5.95, 1.05), (-8.2, .75), (-10.0, 1.1), (-11.6, 1.4)], kind='ruin', yards=[(-16.2, 7.0), (-16.0, -1.4)],
+             heaps=[(-14.2, 9.4), (-18.0, 8.6), (-15.6, 5.8), (-19.0, 4.4), (-15.2, 2.0), (-14.2, -1.7), (-18.2, -.6), (-16.4, -4.2)]),
+        dict(at=(-8.8, -13.2), r=(11.6, 5.4), z=.25, to=(-.6, -13.2), lane=[(1.0, -13.2), (-.4, -13.2)], kind='stone', yards=[(-5.0, -13.8), (-12.4, -13.2)],
+             heaps=[(-3.2, -12.2), (-3.6, -15.3), (-6.6, -13.6), (-9.8, -11.9), (-9.6, -15.6), (-12.8, -13.4), (-15.8, -11.6), (-15.6, -15.0)])]
+for w_, W_ in enumerate(WILD):
+    for n_, (cx_, cy_) in enumerate(W_['yards']): LOTS.append(dict(p=[(cx_ + 3.1 * k_ * math.cos(t), cy_ + 2.55 * k_ * math.sin(t)) for t, k_ in ((.35, 1), (1.0, 1.08), (2.1, .98), (2.8, 1.08), (3.6, 1), (4.3, 1.06), (5.2, .98), (5.9, 1.08))], z=W_['z'], c=(cx_, cy_), turn=0, w=w_, to=W_['to'] if n_ == 0 else tuple((W_['yards'][0][k] + W_['yards'][1][k]) / 2 for k in (0, 1))))
+def wild(x, y): return min(math.hypot((x - w['at'][0]) / w['r'][0], (y - w['at'][1]) / w['r'][1]) for w in WILD)
+def way_to(L): return L['to'] if 'to' in L else min(WAY, key=lambda w: math.dist(w[:2], L['c']))
+STREET = [(1.8, -17.2, .1), (1.5, -14.2, .1), (1.6, -11.4, .1), (1.3, -8, .5), (.2, -5, 1.2), (-.9, -2, 1.8), (-.4, .8, 2.5), (.2, 3.4, 3.2), (-.6, 6.0, 4.1), (.3, 8.6, 5.0), (.35, 11.2, 6.2)]
 def seg(px, py, a, b):
     dx, dy = b[0] - a[0], b[1] - a[1]; t = max(0, min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy))); return math.hypot(px - a[0] - t * dx, py - a[1] - t * dy), t
 def metal(name, col, col2, rough=.42):
@@ -68,20 +81,29 @@ def inside(x, y, P):
     return r
 def edge(x, y, P): return min(seg(x, y, a, b)[0] for a, b in zip(P, P[1:] + P[:1]))
 # The spring under the Keep cools the reactor and runs round the Forge, under the jetty and over the edge
-BROOK = [(4.0, 11.75, 5.75), (4.15, 10.4, 5.6), (4.75, 9.1, 5.35), (6.1, 8.25, 5.0), (8.0, 7.75, 4.6), (9.7, 6.7, 4.15), (10.3, 4.4, 3.6), (10.35, 1.6, 3.1), (10.1, -1.2, 2.6), (9.7, -3.3, 2.1), (9.35, -4.8, 1.75)]
+BROOK = [(4.4, 11.75, 4.9), (4.55, 10.6, 4.75), (5.2, 9.5, 4.5), (6.8, 8.95, 4.2), (9.0, 8.4, 3.9), (11.0, 7.1, 3.55), (11.9, 4.4, 3.1), (12.0, 1.6, 2.7), (11.9, -1.2, 2.3), (12.2, -3.4, 1.9), (13.3, -4.7, 1.55), (14.7, -5.6, 1.2)]
 def brook(x, y):
     best = (99, 0)
     for a, b in zip(BROOK, BROOK[1:]):
         d, t = seg(x, y, a, b)
         if d < best[0]: best = (d, a[2] + (b[2] - a[2]) * t)
     return best
-SHELF = (-6.5, 12.0, 6.0)      # level ground for the ring
+SHELF = (-9.5, 14.0, 5.9)      # level ground for the ring
 STEP = 1.05      # the slope was cut into terraces of this height
 def terrace(h):
     k = h / STEP; i = math.floor(k); f = k - i; return (i + .28 * f + .72 * min(1, max(0, (f - .86) / .1))) * STEP
 def ground(x, y):
+    a = mainland(x, y); q, w = min((math.hypot((x - w['at'][0]) / w['r'][0], (y - w['at'][1]) / w['r'][1]), i) for i, w in enumerate(WILD))
+    if q > 1.6 or street(x, y)[0] < .92: return a
+    ls = [L for L in LOTS if L.get('w') == w]; L = next((k for k in ls if inside(x, y, k['p'])), None); wz = WILD[w]['z']; n = noise.fractal(Vector((x * .5, y * .5, 40 + w)), 1, 2, 4); rim = q + .13 * noise.noise(Vector((x * .42, y * .42, 50 + w))) + .05 * noise.noise(Vector((x * 1.5, y * 1.5, 50)))
+    if L: b = (L['z'] + .04 * noise.noise(Vector((x * 2, y * 2, 5))), 1)
+    else:
+        e = min(1, min(edge(x, y, k['p']) for k in ls) / 1.2, max(0, street(x, y)[0] - .9)); h = wz + n * .5 * e; b = (h, 3 if n > .05 or rim > .86 else 0)
+        if rim > .9: b = (h - (rim - .9) ** 1.25 * 17 - min(1, (rim - .9) / .05) * 2.2 * abs(noise.fractal(Vector((x * .8, y * .8, 4)), 1, 2, 5)), 3)
+    t = max(a, b); d = 3.6 - abs(a[0] - b[0]); return (t[0] + (d * d / 14.4 if d > 0 and rim > .88 and t[1] == 3 else 0), t[1])      # one island: the crack between is shallow
+def mainland(x, y):
     """height and what lies there: 0 grass, 1 yard, 2 street, 3 rock"""
-    n = noise.fractal(Vector((x * .22, y * .22, 3)), 1, 2, 4); base = (y + 11.5) * .285 + n * .7 ; base = terrace(base) + .1 * noise.noise(Vector((x * 1.4, y * 1.4, 0)))
+    n = noise.fractal(Vector((x * .22, y * .22, 3)), 1, 2, 4); base = max(.1, (y + 11.5) * .248 + n * .7) ; base = terrace(base) + .1 * noise.noise(Vector((x * 1.4, y * 1.4, 0)))
     d, sz = street(x, y); w = .92
     if d < w: return sz + .02 * noise.noise(Vector((x * 5, y * 5, 1))), 2
     for L in LOTS:
@@ -103,12 +125,12 @@ def ground(x, y):
     if rim > .9: q = min(1, (rim - .9) / .05); base -= (rim - .9) ** 1.3 * 46 + q * 1.4 * abs(noise.fractal(Vector((x * .9, y * .9, 4)), 1, 2, 5)); return base, 3
     return base, kind
 
-N = 220 if os.environ.get('BAKE') else 300; R = 14.0; V, F, M = [], [], []
-for j in range(N + 1):
-    for i in range(N + 1): x, y = -R + 2 * R * i / N, -14.6 + 34.6 * j / N; h, k = ground(x, y); V.append((x, y, h)); M.append(k)
-for j in range(N):
-    for i in range(N):
-        a = j * (N + 1) + i; q = (a, a + 1, a + N + 2, a + N + 1)
+NX, NY = (320, 306) if os.environ.get('BAKE') else (450, 430); V, F, M = [], [], []
+for j in range(NY + 1):
+    for i in range(NX + 1): x, y = -25 + 45 * i / NX, -20.6 + 43 * j / NY; h, k = ground(x, y); V.append((x, y, h)); M.append(k)
+for j in range(NY):
+    for i in range(NX):
+        a = j * (NX + 1) + i; q = (a, a + 1, a + NX + 2, a + NX + 1)
         if min(V[t][2] for t in q) > -9: F.append(q)
 me = bpy.data.meshes.new('land'); me.from_pydata(V, [], F); land = bpy.data.objects.new('land', me); S.collection.objects.link(land)
 for m in (GRASS, EARTH, EARTH, ROCK): me.materials.append(m)
@@ -131,15 +153,15 @@ class Stones:
                     x, y, z = [q * d / 2 * (1 + random.uniform(-wob, wob)) for q, d in zip((ix, iy, iz), size)]; s.v.append((c[0] + x * ca - y * sa, c[1] + x * sa + y * ca, c[2] + z + x * up))
         s.f += [tuple(b + i for i in q) for q in BOX]
 HOUSES = [(3.7, -4.6, -28, 1.7, 2.2), (6.7, -3.6, 12, 1.5, 1.9), (3.9, -8.2, -24, 1.6, 2.3), (-6.7, 2.0, 40, 1.5, 2.0), (-3.4, 2.1, 24, 1.45, 1.8), (-4.9, -9.0, 30, 1.6, 2.0)]
-LANES = [[(-6.5, 11.2), (-5.4, 10.8), (-3.2, 10.6), (-1.6, 9.6), (.2, 9.0)], [(.3, -1.3), (3.2, -1.2), (6.4, -.9), (9.6, -1.2)], [(1.2, -9.9), (3.6, -10.6), (6.0, -9.6)]]      # to the jetty, to the wreck
+LANES = [[(-9.3, 12.9), (-7.0, 12.3), (-3.6, 11.0), (-1.7, 10.0), (.2, 9.4)], [(.3, -1.3), (3.2, -1.2), (6.4, -.9), (11.2, -1.2)], [(1.2, -9.9), (3.6, -10.6), (6.0, -9.6)]] + [w['lane'] for w in WILD]      # to the jetty, to the wreck
 ROUND = {1: [(6.9, -4.55), (5.6, -4.75), (5.15, -3.2), (5.0, -1.1)], 3: [(-5.95, 1.05), (-4.9, .95), (-4.1, .5), (-3.2, .2), (-2.1, .1), (-1.0, -.3)], 4: [(-2.95, 1.1), (-2.65, .15)]}      # doors whose way must go round a neighbour
 for i_, (x, y, t_, w_, d_) in enumerate(HOUSES):      # from every door to the street or to a lane
     if i_ in ROUND: LANES.append(ROUND[i_]); continue
-    a_ = math.radians(t_); q = d_ / 2 + .4; a = (x + math.sin(a_) * q, y - math.cos(a_) * q); P_ = [w[:2] for w in WAY] + [(u[0] + (v[0] - u[0]) * k / 8, u[1] + (v[1] - u[1]) * k / 8) for L_ in LANES[:3] for u, v in zip(L_, L_[1:]) for k in range(9)]
+    a_ = math.radians(t_); q = d_ / 2 + .4; a = (x + math.sin(a_) * q, y - math.cos(a_) * q); P_ = [w[:2] for w in WAY] + [(u[0] + (v[0] - u[0]) * k / 8, u[1] + (v[1] - u[1]) * k / 8) for L_ in LANES[:6] for u, v in zip(L_, L_[1:]) for k in range(9)]
     P_ = [q for q in P_ if not any(inside(*q, L['p']) for L in LOTS)]; b = min(P_, key=lambda q: math.dist(q, a) + max(0, q[1] - a[1]) * .6); LANES.append([a, b])
 def lane_gap(x, y): return min(seg(x, y, a, b)[0] for L_ in LANES for a, b in zip(L_, L_[1:]))
 FEED = min(WAY, key=lambda w: abs(w[1] - 7.1))      # where the reactor's channel meets the street
-END = -10.6      # the street ends at a barrier: new land will grow on from here
+END = -10.9      # the street ends at a barrier: new land will grow on from here
 # cobbles of the street, its kerb and the line of light
 cob, wall, line, hull = Stones(), Stones(), Stones(), Stones()
 dist = 0
@@ -157,7 +179,7 @@ for a, b in zip(WAY, WAY[1:]):
         for sgn in (-1, 1):
             x, y = c[0] + nx * 1.02 * sgn, c[1] + ny * 1.02 * sgn
             if lane_gap(x, y) > .55 and math.dist((x, y), (FEED[0] + 1.02, FEED[1])) > .55 and not any(inside(x + nx * sgn * .5, y + ny * sgn * .5, L_['p']) or edge(x, y, L_['p']) < .8 for L_ in LOTS): wall.add((x, y, c[2] + .16), (.24, .19, .34), an, .2, up)
-pave = []
+pave = []; crown_ = []      # crown_: the tops of the walls, where merlons and iron stand
 # retaining walls: only where the ground falls away from a yard; the street side stays open
 for L in LOTS:
     P = L['p']
@@ -165,9 +187,11 @@ for L in LOTS:
         n = max(1, round(math.dist(a, b) / .42)); an = math.atan2(b[1] - a[1], b[0] - a[0])
         for i in range(n):
             t = (i + .5) / n; x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t; ox, oy = math.sin(an), -math.cos(an)
-            if street(x, y)[0] < 1.9: continue
+            if street(x, y)[0] < 1.9 or 'to' in L and math.dist((x, y), L['to']) < 1.0: continue
             out = ground(x + ox * 1.1, y + oy * 1.1)[0]; low = min(out, L['z']) - .5; top = max(L['z'] + .34, min(out, L['z'] + 1.2) + .1); z = low; row = 0
             while z < top: h = random.uniform(.2, .3); (hull if noise.noise(Vector((x * .55, y * .55, 31))) > .2 and row % 4 < 3 else wall).add((x + (.1 if row % 2 else -.1) * math.cos(an), y + (.1 if row % 2 else -.1) * math.sin(an), z + h / 2), (.42, .36, h), an, .1); z += h; row += 1
+            crown_.append((x, y, z, an, i))
+    if 'to' in L: continue
     # flagstones from the door to the street
     d0 = min(WAY, key=lambda w: math.dist(w[:2], L['c'])); 
     for i in range(26):
@@ -201,7 +225,86 @@ TREES = [leafy('oak1', crown(1.5, .75), 420, .17, G1, .13), leafy('oak2', crown(
 BUSH = [leafy('bush1', [(0, 0, .12, .33), (.28, .1, .08, .25)], 260, .12, G1), leafy('bush2', [(0, 0, .1, .28)], 260, .11, G3), leafy('bloom', [(0, 0, .1, .26), (.2, -.1, .06, .18)], 170, .09, LILAC)]
 TUFTS = [leafy('t%d' % i, [(random.uniform(-.2, .2), random.uniform(-.2, .2), 0, .1) for _ in range(5)], 26, .11, TUFT) for i in range(3)]
 def put(e, x, y, z, s, a=None): o = bpy.data.objects.new(e.name, e); o.location = (x, y, z); o.scale = (s,) * 3; o.rotation_euler = (0, 0, random.uniform(0, 6.28) if a is None else a); S.collection.objects.link(o); return o
+def spire(x, y, z, rad, h, m=None, n=8, iron=True):
+    """a needle roof: thin, slightly hollow in its line, with crockets on the edges and an iron point"""
+    v = []; prof = [(1.12, 0), (1.0, .05), (.62, .30), (.34, .58), (.13, .86), (.03, 1)]
+    for k, t in prof: v += [(x + math.cos((i + .5) * 6.2832 / n) * rad * k, y + math.sin((i + .5) * 6.2832 / n) * rad * k, z + h * t) for i in range(n)]
+    f = [(a + i, a + (i + 1) % n, a + n + (i + 1) % n, a + n + i) for a in range(0, n * (len(prof) - 1), n) for i in range(n)]; o = [join('spire', v, f, m or DARK)]; q = Stones()
+    for i in range(n):
+        if rad < .3 and i % 2: continue
+        an = (i + .5) * 6.2832 / n
+        for j in range(1, 5 if rad > .5 else 3): t = j / (5 if rad > .5 else 3); k = 1.0 - t * .98 + (t * t - t) * .55; q.add((x + math.cos(an) * rad * (k + .05), y + math.sin(an) * rad * (k + .05), z + h * t), (rad * .16 + .03, .05, rad * .16 + .06), an, .1)
+    if iron: q.add((x, y, z + h + rad * .5), (.045, .045, rad * 1.3 + .1), 0, 0); q.add((x, y, z + h + rad * .35), (rad * .5 + .06, .04, .045), 0, 0); q.add((x, y, z + h + rad * .35), (.04, rad * .5 + .06, .045), 0, 0)
+    return o + [join('crockets', q.v, q.f, IRON)]
+def pinnacle(x, y, z0, z1, s=.3):      # a square pier under its own small spire
+    q = Stones(); n = max(1, round((z1 - z0) / .5)); h = (z1 - z0) / n; [q.add((x, y, z0 + (i + .5) * h), (s * (1.12 if i == n - 1 else 1), s * (1.12 if i == n - 1 else 1), h - .02), 0, .03) for i in range(n)]; return [join('pier', q.v, q.f, STONE, .02)] + spire(x, y, z1, s * .62, s * 3.6, n=4)
+def flying(cx, cy, an, r0, r1, z0, z1, foot):      # a pier outside and half an arch that leans on the wall
+    c, s = math.cos(an), math.sin(an); o = pinnacle(cx + c * r1, cy + s * r1, foot, z0 + .45, .36)
+    line = [(r1 + (r0 - r1) * i / 8, z0 + (z1 - z0) * math.sin(i * math.pi / 16)) for i in range(9)]; b = ([], []); wedges(b, 0, 0, 0, 1, line, .3, .2)
+    return o + [join('fly', [(cx + c * X - s * Y, cy + s * X + c * Y, Z) for X, Y, Z in b[0]], b[1], STONE, .02)]
+def lancet(x, y, z, w, h, pane=None, m=None, t=.12):      # a pointed window or door that looks to -y
+    P = [(-w / 2, 0), (w / 2, 0), (w / 2, h * .55), (w * .3, h * .82), (0, h), (-w * .3, h * .82), (-w / 2, h * .55)]; o = [join('pane', [(x + a, y, z + b) for a, b in P], [tuple(range(7))], pane or WARM)]; q = Stones()
+    for (a, b), (c, d) in zip(P[1:], P[2:] + P[:1]):
+        L_ = math.hypot(c - a, d - b); g = math.atan2(d - b, c - a); b0 = len(q.v); q.add((0, 0, 0), (L_ + t * .7, .16, t), 0, .02)
+        for i in range(b0, b0 + 8): X, Y, Z = q.v[i]; q.v[i] = (x + (a + c) / 2 + X * math.cos(g) - Z * math.sin(g), y - .05 + Y, z + (b + d) / 2 + X * math.sin(g) + Z * math.cos(g))
+    q.add((x, y - .04, z + h * .36), (.045, .06, h * .72), 0, 0); return o + [join('tracery', q.v, q.f, m or STONE, .015)]
+def spikes(a, b, n, h=.42):      # a row of iron points from a to b
+    q = Stones(); an = math.atan2(b[1] - a[1], b[0] - a[0])
+    for i in range(n):
+        t = (i + .5) / n; c = [a[k] + (b[k] - a[k]) * t for k in range(3)]; e = len(q.v); hh = h * (1.35 if i % 3 == 1 else 1); q.add((c[0], c[1], c[2] + hh / 2), (.075, .075, hh), an, 0)
+        for m in range(e, e + 8):
+            if q.v[m][2] > c[2] + hh * .6: q.v[m] = (c[0] + (q.v[m][0] - c[0]) * .1, c[1] + (q.v[m][1] - c[1]) * .1, q.v[m][2])
+    L_ = math.dist(a, b); e = len(q.v); q.add((0, 0, .1), (L_, .05, .05), 0, 0); q_ = (b[2] - a[2]) / max(L_, .01)
+    for m in range(e, e + 8): X, Y, Z = q.v[m]; q.v[m] = ((a[0] + b[0]) / 2 + X * math.cos(an) - Y * math.sin(an), (a[1] + b[1]) / 2 + X * math.sin(an) + Y * math.cos(an), (a[2] + b[2]) / 2 + Z + X * q_)
+    return [join('spikes', q.v, q.f, IRON)]
+def curve(w, h, n):      # the line of a pointed arch, from its foot to its tip
+    return [(w / 2 - (1 - math.cos(t * 1.12 / n)) * w * .885, h * math.sin(t * 1.12 / n) / math.sin(1.12)) for t in range(n + 1)]
+def wedges(q, x, y, z, sg, line, wide, d, tip=False):      # cut stones along a line, every one turned the way the line runs
+    v, f = q
+    for i, ((x0, z0), (x1, z1)) in enumerate(zip(line, line[1:])):
+        dx, dz = x1 - x0, z1 - z0; L = math.hypot(dx, dz); nx, nz = dz / L, -dx / L; b = wide * (1.12 if i % 2 else 1.); g = .015; k = len(v); e = d * (1.08 if i % 2 else 1.)
+        for X, Z, o in ((x0 + dx * g, z0 + dz * g, -.42), (x0 + dx * g, z0 + dz * g, .58), (x1 - dx * g, z1 - dz * g, .58), (x1 - dx * g, z1 - dz * g, -.42)):
+            for Y in (-e / 2, e / 2): v.append((x + sg * (X + nx * b * o), y + Y, z + Z + nz * b * o))
+        F = [(0, 2, 4, 6), (1, 7, 5, 3), (0, 1, 3, 2), (2, 3, 5, 4), (4, 5, 7, 6), (6, 7, 1, 0)]; f += [tuple(k + c for c in (F_ if sg > 0 else F_[::-1])) for F_ in F]
+def ogive(x, y, z, w, h, d=.4, m=None, n=9):      # a pointed arch of cut stone, open in the middle
+    q = ([], [])
+    for sg in (-1, 1): wedges(q, x, y, z, sg, curve(w, h, n), .32, d)
+    k = len(q[0]); a, b, e = .2, .62, d * .62; q[0].extend([(x + X, y + Y, z + h + Z) for Y in (-e, e) for X, Z in ((-a, -.12), (a, -.12), (a * .8, .2), (0, b), (-a * .8, .2))])      # the keystone, with its point
+    q[1].extend([tuple(k + c for c in (0, 1, 2, 3, 4)), tuple(k + c for c in (9, 8, 7, 6, 5))] + [(k + c, k + 5 + c, k + 5 + (c + 1) % 5, k + (c + 1) % 5) for c in range(5)])
+    return [join('ogive', q[0], q[1], m or STONE, .02)]
+def dress(name):
+    """the gothic that a building wears over its model: what is measured here are the tops of that very model, see FIT"""
+    o = []
+    if name == 'keep':
+        for x, y, z in ((3.38, -2.73, 4.1), (-3.27, 2.17, 3.9), (.43, 3.12, 3.9), (-3.08, -2.93, 3.6)): o += spire(x, y, z - .55, .95, 4.7 if y > 0 else 4.0) + [q for i in range(4) for q in spire(x + math.cos(i * 1.571 + .785) * .86, y + math.sin(i * 1.571 + .785) * .86, z - .75, .17, 1.15, n=4)]
+        for i in range(8): o += flying(0, -.85, i * .785 + .39, 1.0, 2.35, 4.6, 6.4, 2.6)
+        o += [join('gable', [(-1.45, -4.15, 2.9), (1.45, -4.15, 2.9), (0, -4.15, 6.3), (-1.45, -3.7, 2.9), (1.45, -3.7, 2.9), (0, -3.7, 6.3)], [(0, 1, 2), (4, 3, 5), (1, 4, 5, 2), (3, 0, 2, 5)], STONE)] + lancet(0, -4.2, 3.2, .72, 1.75) + ogive(0, -4.3, .1, 1.9, 2.5, .3)
+        for sx in (-1, 1): o += pinnacle(sx * 1.6, -4.1, .1, 4.1, .42) + spikes((sx * 1.9, -3.75, 3.35), (sx * 2.6, -3.55, 3.35), 4, .6) + spikes((sx * 2.95, -1.9, 3.3), (sx * 2.95, 1.4, 3.3), 11, .6) + lancet(sx * .78, -4.22, 3.05, .3, .95)
+        o += spire(0, -.83, 9.5, .34, 2.3, IRON)
+        for x, y, z, w in ((-4.3, -.5, 5.6, .62), (4.3, -.3, 5.8, .62), (-2.0, 3.9, 6.6, .62), (2.5, 3.8, 6.8, .62), (-4.4, 1.0, 4.4, .42), (4.4, 1.6, 4.4, .42), (-1.9, -3.2, 5.0, .4), (1.9, -3.2, 5.0, .4)): o += pinnacle(x, y, 0, z, w) + lancet(x, y - w * .56, z - 1.9, w * .42, 1.2, t=.05)
+    if name == 'hall':
+        o += spikes((-.17, -2.0, 3.12), (-.17, 3.4, 3.12), 15, .6) + spire(-.17, .9, 3.0, .42, 3.0) + ogive(-.12, -3.0, 0, 1.5, 2.3, .3)
+        for y in (-1.9, -.2, 1.5, 3.1):
+            for sx in (-1, 1): o += pinnacle(-.15 + sx * 1.78, y, 0, 2.15, .32)
+        for sx in (-1, 1): o += pinnacle(-.12 + sx * 1.15, -2.75, 0, 3.4, .42)
+        w, z0, z1 = 1.42, 2.0, 4.5; o += [join('steep', [(-.15 - w, -2.55, z0), (-.15 + w, -2.55, z0), (-.15, -2.55, z1), (-.15 - w, 3.55, z0), (-.15 + w, 3.55, z0), (-.15, 3.55, z1)], [(1, 4, 5, 2), (3, 0, 2, 5), (4, 3, 5)], TILES), join('front', [(-.15 - w * .93, -2.5, z0), (-.15 + w * .93, -2.5, z0), (-.15, -2.5, z1 - .2)], [(0, 1, 2)], STONE)] + lancet(-.15, -2.6, 2.55, .6, 1.35) + spikes((-.15, -2.5, z1), (-.15, 3.5, z1), 17, .6) + spire(-.15, .9, z1 - .3, .36, 2.3)      # the old roof had too low a pitch: a steep one over it
+    if name == 'forge':
+        o += spire(-.07, .58, 4.0, .42, 2.6, IRON) + spire(-2.27, -.73, 3.2, .34, 1.9) + ogive(-.35, -2.0, 0, 1.7, 2.2, .35)
+        for i in range(5): o += spire(2.18 + math.cos(i * 1.257) * .3, 1.12 + math.sin(i * 1.257) * .3, 4.05, .09, .95, IRON, 4)
+        for x, y, z in ((-1.75, -1.7, 2.2), (1.15, -1.85, 2.2), (-2.3, 1.3, 2.3), (2.5, -.9, 2.3)): o += pinnacle(x, y, 0, z, .36)
+    if name == 'market':
+        for y, w, z0, z1 in ((.75, 1.35, 2.6, 5.9),): o += [join('steep', [(-1.9, y - w, z0), (-1.9, y + w, z0), (-1.9, y, z1), (1.35, y - w, z0), (1.35, y + w, z0), (1.35, y, z1)], [(0, 3, 5, 2), (4, 1, 2, 5)], SLATE), join('ends', [(-1.85, y - w, z0), (-1.85, y + w, z0), (-1.85, y, z1 - .1), (1.3, y - w, z0), (1.3, y + w, z0), (1.3, y, z1 - .1)], [(1, 0, 2), (3, 4, 5)], STONE)] + spikes((-1.85, y, z1), (1.3, y, z1), 9, .5)
+        for x in (-1.1, .1): o += [join('dormer', [(x - .42, -.75, 3.3), (x + .42, -.75, 3.3), (x, -.75, 4.75), (x - .42, .5, 3.3), (x + .42, .5, 3.3), (x, .5, 4.75)], [(1, 4, 5, 2), (3, 0, 2, 5)], SLATE), join('face', [(x - .36, -.7, 3.2), (x + .36, -.7, 3.2), (x, -.7, 4.6)], [(0, 1, 2)], STONE)] + lancet(x, -.74, 3.3, .3, .8, t=.06) + spire(x, -.72, 4.65, .07, .5, IRON, 4)
+        o += spire(-1.57, .58, 4.1, .4, 2.6) + spire(1.9, .3, 3.0, .36, 2.3) + []
+        for x, y, z in ((-2.35, -.75, 2.9), (-2.4, 1.3, 2.7), (1.75, 1.2, 2.9)): o += pinnacle(x, y, 0, z, .32)
+    return o
+DRAWN = dict(forge=(5.9, 1), hall=(7.0, 1), market=(7.2, 1), keep=(9.3, 1.25))      # the size that dress() was drawn for
+def worn(name):
+    k = FIT[name][0] / DRAWN[name][0]; e = bpy.data.objects.new('worn', None); S.collection.objects.link(e); e.scale = (k, k, k * TALL.get(name, 1) / DRAWN[name][1])
+    for q in dress(name): q.parent = e
+    return [e]
 def block(c, s, m, bev=.03): q = Stones(); q.add(c, s, 0, 0); return join('b', q.v, q.f, m, bev)
+TILES = mat('tiles', (.16, .035, .025), rough=.8, bump=1, scale=7, col2=(.30, .075, .045)); DARK = mat('needle', (.035, .042, .055), rough=.55, bump=.6, scale=5, col2=(.10, .115, .14)); IRON = metal('iron', (.02, .022, .028), (.07, .065, .06), .6)
 WARM = mat('warm', (1, .30, .03), emit=.9); PLASTER = mat('plaster', (.42, .35, .25), bump=.4, scale=6, col2=(.52, .45, .34))
 def gable(w, d, z, h, m, over=.3):
     w, d = w / 2 + over, d / 2 + over; return join('r', [(-w, -d, z), (w, -d, z), (w, d, z), (-w, d, z), (0, -d, z + h), (0, d, z + h)], [(0, 1, 4), (2, 3, 5), (1, 2, 5, 4), (3, 0, 4, 5), (0, 3, 2, 1)], m)
@@ -220,7 +323,7 @@ def cluster(x, y, z, s, kind, light=0):
     o = [shard((x + random.gauss(0, .13) * s, y + random.gauss(0, .13) * s, z), random.uniform(.5, 1.25) * s * (1.25 if i == 0 else .8), random.uniform(.08, .15) * s, CRYSTAL[kind], (random.gauss(0, .32), random.gauss(0, .32), random.random())) for i in range(7)]
     if light: d = bpy.data.lights.new('c', 'POINT'); d.energy = light; d.color = ((.1, .75, 1), (.45, .2, 1))[kind]; d.shadow_soft_size = .3; q = bpy.data.objects.new('c', d); q.location = (x, y - .3, z + .7 * s); S.collection.objects.link(q); o.append(q)
     return o
-def house(x, y, turn, w=1.7, d=2.2, h=1.25, roof=1.25):
+def house(x, y, turn, w=1.7, d=2.2, h=1.25, roof=1.75):
     """a small house of the town: stone foot, timber frame, laid slates"""
     z = ground(x, y)[0] - .3; kind = int(abs(x * 7)) % 3; STONED = kind == 1; o = [block((0, 0, -.2), (w + .16, d + .16, 1.1), MOSS), block((0, 0, h * .5 + .3), (w, d, h), MOSS if STONED else PLASTER)]; T = Stones(); K = Stones(); top = h + .3
     for sx in (-1, 1):
@@ -246,7 +349,7 @@ def house(x, y, turn, w=1.7, d=2.2, h=1.25, roof=1.25):
     o += [block((-w / 2 - .25, -d * .2 + i * .24, .45), (.22, .22, .3), WOOD) for i in range(2)]
     o += [block((sx * w * .33, -d / 2 - .01, .95), (.24, .06, .34), WARM, 0) for sx in (-1, 1)] + [block((sx * (w / 2 + .01), yy * d, .98), (.06, .26, .36), WARM, 0) for sx in (-1, 1) for yy in (-.17, .17)] + [block((0, -d / 2 - .01, top + .42), (.22, .06, .3), WARM, 0)]
     if (x, y) == HOUSES[1][:2]: o += dish(-w * .2, d * .3, top + roof * .8, .34)
-    o += ring((0, -d / 2 - .06, top + .5), .24, .035, BRASS, face=True)
+    o += ring((0, -d / 2 - .06, top + .5), .24, .035, BRASS, face=True) + spikes((0, -d / 2 - .1, top + roof), (0, d / 2 + .1, top + roof), 6, .34) + spire(0, -d / 2 - .1, top + roof - .05, .1, .75, IRON, 4)
     e = bpy.data.objects.new('house', None); S.collection.objects.link(e)
     for q in o: q.parent = e
     e.location = (x, y, z); e.rotation_euler = (0, 0, math.radians(turn))
@@ -256,7 +359,7 @@ def lanes():
         for a, b in zip(L_, L_[1:]):
             n = max(1, round(math.dist(a, b) / .3)); an = math.atan2(b[1] - a[1], b[0] - a[0])
             for i in range(n):
-                for o in ((-.32, 0, .32) if n_ < 3 else (-.27, 0, .27)):
+                for o in ((-.32, 0, .32) if n_ < 6 else (-.27, 0, .27)):
                     x, y = a[0] + (b[0] - a[0]) * (i + .5) / n - math.sin(an) * o, a[1] + (b[1] - a[1]) * (i + .5) / n + math.cos(an) * o
                     if street(x, y)[0] > .95 and not any(inside(x, y, L['p']) for L in LOTS): q.add((x + random.uniform(-.04, .04), y + random.uniform(-.04, .04), max(ground(x, y)[0], ground(x + .1, y + .1)[0]) + .02), (.27, .29, .14), an + random.uniform(-.2, .2), .14)
     join('lanes', q.v, q.f, PATH, .025)
@@ -267,7 +370,7 @@ def terraces():
     for x in xs:
         y = -12.4
         while y < 18:
-            if street(x, y)[0] > 1.35 and lane_gap(x, y) > .75 and brook(x, y)[0] > .8 and min(edge(x, y, L['p']) for L in LOTS) > .45 and not any(inside(x, y, L['p']) for L in LOTS) and math.hypot(x / RX, (y - CY) / RY) < .88 and min(math.dist((x, y), h[:2]) for h in HOUSES) > 1.45:
+            if wild(x, y) > 1.05 and street(x, y)[0] > 1.35 and lane_gap(x, y) > .75 and brook(x, y)[0] > .8 and min(edge(x, y, L['p']) for L in LOTS) > .45 and not any(inside(x, y, L['p']) for L in LOTS) and math.hypot(x / RX, (y - CY) / RY) < .88 and min(math.dist((x, y), h[:2]) for h in HOUSES) > 1.45:
                 a, b = ground(x, y - .12)[0], ground(x, y + .3)[0]
                 if b - a > .34:
                     c1, c2 = [next((k for k in range(-9, 10) if ground(x + d, y - .12 + k * .1)[0] - a > .3 * (b - a)), 0) * .1 for d in (-.37, .37)]; an = math.atan2(c2 - c1, .74); z = a - .15; row = 0
@@ -305,11 +408,11 @@ def water():
             for i in range(n + 1): k = i / n * 2 - 1; g = .07 * noise.noise(Vector((i * .8, h_ * .5, 3))); ww = w * (1 + .11 * j / 4); X, Y = x + dx * (d_ + g) - dy * k * ww, y + dy * (d_ + g) + dx * k * ww; v.append((X, Y, h_ + .14 * (1 - k * k) + g))
         f = [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(len(rows) - 1) for i in range(n) if j < 6 or noise.noise(Vector((i * .85, j * .12, 8))) > -.33]
         join('fall', v, f, FOAM)
-    k = LOTS[3]['z']; fall(4.0, 12.35, k - .35, BROOK[0][2] - .12, .55, 0, -1, 1.15)
+    k = LOTS[3]['z']; fall(4.4, 12.35, k - .35, BROOK[0][2] - .12, .55, 0, -1, 1.15)
     arch = Stones()
-    for i in range(9): a = math.pi * i / 8; arch.add((4.0 + math.cos(a) * .62, 12.18, k - .55 + math.sin(a) * .55), (.3, .5, .26), 0, .12)
-    join('arch', arch.v, arch.f, STONE, .03); o = block((4.0, 12.4, k - .5), (.95, .3, .7), SOOTY); 
-    e = BROOK[-1]; cascade(e[0], e[1], e[2] - .02, .5, .62, -.78, -9)
+    for i in range(9): a = math.pi * i / 8; arch.add((4.4 + math.cos(a) * .62, 12.18, k - .55 + math.sin(a) * .55), (.3, .5, .26), 0, .12)
+    join('arch', arch.v, arch.f, STONE, .03); o = block((4.4, 12.4, k - .5), (.95, .3, .7), SOOTY); 
+    e = BROOK[-1]; fall(e[0], e[1], e[2] - .05, -8, .75, .80, -.60, 2.2, 15)
     for i in range(16): rock_ = random.uniform(0, 6.28); q2 = put(PEB0, BROOK[0][0] + math.cos(rock_) * .75, BROOK[0][1] - .5 + math.sin(rock_) * .6, BROOK[0][2] - .05, random.uniform(.5, 1))
 SOOTY = mat('dark', (.02, .02, .025))
 def peb0(): q = Stones(); [q.add((random.gauss(0, .12), random.gauss(0, .12), .03), [random.uniform(.1, .26) for _ in range(3)], random.random() * 3, .3) for _ in range(3)]; o = join('peb', q.v, q.f, MOSS); e = o.data; bpy.data.objects.remove(o); return e
@@ -354,14 +457,14 @@ def dome(x, y, turn, *_):
     for i in range(5): q = put(TREES[(3, 6, 5)[i % 3]], math.cos(i * 1.3) * .55 * (i > 0), math.sin(i * 1.3) * .55 * (i > 0), .75, .42 if i else .6); o.append(q)
     d = bpy.data.lights.new('g', 'POINT'); d.energy = 45; d.color = (.35, .9, .8); d.shadow_soft_size = .3; q = bpy.data.objects.new('g', d); q.location = (0, 0, 1.5); S.collection.objects.link(q); hold(o + [q], x, y, z, turn).scale = (.9,) * 3
 for i, h_ in enumerate(HOUSES): (pod if i in (1, 5) else dome if i == 0 else house)(*h_)
-def free(x, y, gap): return brook(x, y)[0] > .75 + gap and math.dist((x, y), SHELF[:2]) > 2.6 + gap and not (x > 9.2 and abs(y + 1.3) < 1.2) and street(x, y)[0] > 1.2 + gap and min(edge(x, y, L['p']) for L in LOTS) > .3 + gap and min(math.dist((x, y), q[:2]) for q in HOUSES) > 1.35 + gap and lane_gap(x, y) > .62 + max(0, gap) * .6
+def free(x, y, gap): return wild(x, y) > 1.05 and brook(x, y)[0] > .75 + gap and math.dist((x, y), SHELF[:2]) > 2.6 + gap and not (x > 10.6 and abs(y + 1.3) < 1.2) and street(x, y)[0] > 1.2 + gap and min(edge(x, y, L['p']) for L in LOTS) > .3 + gap and min(math.dist((x, y), q[:2]) for q in HOUSES) > 1.35 + gap and lane_gap(x, y) > .62 + max(0, gap) * .6
 def pebble(i):
     q = Stones(); [q.add((random.gauss(0, .16), random.gauss(0, .16), .03), [random.uniform(.08, .3) for _ in range(3)], random.random() * 3, .4) for _ in range(6)]; o = join('peb', q.v, q.f, ROCK); e = o.data; bpy.data.objects.remove(o); return e
 PEBBLE = [pebble(i) for i in range(3)]
 def scatter(n, gap, fn):
     k = t = 0
     while k < n and t < n * 40:
-        t += 1; x, y = random.uniform(-12, 12), random.uniform(-13, 18.6); h, g = ground(x, y)
+        t += 1; x, y = random.uniform(-14.2, 14.2), random.uniform(-14, 21.6); h, g = ground(x, y)
         if g == 0 and free(x, y, gap): fn(k, x, y, h); k += 1
 clear = [(9.6 + i * .7, -1.3 + j * .7) for i in range(-1, 5) for j in range(-3, 3)] + [(3.6 + i * .8, 7.6 + j * .8) for i in range(-3, 6) for j in range(-1, 4)] + [(7.6 + i * .8, -7.6 + j * .8) for i in range(-3, 4) for j in range(-4, 4)] + [(-.6 + i * .8, 6.2 + j * .8) for i in range(-3, 4) for j in range(6)] + [(-7.2 + i * .8, 10.4 + j * .8) for i in range(-3, 4) for j in range(5)]      # the wreck stays in sight
 def tree(k, x, y, h):
@@ -373,15 +476,15 @@ def rock(k, x, y, h):
     for v in o.data.vertices:
         for d, m in cut: v.co -= d * max(0, v.co.dot(d) - m)
         v.co *= 1 + .12 * noise.noise(v.co * 5 + Vector((k, 0, 0)))
-scatter(110, .45, tree); scatter(20, .1, rock)
+scatter(185, .45, tree); scatter(20, .1, rock)
 for i in range(90):
     t = i / 90 * 6.283 + random.uniform(-.03, .03); q = random.uniform(.88, .99); x, y = math.cos(t) * RX * q, CY + math.sin(t) * RY * q
-    if street(x, y)[0] > 1.7 and min(edge(x, y, L['p']) for L in LOTS) > .8 and not any(inside(x, y, L['p']) for L in LOTS) and lane_gap(x, y) > .9 and not (x > 8.4 and abs(y + 1.3) < 1.7): rock(i + 50, x, y, ground(x, y)[0]); bpy.context.object.scale = (1.6, 1.4, 1.7)
+    if wild(x, y) > 1.02 and street(x, y)[0] > 1.7 and min(edge(x, y, L['p']) for L in LOTS) > .8 and not any(inside(x, y, L['p']) for L in LOTS) and lane_gap(x, y) > .9 and not (x > 10.2 and abs(y + 1.3) < 1.7): rock(i + 50, x, y, ground(x, y)[0]); bpy.context.object.scale = (1.6, 1.4, 1.7)
 k = 0
 while k < 130:      # broken stone on the bare rock
     x, y = random.uniform(-11, 11), random.uniform(-12, 18); h, g = ground(x, y)
     if g == 3 and free(x, y, -.1): put(PEBBLE[k % 3], x, y, h, random.uniform(.5, 1.5)); k += 1
-scatter(135, -.05, lambda k, x, y, h: put(BUSH[k % 7 % 3], x, y, h, random.uniform(.7, 1.3))); scatter(2600, -.2, lambda k, x, y, h: put(TUFTS[k % 3], x, y, h if k % 5 < 1 or not LITE else -90, random.uniform(.7, 1.4)))
+scatter(190, -.05, lambda k, x, y, h: put(BUSH[k % 7 % 3], x, y, h, random.uniform(.7, 1.3))); scatter(2600, -.2, lambda k, x, y, h: put(TUFTS[k % 3], x, y, h if k % 5 < 1 or not LITE else -90, random.uniform(.7, 1.4)))
 def wreck(cx, cy, turn, R_, LEN, tilt, sink, whole=0, z=None):
     """a piece of the hull, half in the ground: ribs, torn plates, light still in the seams"""
     z = ground(cx, cy)[0] - sink if z is None else z; P, T2, B, G = Stones(), Stones(), Stones(), Stones(); N_ = 13; rows = round(LEN / .8)
@@ -408,7 +511,7 @@ def wreck(cx, cy, turn, R_, LEN, tilt, sink, whole=0, z=None):
     e = bpy.data.objects.new('wreck', None); S.collection.objects.link(e)
     for q, m in ((P, ALLOY), (T2, TIN), (B, BRASS), (G, RIFT)): join('w', q.v, q.f, (DIM if whole else SPENT) if m is RIFT else m, .012).parent = e
     e.location = (cx, cy, z); e.rotation_euler = (math.radians(tilt), 0, math.radians(turn))
-wreck(7.9, -7.2, -160, 2.0, 5.4, -4, .5); wreck(7.6, 11.0, 152, 2.0, 6.0, -9, 0, .14, ground(5.9, 9.2)[0] - .1)
+wreck(7.9, -7.2, -160, 2.0, 5.4, -4, .5); wreck(8.6, 11.7, 152, 2.2, 6.6, -9, 0, .14, ground(6.6, 9.9)[0] - .1)
 PORTAL = (SHELF[0], SHELF[1] + .4, SHELF[2] + .62)      # the ring stands on its own shelf left of the Keep, on three steps
 def gate(y, R_=1.95):
     """a broken ring of the ancients over the street"""
@@ -439,9 +542,9 @@ def power(P_):      # the channel: plates in the ground with the light in them
 def reactor(x, y):
     z = ground(x, y)[0]; o = [tube(0, 0, -.4, .35, .85, STONE), tube(0, 0, .35, .5, .7, BRASS), tube(0, 0, .5, 2.6, .34, DIM), tube(0, 0, 2.6, 2.8, .62, BRASS), tube(0, 0, 2.8, 3.1, .42, ALLOY)] + [tube(math.cos(i * 1.047) * .55, math.sin(i * 1.047) * .55, .4, 2.7, .07, ALLOY) for i in range(6)] + [q for k in range(3) for q in ring((0, 0, .95 + k * .6), .56, .05, BRASS)]
     d = bpy.data.lights.new('r', 'POINT'); d.energy = 160; d.color = (.12, .75, 1); d.shadow_soft_size = .4; q = bpy.data.objects.new('r', d); q.location = (-.9, -1.1, 1.4); S.collection.objects.link(q); hold(o + [q], x, y, z, 0)
-reactor(3.75, 7.75); power([(3.2, 7.5), (1.9, 7.2), (FEED[0], FEED[1])]); power([(.2, 9.0), (-1.6, 9.6), (-3.2, 10.6), (-5.4, 10.8), (-6.5, 11.0)])
-for L in LOTS:
-    d0 = min(WAY, key=lambda w: math.dist(w[:2], L['c'])); q = 3.0 / math.dist(L['c'], d0[:2]); hold([block((0, 0, .1), (.6, .6, .3), STONE), block((0, 0, .6), (.32, .32, .8), ALLOY), block((0, -.17, .62), (.07, .03, .6), RIFT, 0), block((.17, 0, .62), (.03, .07, .6), RIFT, 0), block((0, 0, 1.05), (.42, .42, .12), BRASS), tube(0, 0, 1.1, 1.3, .1, DIM)], L['c'][0] + (d0[0] - L['c'][0]) * q, L['c'][1] + (d0[1] - L['c'][1]) * q, L['z'], 0)
+reactor(4.0, 8.3); power([(3.4, 8.0), (1.9, 7.4), (FEED[0], FEED[1])]); power([(.2, 9.4), (-1.7, 10.0), (-3.6, 11.0), (-7.0, 12.3), (-9.3, 12.8)])
+for L in LOTS[:4]:      # a socket of the power line on every yard; a cleared yard gets its own with the first building
+    d0 = way_to(L); q = (3.0 if 'to' not in L else 2.2) / math.dist(L['c'], d0[:2]); hold([block((0, 0, .1), (.6, .6, .3), STONE), block((0, 0, .6), (.32, .32, .8), ALLOY), block((0, -.17, .62), (.07, .03, .6), RIFT, 0), block((.17, 0, .62), (.03, .07, .6), RIFT, 0), block((0, 0, 1.05), (.42, .42, .12), BRASS), tube(0, 0, 1.1, 1.3, .1, DIM)], L['c'][0] + (d0[0] - L['c'][0]) * q, L['c'][1] + (d0[1] - L['c'][1]) * q, L['z'], 0)
 e_ = min(WAY, key=lambda w: abs(w[1] - END))
 hold([q for sx in (-1, 1) for q in (block((sx * 1.15, 0, .55), (.5, .5, 1.7), STONE), block((sx * 1.15, 0, 1.45), (.6, .6, .12), BRASS), block((sx * 1.15, -.02, 1.65), (.26, .26, .3), WARM, .02))] + [block((0, 0, h_), (1.9, .1, .16), WOOD) for h_ in (.45, .85)] + [block((x, 0, .6), (.12, .14, .8), WOOD) for x in (-.6, 0, .6)], e_[0], e_[1], e_[2], 4)
 def salvage():      # the rear part is taken to pieces: a timber stage, a crane, plates sorted for the Forge
@@ -525,34 +628,139 @@ def group(o, x, y, turn, z=0):
     for q in o: q.parent = e
     e.location = (x, y, z); e.rotation_euler = (0, 0, math.radians(turn)); return e
 # The harbour is the Market's: barges under its stripes load here, go round the hill and away between the worlds
-jz = jetty(9.5, -1.2, 13.0, -1.5); barge(11.3, -2.8, jz - 1.2, 84, .85); barge(11.5, .2, jz - 1.2, 98, .85)
-barge(12.6, 11.6, 5.6, 165, 1, True); barge(8.9, 14.4, 7.0, 200, .6, True)
+jz = jetty(11.2, -1.2, 16.4, -1.5); barge(14.9, -2.8, jz - 1.2, 84, .95); barge(15.1, .3, jz - 1.2, 98, .95)
+barge(16.6, 9.6, 5.0, 165, 1.1, True); barge(13.4, 14.6, 6.6, 200, .7, True)
 for x, y, t_ in ((5.4, -1.05, 95), (8.3, -1.35, 88)): group(cart(), x, y, t_, ground(x, y)[0] + .1)
 for i, k in enumerate(range(6, len(WAY) - 14, 9)):
     a, b = WAY[k], WAY[k + 1]; an = math.atan2(b[1] - a[1], b[0] - a[0]); sg = -1 if i % 2 else 1; x, y = a[0] - math.sin(an) * 1.32 * sg, a[1] + math.cos(an) * 1.32 * sg; z = ground(x, y)[0]
-    if min(edge(x, y, L['p']) for L in LOTS) > .5: hold([block((0, 0, .1), (.42, .42, .5), STONE), block((0, 0, .85), (.2, .2, 1.3), ALLOY), block((0, -.1, .95), (.06, .03, .8), RIFT, 0), block((0, 0, 1.52), (.28, .28, .08), BRASS)], x, y, z, math.degrees(an) + 90)
+    if min(edge(x, y, L['p']) for L in LOTS) > .5: hold([block((0, 0, .1), (.42, .42, .5), STONE), block((0, 0, .95), (.17, .17, 1.5), IRON), block((0, 0, 1.85), (.2, .2, .34), RIFT, 0), block((0, 0, 1.66), (.3, .3, .06), IRON), *spire(0, 0, 2.02, .2, .62, IRON, 4)], x, y, z, math.degrees(an) + 90)
 def floater(x, y, up, s, kind):
     h = ground(x, y)[0] + up; rock(77 + int(x * 9), x, y, h); o = bpy.context.object; o.scale = (2.2 * s, 1.9 * s, 1.5 * s); cluster(x, y, h + .45 * s, .8 * s, kind, 40 * s); put(BUSH[0], x + .3 * s, y - .2, h + .4 * s, .7 * s)
     for i in range(5): rock(90 + i, x + random.gauss(0, .9), y + random.gauss(0, .6), h - random.uniform(.5, 1.3)); bpy.context.object.scale = (.35, .3, .4)
-for i, (x, y, k_, s_, li) in enumerate([(5.3, 7.55, 0, .7, 0), (2.7, 8.7, 0, .6, 0)]):
+for i, (x, y, k_, s_, li) in enumerate([(5.6, 8.2, 0, .7, 0), (2.7, 8.7, 0, .6, 0)]):
     h_ = ground(x, y)[0]; cluster(x, y, h_ - .22, s_, k_, li)
     for j in range(5): rock(200 + i * 5 + j, x + random.gauss(0, .38), y + random.gauss(0, .3), h_ - .05); bpy.context.object.scale = (.75, .7, .7)
 # old flagstones in the yards, with earth and grass coming through
 pav = Stones()
 for c in pave: pav.add(c, (.34, .32, .12), random.uniform(-.2, .2), .15)
 for L in LOTS:
-    x = -10
-    while x < 10:
-        y = -7
-        while y < 11:
+    x = min(q[0] for q in L['p'])
+    while x < max(q[0] for q in L['p']):
+        y = min(q[1] for q in L['p'])
+        while y < max(q[1] for q in L['p']):
             if inside(x, y, L['p']) and edge(x, y, L['p']) > .3 and noise.noise(Vector((x * .45, y * .45, 2))) > -.22: pav.add((x + random.uniform(-.04, .04), y + (.2 if round(x / .42) % 2 else 0), L['z'] + .04 + random.uniform(-.015, .015)), (.39, .37, .1), random.uniform(-.1, .1), .13)
             y += .4
         x += .42
+    if 'to' in L: continue
     for i in range(70):
         t = random.random() * 6.28; x, y = L['c'][0] + math.cos(t) * random.uniform(2.6, 4.2), L['c'][1] + math.sin(t) * random.uniform(2.2, 3.4)
         if inside(x, y, L['p']) and street(x, y)[0] > 2: put(TUFTS[i % 3] if i % 5 else BUSH[i % 3], x, y, L['z'], random.uniform(.5, 1))
 join('pav', pav.v, pav.f, STONE, .025)
 
+def walls():
+    """pointed merlons on every yard wall, iron between them"""
+    q, g = Stones(), Stones()
+    for x, y, z, an, i in crown_:
+        S_, w, d, h = (q, .3, .3, .42) if i % 2 == 0 else (g, .05, .05, .5); e = len(S_.v); S_.add((x, y, z + h / 2 - .04), (w, d, h), an, .04)
+        for m in range(e, e + 8):
+            if S_.v[m][2] > z + h * .5: S_.v[m] = (x + (S_.v[m][0] - x) * .18, y + (S_.v[m][1] - y) * .18, S_.v[m][2])
+    join('merlon', q.v, q.f, STONE, .02); join('points', g.v, g.f, IRON)
+walls()
+hold(ogive(0, 0, 0, 2.9, 3.0, .5) + pinnacle(-1.75, 0, -.4, 2.3, .55) + pinnacle(1.75, 0, -.4, 2.3, .55) + spikes((-1.1, 0, .95), (1.1, 0, .95), 9, .4), e_[0], e_[1], e_[2], 4)      # the street's end is a gate: beyond it there is only the sky
+for sx in (-1, 1): hold(pinnacle(0, 0, -.6, 2.5, .5), PORTAL[0] + sx * 2.75, PORTAL[1] + .2, PORTAL[2], 0)
+for i in range(9): a_ = .25 + i * .33; hold(spire(0, 0, 0, .12, .8, IRON, 4), PORTAL[0] + math.cos(a_) * 2.1, PORTAL[1], PORTAL[2] + 1.75 + math.sin(a_) * 2.1, 0).rotation_euler = (0, math.pi / 2 - a_, 0)
+
+# ---------- what lies on the wild land until it is cleared: six heaps to a plot, each its own thing, so that a tap can break it ----------
+DEAD = mat('dead', (.07, .06, .05), bump=1, scale=8, col2=(.19, .17, .15)); WASTE = mat('waste', (.10, .085, .065), bump=1, scale=3, col2=(.21, .185, .15)); ASH = mat('ash', (.11, .11, .12), bump=1, scale=3, col2=(.27, .27, .28)); VEIN = mat('vein', (.02, .42, .52), emit=.9)
+def crag(x, y, z, sx, sy, sz, m, k):      # an angular boulder, or a tooth of rock when it is tall
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4 if not LITE else 3, radius=1, location=(0, 0, 0)); o = bpy.context.object; o.data.materials.append(m); cut = [(Vector((random.gauss(0, 1), random.gauss(0, 1), random.gauss(0, .8))).normalized(), random.uniform(.5, .86)) for _ in range(15)]
+    for v in o.data.vertices:
+        for d, t in cut: v.co -= d * max(0, v.co.dot(d) - t)
+        v.co *= 1 + .16 * noise.fractal(v.co * 2.2 + Vector((k, 0, 0)), 1, 2, 4); f = max(0, v.co.z); v.co = Vector((v.co.x * sx * (1 - .45 * f * (sz > sx * 1.3)), v.co.y * sy * (1 - .45 * f * (sz > sx * 1.3)), v.co.z * sz))
+    o.location = (x, y, z); o.rotation_euler = (random.gauss(0, .12), random.gauss(0, .12), random.uniform(0, 6.28)); return o
+def limb(a, b, r0, r1, m):      # a tapered stick between two points
+    d = Vector(b) - Vector(a); u = d.orthogonal().normalized(); w = d.cross(u).normalized(); v = [tuple(Vector(p) + (u * math.cos(i * 1.257) + w * math.sin(i * 1.257)) * r) for p, r in ((a, r0), (b, r1)) for i in range(5)]; return join('limb', v, [(i, (i + 1) % 5, 5 + (i + 1) % 5, 5 + i) for i in range(5)], m)
+def bare_tree(x, y, z, h):
+    o, tips = [], [((x, y, z - .1), (random.gauss(0, .16), random.gauss(0, .16), 1), h * .45, h * .07)]
+    for lev in range(4):
+        new = []
+        for p, d, L_, r_ in tips:
+            q = Vector(p) + Vector(d).normalized() * L_; o.append(limb(p, q, r_, r_ * .6, DEAD))
+            for _ in range(2 if lev else 3): e = Vector(d).normalized() + Vector((random.gauss(0, .65), random.gauss(0, .65), random.gauss(0, .3))); new.append((tuple(q), tuple(e), L_ * random.uniform(.55, .75), r_ * .6))
+        tips = new
+    return o
+def bramble(x, y, z, R_):      # arches of thorn over each other
+    o = []; q = Stones()
+    for _ in range(9):
+        a, t, h = random.random() * 6.28, random.uniform(.6, 1.2) * R_, random.uniform(.4, .95) * R_; P_ = [(x + random.gauss(0, .15) + math.cos(a) * t * (i / 6 - .5) * 2, y + math.sin(a) * t * (i / 6 - .5) * 2 + .12 * math.sin(i * 2), z + h * math.sin(math.pi * i / 6) - .06) for i in range(7)]
+        for u, v in zip(P_, P_[1:]): o.append(limb(u, v, .045, .038, DEAD)); q.add(tuple((u[i] + v[i]) / 2 for i in range(3)), (.03, .03, .26), a, .3); q.add(tuple((u[i] * .3 + v[i] * .7) for i in range(3)), (.24, .03, .03), a + 1, .3)
+    return o + [join('thorn', q.v, q.f, DEAD)]
+def ruin(x, y, z, turn, w=1.7, h=2.6):      # what is left of a wall with a pointed window
+    q = Stones()
+    bow = ([], []); c = curve(w, h, 9); wedges(bow, 0, 0, 0, -1, c, .36, .42); wedges(bow, 0, 0, 0, 1, c[:5], .36, .42)
+    for sg in (-1, 1):
+        for r_ in range(5 if sg < 0 else 3):
+            for c_ in range(3 - r_ // 2): q.add((sg * (w / 2 + .4 + c_ * .42 + r_ % 2 * .1), 0, .15 + r_ * .32), (.4, .4, .3), 0, .1)
+    o = [join('ruin', q.v, q.f, ASH, .04), join('bow', *bow, ASH, .03)]
+    for p in o: p.location = (x, y, z); p.rotation_euler = (0, 0, math.radians(turn))
+    return o
+def heaps():
+    for i, w in enumerate(WILD):
+        z = w['z']; an = math.atan2(w['yards'][0][1] - w['to'][1], w['yards'][0][0] - w['to'][0])
+        for j, (x, y) in enumerate(w['heaps']):
+            o = []; rub = lambda n, m, s=1: [crag(x + random.gauss(0, .95), y + random.gauss(0, .8), z + .05, *[random.uniform(.14, .42) * s for _ in range(3)], m, j * 9 + k) for k in range(n)]
+            v = [(x, y, z + .26)]      # a crust of rubble and dead earth hides the old paving
+            for q_ in range(1, 6):
+                for k in range(30): u = k / 30 * 6.2832; d_ = 2.75 * q_ / 5 * (1 + .18 * noise.noise(Vector((math.cos(u) * 2, math.sin(u) * 2, j + i * 7)))); X, Y = x + math.cos(u) * d_, y + math.sin(u) * d_; v.append((X, Y, (max(z, ground(X, Y)[0]) + .2 + .3 * noise.noise(Vector((X * 1.1, Y * 1.1, 4)))) if q_ < 5 else z - .3))
+            o.append(join('crust', v, [(0, 1 + k, 1 + (k + 1) % 30) for k in range(30)] + [(1 + (q_ - 1) * 30 + k, 1 + q_ * 30 + k, 1 + q_ * 30 + (k + 1) % 30, 1 + (q_ - 1) * 30 + (k + 1) % 30) for q_ in range(1, 5) for k in range(30)], (WASTE, ASH, COLD)[i])); o[-1].data.polygons.foreach_set('use_smooth', [True] * len(o[-1].data.polygons))
+            if w['kind'] == 'stone':      # solid rock in peaks, ore in its seams
+                top = (3.2, 2.2, 4.9, 3.6, 2.3, 5.4, 3.9, 2.4)[j]
+                for k, (dx, dy, f) in enumerate(((0, 0, 1), (-1.3, .35, .62), (1.25, .2, .55), (.5, -1.0, .45), (-.7, -1.0, .38), (.4, 1.1, .6))): o.append(peak(x + dx, y + dy, z - .1, 1.75 * (.5 + .5 * f), top * f, COLD, j * 11 + k))
+                for k in range(4):      # a seam runs down the slope that faces us
+                    u = random.uniform(3.9, 5.5); p = [(x + math.cos(u + .12 * math.sin(t * 9)) * 1.75 * (1 - t) * 1.02, y + math.sin(u + .12 * math.sin(t * 9)) * 1.75 * (1 - t) * 1.02, z + top * t * .98 + .08) for t in (.12, .26, .4, .54, .68)]; o += [limb(a_, b_, .07, .05, VEIN) for a_, b_ in zip(p, p[1:])]
+                o += rub(5, COLD)
+            elif w['kind'] == 'ruin':
+                if j in (0, 2, 5): o += ruin(x, y, z, (15, 0, 12, 0, 0, -18)[j], 2.4, 4.6) + ruin(x + 1.3, y + .9, z, 78, 1.6, 3.2) + spire(x - 1.6, y + .4, z + 1.8, .42, 2.6, ASH) + [crag(x - 1.6, y + .4, z + .8, .5, .5, 1.3, ASH, j)]
+                else: o += [crag(x + .3, y, z + .1, 1.4, 1.2, 1.7, ASH, j), crag(x - 1.1, y + .5, z, .85, .9, 1.2, ASH, j + 4)] + bare_tree(x - .4, y - .9, z, 3.9)
+                o += rub(7, ASH) + bramble(x + .6, y - .8, z, 1.0)
+            else:      # the nearest one: thorn over everything, one great dead tree
+                o += bare_tree(x, y, z, 7.2 if j == 2 else 4.2) if j in (2, 0, 5, 6) else [crag(x + .5, y, z + .05, 1.1, .9, 1.0, ASH, j)]
+                o += bramble(x - .5, y + .2, z, 1.7) + bramble(x + .9, y - .7, z, 1.5) + rub(4, ASH)
+            e = bpy.data.objects.new('cover%d%d' % (i, j), None); S.collection.objects.link(e); e.location = (x, y, z); bpy.context.view_layer.update()
+            for q_ in dict.fromkeys(o): q_.parent = e; q_.matrix_parent_inverse = e.matrix_world.inverted()
+        gx, gy = w['to']; gz = ground(gx, gy)[0]; g = []      # the gate: two torches, spiked bars, a chain across
+        for sy in (-1, 1): g += pinnacle(0, sy * 1.05, -.6, 2.1, .5) + [block((-.34, sy * 1.05, 1.5), (.16, .16, .26), WARM, 0)]
+        g += [limb((0, t, 0), (0, t, 1.75 + .35 * math.cos(t * 1.6)), .035, .03, IRON) for t in [k * .2 - .7 for k in range(8)]] + [limb((0, -.85, h_), (0, .85, h_), .03, .03, IRON) for h_ in (.45, 1.35)]
+        for d_ in (-1, 1):
+            for k in range(11): t = (k + .5) / 11; g += ring((-.1, (t - .5) * 1.8, 1.05 + d_ * (t - .5) * .95 - .16 * math.sin(t * math.pi)), .11, .034, IRON, tilt=(math.pi / 2 if k % 2 else 0, 0), n=12)
+        g += [block((-.2, 0, .95), (.1, .46, .54), IRON), block((-.27, 0, .98), (.04, .11, .22), WARM, 0)]
+        e = bpy.data.objects.new('cover%dg' % i, None); S.collection.objects.link(e); e.location = (gx, gy, gz); e.rotation_euler = (0, 0, an); bpy.context.view_layer.update()
+        for q_ in dict.fromkeys(g): q_.parent = e
+        for sy in (-1, 1): hold(pinnacle(0, 0, -.5, .8, .32), gx - math.sin(an) * 1.05 * sy, gy + math.cos(an) * 1.05 * sy, gz, 0)      # these stay when the gate is gone
+COLD = mat('cold', (.035, .038, .045), bump=1, scale=3, col2=(.13, .135, .15))
+def peak(x, y, z, rad, h, m, k):      # a steep cone of rock, cut by gullies
+    n, rows = 22, 8 if not LITE else 6; v = []
+    for q in range(rows + 1):
+        t = q / rows
+        for i in range(n): a = i / n * 6.2832; g = noise.fractal(Vector((math.cos(a) * 1.6 + k, math.sin(a) * 1.6, t * 1.3)), 1, 2, 5); d = rad * (1 - t) ** 1.12 * (1 + .55 * g) + .03; v.append((x + math.cos(a) * d + .12 * h * t * math.sin(k), y + math.sin(a) * d, z + h * t * (1 + .18 * g * (1 - t))))
+    return join('peak', v, [(q * n + i, q * n + (i + 1) % n, (q + 1) * n + (i + 1) % n, (q + 1) * n + i) for q in range(rows) for i in range(n)], m)
+def bounds():      # the old wall between the kept land and the wild
+    for P_ in ([(-12.4, 12.6), (-12.1, 8.0), (-12.2, 3.0), (-11.9, -3.0), (-11.8, -7.6), (-8.4, -10.1), (-4.0, -11.1), (.2, -11.0)], [(3.0, -10.9), (6.5, -11.0), (10.5, -9.6), (13.6, -8.0)], [(.1, -11.6), (.1, -17.2)], [(3.0, -11.6), (3.1, -17.2)]):
+        q, g = Stones(), Stones(); d_ = 0
+        for a, b in zip(P_, P_[1:]):
+            n = round(math.dist(a, b) / .4); an = math.atan2(b[1] - a[1], b[0] - a[0])
+            for i in range(n):
+                x, y = a[0] + (b[0] - a[0]) * (i + .5) / n, a[1] + (b[1] - a[1]) * (i + .5) / n; d_ += 1
+                if min(math.dist((x, y), w['to']) for w in WILD) < 1.4 or street(x, y)[0] < 1.25 or wild(x, y) > 1.3 and math.hypot(x / RX, (y - CY) / RY) > .97: continue
+                z = ground(x, y)[0] - .25
+                for k in range(4): h = .27; q.add((x + (.1 if k % 2 else -.1) * math.cos(an), y + (.1 if k % 2 else -.1) * math.sin(an), z + (k + .5) * h), (.42, .34 - .02 * k, h), an, .1)
+                e = len(g.v); g.add((x, y, z + 1.38), (.05, .05, .62), an, 0)
+                for m in range(e, e + 8):
+                    if g.v[m][2] > z + 1.5: g.v[m] = (x + (g.v[m][0] - x) * .1, y + (g.v[m][1] - y) * .1, g.v[m][2])
+                if d_ % 11 == 5: hold(pinnacle(0, 0, -.2, 1.5, .4) + [block((0, -.24, 1.1), (.14, .1, .24), WARM, 0)], x, y, z + .2, math.degrees(an) if abs(math.cos(an)) > .7 else 0)
+        join('bound', q.v, q.f, MOSS, .03); join('boundiron', g.v, g.f, IRON)
+bounds()
+if 'open' not in ORDER: heaps()
 def footing(w, d): return [block((random.uniform(-.1, .1), random.uniform(-.1, .1), -.3), (w + .5, d + .5, 1.0), STONE)]
 def forge():
     o = footing(3.6, 3.2) + [block((0, 0, .9), (3.5, 3.1, 1.8), STONE), block((0, -1.56, .75), (1.2, .1, 1.1), FIRE), block((2.3, .1, .8), (1.3, 2.3, 1.5), WOOD)]
@@ -571,8 +779,8 @@ def keep():      # a stand-in until its model exists: a tall hall between towers
     return o + [block((0, -1.4, 1.1), (1.3, .3, 2.2), WOOD), block((0, -1.35, 3.3), (.9, .2, 1.3), WARM)] + [block((0, -1.9 - i * .3, .5 - i * .16), (2.0, .34, .2), STONE) for i in range(4)]
 MAKE = dict(forge=forge, hall=hall, market=market, keep=keep)
 # a model from Tripo: how wide it stands on a lot, the turn that brings its door to -y, and how deep its footing sinks into the yard
-FIT = dict(forge=(5.9, -90, .3), hall=(7.0, -90, .3), market=(7.2, -90, .15), keep=(7.9, -90, .3))
-TALL = dict(keep=1.25)      # the Keep is the crown of the island: drawn up a quarter taller than its model
+FIT = dict(forge=(7.0, -90, .3), hall=(8.1, -90, .3), market=(8.2, -90, .15), keep=(10.8, -90, .3))
+TALL = dict(keep=1.06)
 SIZE = {}
 def model(name, flip=False):
     bpy.ops.import_scene.gltf(filepath=os.path.join(GLB, name + '.glb')); new = list(bpy.context.selected_objects); wide, turn, sink = FIT[name]
@@ -611,9 +819,9 @@ def yard(name):
         for _ in range(12): q = lump(x + random.uniform(-.18, .18), y + random.uniform(-.13, .13), .075, m); q.location.z = .42; o.append(q)
     return o + [barrel(2.9, -1.4), barrel(-2.9, -1.9, .22)]
 for L, name in zip(LOTS, ORDER):
-    if not name: continue      # an empty lot
+    if not name or name == 'open': continue      # an empty lot
     bpy.context.view_layer.update(); parts = model(name, name == 'forge' and L['c'][0] < 0) if GLB and os.path.exists(os.path.join(GLB, name + '.glb')) else MAKE[name]()
-    parts += yard(name)
+    parts += yard(name) + (worn(name) if GLB else [])
     e = bpy.data.objects.new(name, None); S.collection.objects.link(e)
     for p in parts:
         if not p.parent: p.parent = e
@@ -670,7 +878,7 @@ def planet(cx, cy, R_):
                 col = (*[int(min(255, t)) for t in body], int(255 * e_))
             if col: z[x, y] = col
     im_ = im_.resize((D, D), Image.BICUBIC); sky.paste(im_, (int(cx - D / 2), int(cy - D / 2)), im_)
-planet(w * .37, h * .075, w * .058)
+planet(w * .27, h * .085, w * .058)
 # light spreads around what glows
 sky = sky.convert('RGBA'); sky.alpha_composite(im); out = sky.convert('RGB'); hot = out.resize((w // 4, h // 4)).point(lambda v: max(0, v - 165) * 2).filter(ImageFilter.GaussianBlur(w / 4 / 90)).resize((w, h), Image.BICUBIC)
 ImageChops.screen(out, hot.point(lambda v: int(v * .45))).save(OUT)

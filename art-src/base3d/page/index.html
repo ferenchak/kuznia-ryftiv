@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="uk"><head><meta charset="utf-8"><title>Куточок бази Riftforge у 3D</title>
+<html lang="uk"><head><meta charset="utf-8"><title>База Riftforge у 3D</title>
 <meta name="claude:search" content="Пробна сторінка гри Riftforge: куточок середньовічно-космічного міста у 3D з Кузнею, Залом, Ринком, порталом і баржами. Її можна крутити й наближати пальцем, а лічильник показує, скільки кадрів на секунду тягне пристрій. Interactive 3D town diorama and frame-rate test.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#0a0f1c;color:#f3ead9;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-#stage{position:fixed;inset:0;background:#0a0f1c url(sky.webp) 37% 0/cover no-repeat;touch-action:none;cursor:grab}
+#stage{position:fixed;inset:0;background:#0a0f1c url(sky.webp) 16% 0/cover no-repeat;touch-action:none;cursor:grab}
 #stage:active{cursor:grabbing}
 canvas{display:block;width:100%;height:100%}
 canvas:focus-visible{outline:3px solid #7fd6e6;outline-offset:-3px}
@@ -15,18 +15,25 @@ canvas:focus-visible{outline:3px solid #7fd6e6;outline-offset:-3px}
 #load p{margin:0}
 progress{width:min(280px,70vw);height:8px;accent-color:#e08a3c}
 #bar{position:fixed;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 12px 10px 16px;border-radius:14px;background:#151d30ee}
-#fps{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+#fps{flex:1 1 200px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 #say{display:block;font-size:14px;font-weight:400;color:#c9c3b6}
 button{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#e08a3c;color:#1a1206;font:600 16px/1 inherit;font-family:inherit;cursor:pointer}
 button.q{background:#2a3550;color:#f3ead9}
 button:focus-visible{outline:3px solid #7fd6e6;outline-offset:2px}
 .b{display:flex;gap:8px}
+#signs{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#signs button{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 10px;font-size:16px;box-shadow:0 2px 10px #0008}
+#signs .shut{background:#2a3144f2;color:#d6d3cb}
+#signs .here{background:#7fd6e6;color:#08222a;padding:0;width:48px;height:48px;justify-content:center;border-radius:50%}
+#signs svg{width:22px;height:22px;fill:currentColor}
 [hidden]{display:none!important}
+@media(max-width:560px){#bar{padding:8px 8px 8px 12px;flex-wrap:nowrap;gap:8px}#fps{flex:1;font-size:13px}#say{font-size:13px;line-height:1.3}.b button{padding:0 10px;font-size:14px}}
 </style>
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script></head><body>
 <div id="stage"></div>
-<div id="bar" hidden><div id="fps"><span id="num">Рахую кадри</span><span id="say">Один палець крутить, два наближають. Зблизька один палець рухає місто, два повертають.</span></div>
-<div class="b"><button class="q" id="home" type="button">Весь вид</button><button id="test" type="button">Перевірити швидкість</button></div></div>
-<div id="load"><h1>Куточок бази у 3D</h1><progress id="pr" max="1" value="0" aria-label="Завантаження"></progress><p id="msg">Завантажую місто</p></div>
+<div id="signs"></div>
+<div id="bar" hidden><div id="fps"><span id="num">Рахую кадри</span><span id="say">Рухайте місто пальцем. Праворуч унизу земля чекає розчищення.</span></div>
+<div class="b"><button class="q" id="home" type="button">Весь вид</button><button id="test" type="button">Швидкість</button></div></div>
+<div id="load"><h1>База у 3D</h1><progress id="pr" max="1" value="0" aria-label="Завантаження"></progress><p id="msg">Завантажую місто</p></div>
 <script type="module" src="corner.js" onerror="msg.textContent='Не завантажилося. Перевірте звʼязок і оновіть сторінку.';pr.hidden=true"></script>
 </body></html>
