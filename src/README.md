@@ -620,6 +620,12 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## A loss that leads where it says (v141)
+
+- Arena: when the front fell first and a better order is possible (`canArrange`), the orange button puts the tanks in front (`arrange`); otherwise it opens "Get stronger".
+- A Marshal's road (lands65.ts): while a reward waits (`roadDue`) the level button is quiet; after taking it the card stays where it was (`taken`, `roadUp`) and the new step lights once. "Go" names the place. The map of the lands has no introduction, what to do stands before the tale.
+- A loss far below the ask, sideways: cause and power bar fit above the buttons.
+
 ## Second presses that show, a quieter pause (v140)
 
 - `minisolYes` (answer69.ts): the first press on a price in Minisol lights the button (`.asks`) for the six seconds in which the second press counts. The words above it fly away sooner.

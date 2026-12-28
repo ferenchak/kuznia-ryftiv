@@ -31,7 +31,7 @@ import { keepPicture } from './rooms47';
 import { speak } from './voices';
 import { castHTML, lookCss, paintCasts } from './cast';
 import { landHTML } from './marshals60';
-import { bindRoad, roadBox } from './lands65';
+import { bindRoad, roadBox, roadUp, roadDue } from './lands65';
 import { bindTen, fullName, hall53, numberHTML, personHTML, tenHTML } from './ten';
 const ip = (x: Parameters<typeof itemPower>[0]) => itemPower(x), ipOf = (x?: Parameters<typeof itemPower>[0]) => x ? itemPower(x) : 0;
 import { payWith } from './calling';
@@ -178,8 +178,8 @@ function heroCard(h: CHero) {
         <div class="hc16-gear">${gear}${strikeRow(h)}</div>
         ${flameStrip(h)}${rise ? '' : raiseHTML(h)}${postCard(h)}`
       : page === 'skills' ? `${roleLine(h.cls)}${raiseStrip(h)}${skillLadder(h)}`
-      : `${h.born ? numberHTML(h.born.t, h.born.n) : ''}${landHTML(h.hid, def?.line)}${roadBox(h)}${partHTML(h, 'Who this hero is', 'rooms', h.born ? personHTML(h.born.t, h.born.n) : '')}${partHTML(h, 'An old friend', 'guards', tiesHTML(h))}${recordHTML(h)}`}</div>
-      <div class="hc16-acts"><button class="btn ${(page === 'grow' && (rise || !levelLack(h))) || (page === 'skills' && rise) ? '' : 'primary'}" data-act="run" ${away ? `disabled data-why="${short(h.name)} is away"` : ''}>Take into the Rift</button></div>
+      : `${h.born ? numberHTML(h.born.t, h.born.n) : ''}${roadUp(h) ? roadBox(h) : ''}${landHTML(h.hid, def?.line)}${roadUp(h) ? '' : roadBox(h)}${partHTML(h, 'Who this hero is', 'rooms', h.born ? personHTML(h.born.t, h.born.n) : '')}${partHTML(h, 'An old friend', 'guards', tiesHTML(h))}${recordHTML(h)}`}</div>
+      <div class="hc16-acts"><button class="btn ${(page === 'grow' && (rise || !levelLack(h))) || (page === 'skills' && rise) || (page === 'story' && roadDue(h)) ? '' : 'primary'}" data-act="run" ${away ? `disabled data-why="${short(h.name)} is away"` : ''}>Take into the Rift</button></div>
     </div></div>`;
 }
 export function openHero(id: string, at: typeof page = 'grow') {

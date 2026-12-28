@@ -25,7 +25,7 @@ import { nextSeat, seated, tooMany } from './calling';
 import { openPyre } from './pyre';
 import { fmtLeft } from './econ';
 import { oreFor, STOKE, stoke, stokesLeft } from './econ55';
-import { bindRoad, callMark, roadBox } from './lands65';
+import { bindRoad, callMark, roadBox, roadDue, roadUp } from './lands65';
 import { bindLevel, levelBox, levelLack } from './levelup69';
 import './squad59.css';
 
@@ -58,16 +58,16 @@ function panel(h: CHero, n: number, at: number): string {
   const gain = `<p class="sq-gain"><span><small>Power</small> ${lv * GUARD_POWER}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1l6 5-6 5"/></svg><b>${c.next * GUARD_POWER}</b></span>${lv && next === c.next ? `<span>${num1(g)}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1l6 5-6 5"/></svg><b>${num1(g + 1)}</b></span>` : ''}</p>`;
   return `<div class="sq-who"><h2>${esc(h.name)}</h2><p>${roleOf(h.cls).name}, ${CLASSES[h.cls].name.toLowerCase()}, level ${h.lvl ?? 1}</p><b class="sq-pw"><span data-pw="${h.id}">${num(G.heroPower(h))}</span><small>Power</small></b></div>
     ${n > 2 && !inRow(h.cls, at) ? `<p class="sq-row off">${roleMark(h.cls)}${rowText(h.cls, at)}</p>` : ''}
-    ${levelBox(h)}
+    ${levelBox(h, true, !roadDue(h))}
     <div class="sq-do"><button class="btn" data-sq="card">Skills</button><button class="btn" data-sq="gear">Gear</button><button class="btn" data-sq="swap">${n > 1 || G.S.heroes.length > 1 ? 'Swap' : 'Order'}</button></div>
     ${restBox(h)}
-    ${callMark(h) ? roadBox(h) : ''}<div class="sq-bar"><h3>${lv ? 'Barracks' : 'Build the barracks'}</h3>
+    ${roadUp(h) ? roadBox(h) : ''}<div class="sq-bar"><h3>${lv ? 'Barracks' : 'Build the barracks'}</h3>
       <div class="sq-men" role="img" aria-label="${t.name}, level ${lv} of ${guardMax()}">${Array.from({ length: Math.min(10, guardMax() - 10 * Math.floor(Math.min(lv, guardMax() - 1) / 10)) }, (_, k) => k + 10 * Math.floor(Math.min(lv, guardMax() - 1) / 10)).map(i => `<i class="${i < lv ? 'on' : ''}${GRADES.includes(i + 1) || i + 1 === guardMax() ? ' g' : ''}">${i + 1}</i>`).join('')}</div>
       <p class="sq-does"><b>${t.name}.</b> ${doesText(h.cls, g)}</p>
       ${job ? `<p class="sq-next">Level ${c.next} is in training and stands ready in <b id="sq-left">${fmtLeft(job.ends - Date.now())}</b>.</p>${stokesLeft() ? `<button class="btn" data-sq="stoke" ${oreFor(STOKE.ore) ? '' : 'aria-disabled="true"'}>Burn ore worth ${STOKE.ore}<small>30 minutes sooner, ${stokesLeft()} left today</small></button>` : ''}`
         : c.why === 'max' ? '<p class="sq-next">The barracks is full. The next season opens ten more levels.</p>' : `${gain}
       <button class="btn ${levelLack(h) ? 'primary' : ''} big" data-sq="guard" ${c.why && c.why !== 'hall' ? 'aria-disabled="true"' : ''}>${c.why === 'hall' ? 'Go to the Hall of Oaths' : lv ? `Raise to level ${c.next}` : 'Build'}<small class="sq-cost"><span><i class="coin"></i>${num(c.cost.gold)}</span><span><i class="dust"></i>${num(c.cost.dust)}</span>${ore ? `<span><i class="sq-ore" style="--c:${el.color}"></i>${ore[1]} ${RARITY[ore[0]].toLowerCase()} ${el.name.toLowerCase()}</span>` : ''}</small></button>${lack ? `<div class="sq-lack"><span>${lack}</span>${c.why === 'hall' ? '' : toRift}</div>` : ''}`}</div>
-    ${callMark(h) ? '' : roadBox(h)}`;
+    ${roadUp(h) ? '' : roadBox(h)}`;
 }
 /** v140: the new one steps onto the floor and the squad's power counts up to what it is now. */
 function stepIn(was: number) {
