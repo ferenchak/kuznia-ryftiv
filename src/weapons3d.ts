@@ -352,8 +352,15 @@ function build0(kind: WeaponKind | 'pistol' | 'shield', M: Mats): Built {
   return { g, k, tip: new THREE.Vector3() };
 }
 /** The bow's arrow, its nock at the origin, pointing +Z: shaft, steel head, fletching in the rune colour. */
-function arrowOf(M: Mats) {
+function arrowOf(M: Mats, light?: number) {
   const a = new THREE.Group();
+  if (light !== undefined) { // v130: the archers' own arrows are made of light, as on their cards: a white-hot core, a long blade for a head, three feathers of the same light
+    const core = new THREE.MeshBasicMaterial({ color: new THREE.Color(light).lerp(new THREE.Color(0xffffff), 0.2) }), skin = new THREE.MeshBasicMaterial({ color: light, side: THREE.DoubleSide });
+    part(a, lathe('lshaft', [[0, 0], [0.017, 0.02], [0.017, 0.96], [0, 0.98]], 6), core);
+    const head = part(a, lathe('lhead', [[0, 0.86], [0.062, 0.98], [0.03, 1.12], [0, 1.32]], 4), core); head.scale.x = 0.45;
+    for (let i = 0; i < 3; i++) part(a, prof('lfl', [[0.02, 0], [0.3, 0], [0.2, 0.07], [-0.03, 0.1]], 0.008, 0.002), skin, 0, 0, 0, 0, 0, i * Math.PI * 2 / 3);
+    return a;
+  }
   part(a, lathe('ashaft', [[0, 0], [0.02, 0], [0.02, 0.98], [0, 0.98]], 6), M.brass);
   part(a, lathe('ahead', [[0, 0.95], [0.055, 0.97], [0.04, 1.03], [0, 1.16]], 6), M.steel);
   for (let i = 0; i < 3; i++) part(a, prof('afl', [[0.04, 0], [0.24, 0], [0.21, 0.065], [0.06, 0.07]], 0.008, 0.002), M.rune, 0, 0, 0, 0, 0, i * Math.PI * 2 / 3);
@@ -723,7 +730,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   let str: THREE.Mesh[] = [], arrow: THREE.Object3D | null = null;
   if (kind === 'bow') {
     str = [0, 1].map(() => { const m = new THREE.Mesh(rod(), M.string); m.frustumCulled = false; m.userData.fx = true; main.g.add(m); return m; });
-    arrow = arrowOf(M); arrow.userData.fx = true; main.g.add(arrow);
+    arrow = arrowOf(M, own ? 0x6f9bff : undefined); arrow.userData.fx = true; main.g.add(arrow);
     arrow.visible = false;
   }
   // The authored GLB weapons replace the procedural ones once loaded. The bow's GLB string gets its own copy of the
@@ -835,7 +842,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
     else { const h = Math.min(dt, 0.05); vel.y -= (t > 0.36 && t < 1.2 ? 120 : 52) * far * h; axis.set(0, 0, 1).transformDirection(main.g.matrixWorld); if (t < 0.36) vel.addScaledVector(axis, 160 * far * h); vel.multiplyScalar(Math.exp(-(t > 0.36 && t < 1.2 ? 9 : 5) * h)); was.copy(bob); bob.addScaledVector(vel, h); want.subVectors(bob, hook).normalize(); const fold = want.dot(axis) + 0.35; if (fold < 0) want.addScaledVector(axis, -fold); want.setLength(far); bob.copy(hook).add(want); vel.subVectors(bob, was).divideScalar(h); }
     m5.copy(p.matrixWorld).invert(); want.copy(bob).applyMatrix4(m5).sub(c.position).normalize(); c.quaternion.setFromUnitVectors(FWD, want); c.updateMatrix(); c.updateMatrixWorld(true);
   };
-  const axis = V(), ga = V(), gb = V(), DRAW = 0.72; // how far a string is drawn, in arm lengths
+  const axis = V(), ga = V(), gb = V(), DRAW = opts.own && kind === 'bow' ? 0.92 : 0.72; // how far a string is drawn, in arm lengths
   const d1 = V(), u1 = V(), tgt = V(), pole = V(), sp = V();
 
   // v80: the mixer writes a bone only when its clip's value changes. A bone the clip holds still would keep last frame's turn and
@@ -873,6 +880,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       if (opts.own?.edge) pose = { ...pose, up: null, m: [pose.m[0] - opts.own.edge * 0.45 * Math.max(0, Math.min(1, pose.d[0] * 8)), pose.m[1], pose.m[2]], d: [pose.d[0] + opts.own.edge * Math.max(0, Math.min(1, pose.d[0] * 8)), pose.d[1], pose.d[2]] };
       if (opts.own?.bend !== undefined && pose.bn) pose = { ...pose, bn: pose.bn * opts.own.bend };
       if (opts.own?.high) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] + opts.own.high * (1 - wA)] };
+      if (opts.own && kind === 'bow') pose = { ...pose, st: pose.st - 0.35 * wA }; // v130: an archer stands side on, so the elbow goes back past the chest and not across it
       stand = (1 - wR) * (1 - wA) * (1 - wC);
       const spin = twist + pose.st, spines = [B.sp0, B.sp1, B.sp2].filter(Boolean) as THREE.Object3D[];
       if (spines.length && Math.abs(spin) > 1e-4) for (const s of spines) { q1.setFromAxisAngle(UP, spin / spines.length); s.getWorldQuaternion(q2); q2.premultiply(q1); s.parent!.getWorldQuaternion(q1); s.quaternion.copy(q1.invert().multiply(q2)); s.updateMatrixWorld(true); }
@@ -880,7 +888,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       // The head keeps looking at the target through the stance turn.
       if (B.neck && Math.abs(pose.st) > 1e-4) { q1.setFromAxisAngle(UP, -pose.st * 0.8); B.neck.getWorldQuaternion(q2); q2.premultiply(q1); B.neck.parent!.getWorldQuaternion(q1); B.neck.quaternion.copy(q1.invert().multiply(q2)); B.neck.updateMatrixWorld(true); }
       // v128: a bow of the hero's own is held a little lower, so the face stays clear over the drawing hand
-      if (kind === 'bow' && opts.gear && wA) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] - 0.26 * wA], op: [pose.op[0], pose.op[1], pose.op[2] - 0.3 * wA] };
+      if (kind === 'bow' && (opts.gear || opts.own) && wA) pose = { ...pose, m: [pose.m[0], pose.m[1] + (opts.own ? 0.24 : 0) * wA, pose.m[2] - (opts.own ? 0.4 : 0.26) * wA], op: opts.own ? mix(carry, { ...pose, op: [-1, 0.55, -0.1] }, wA).op : [pose.op[0], pose.op[1], pose.op[2] - 0.3 * wA] };
       if (opts.own?.low && wA) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] - opts.own.low * wA], ...(pair && { o: [pose.o[0], pose.o[1], pose.o[2] - opts.own.low * wA] as C }) };
       // Aim frame.
       const yaw = body + twist; v.F.set(Math.sin(yaw), 0, Math.cos(yaw)); v.R.crossVectors(v.F, UP);

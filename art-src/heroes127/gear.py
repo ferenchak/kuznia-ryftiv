@@ -179,9 +179,9 @@ def bila():
     top = S([(890, 208), (910, 168), (960, 154), (1030, 165), (1100, 194), (1160, 222), (1250, 243), (1330, 254), (1400, 236), (1440, 262)]); low = S([(892, 220), (928, 196), (975, 176), (1030, 188), (1090, 226), (1130, 262), (1200, 285), (1290, 312), (1390, 330), (1440, 290)])
     def limb(m):
         mid = (top + low) / 2; d = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(mid, axis=0).T))]); s = np.linspace(0, d[-1], 41); A, B = [np.stack([np.interp(s, d, e[:, i]) for i in (0, 1)], -1) for e in (top, low)]
-        yy = 1.08 - s / d[-1] * .92; zc = np.interp(yy, [.12, .4, .68, .9, 1.02, 1.08], [.02, -.01, -.1, -.2, -.17, -.08]); w = np.hypot(*(B - A).T) * .0021 + .01
+        yy = 1.08 - s / d[-1] * .92; zc = np.interp(yy, [.12, .4, .68, .9, 1.02, 1.08], [.02, -.01, -.1, -.2, -.17, -.08]); w = np.hypot(*(B - A).T) * .0029 + .014
         pic = np.concatenate([A + (B - A) * .06, (B + (A - B) * .06)[::-1]]); return np.stack([np.concatenate([yy, yy[::-1]]), np.concatenate([zc - w / 2, (zc + w / 2)[::-1]])], -1), m.uv('limb', pic[:, 0], pic[:, 1])
-    bow('bila-bow', dict(limb=(im, (110, 575, 530, 730), (0, 0, 1024, 378)), grip=(im, (520, 630, 560, 700), (0, 400, 160, 280))), limb, (1.06, -.12), ('grip', 532, 635, 542, 645), ('grip', 532, 635, 542, 645), .034, '#c9b4ff')
+    bow('bila-bow', dict(limb=(im, (110, 575, 530, 730), (0, 0, 1024, 378)), grip=(im, (520, 630, 560, 700), (0, 400, 160, 280))), limb, (1.06, -.12), ('grip', 532, 635, 542, 645), ('limb', 300, 672, 330, 684), .042, '#b9a4ff', glow=38)
 
 
 def stepan(src):
@@ -226,4 +226,5 @@ def marta():
     m.save('marta-syringe', 60, meta={'tip': [0, 0, .94], 'sup': [0, 0, .62]})
 
 
-bohdan(); halyna(); marta(); vovk(); bila(); stepan(sys.argv[1])
+ALL = dict(bohdan=bohdan, halyna=halyna, marta=marta, vovk=vovk, bila=bila)
+for one in sys.argv[2:] or [*ALL, 'stepan']: ALL[one]() if one in ALL else stepan(sys.argv[1])  # gear.py <stepan's picture> [which ones]
