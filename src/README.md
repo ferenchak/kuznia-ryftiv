@@ -625,6 +625,8 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - The result of a run was seen for the first time with real loot (the test address had made every run a practice one). A cleared floor brings up to twelve things; they now fit on a phone without scrolling.
 - Order (`row` in main.ts, `w`): chests, shards, land and relics first, then ore, then light, gold and dust. Ore from the rooms' chests lies with the ore of the run, Minisol from several rooms is one tile. (Before, a room that gave ore and Minisol said only the ore.)
 - Gold and dust are an icon and a number, no word; a screen reader gets the word. The same in a raid's haul.
+- The prizes of Survival's fifth minute and the Deep run's twentieth room show their ore and relic as tiles (`Prize.ore`, `Prize.relics`). Survival offers another go like a floor does; back on the Rift page the floor that has just opened is shown.
+- The question about the game waits when there are more than six tiles. On a phone on its side the haul takes two rows and the ways out one.
 - The kept picture of a guardian's last moment has no gold haze over it any more (`.hres-stage.still.won`).
 
 ## The first fights in the arena can be won (v142)
