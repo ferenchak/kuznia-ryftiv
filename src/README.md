@@ -530,6 +530,13 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - New in `weapon.mjs`: `plumb` straightens a pistol grip that Tripo set askew, `long` lengthens the lower end of a staff. A staff's `foot` (weapons3d.ts) must match its lower end, or the hand slides along it between poses.
 - `fist`: change the thumb and the curl by little. More than about 0.4 opens some fists while it closes others; look at every pose at both sizes after it.
 
+## v142: Skarn and MR-10 in plate, by one script
+
+- `art-src/heroes139/kit.py <id>` keeps the tools (`take`, `paint`, `metal`, `cloth`, `helm`, `collar`, `gauntlets`, `domes`, `turned`) and one short function per hero; `kit.sh <id>` runs it with the usual steps after it, about 40 s. A new hero in plate is a new function.
+- Traps. `keep=u,v node hero.mjs` (heroes117) leaves the made-up plates out of the thinning. A plate needs ONE set of weights (`stiff`): weights that differ from point to point bend its straight lines once an arm is raised. What is left of Gorhak's own plates beside a new one goes under it, with its weights; the wax seals and paper hang from the breast.
+- An item in the other hand: `OWN[id].off` names a weapon file and `weapons3d.ts` holds it like a shield, in front of the hero; MR-10 reads a tablet and fires with one hand.
+- Weapons: `python3 art-src/heroes127/gear.py x yarko` and `x myron` (two files).
+
 ## v139: Belthar in full plate, without a model service
 
 - The cards share one school of armour and one pose, so a hero in plate needs no body of their own from Tripo. `art-src/heroes139/bohdan.py` takes Gorhak's rigged body, takes the head off, and bakes where every point of its picture lies on the body; the card, scaled to the same height, then paints the breastplate, belt, tabard and shoulder runes straight on to it.
