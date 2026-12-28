@@ -59,7 +59,7 @@
  "Glancing": "Effleuré",
  "Cold": "Froid",
  "Your first {0}": "Première pièce : {0}",
- "Your strongest {0}, {1} above the last best": "Record ({0}) : {1} de plus qu’avant",
+ "Your strongest {0}": "Record ({0})",
  "Your best {0} has +{1}": "Votre record ({0}) : +{1}",
  "+{0} power": "+{0} puissance",
  "power": "puissance",

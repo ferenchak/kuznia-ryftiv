@@ -254,10 +254,6 @@ const gearFirst = () => !!S.flags.staged && !S.items.length && holdState().runs 
 function checkChapters() {
   if ((S.glass ?? 0) > 0 && !S.flags.glassSeen) S.flags.glassSeen = true;
   if (S.flags.gate && !holdState().runs) return; // v43: nothing calls a new player away before their first run; the chapter is told after it
-  if (!S.flags.need95) { // v95: the floors ask for more; whoever already stands on one of them is told once, with the way to answer it
-    S.flags.need95 = true; save(); const h = leadHero(), d = openWorlds();
-    if (d > 3 && h && heroPower(h) < needPower(d)) { setTimeout(() => toast('Floors from the fourth on ask for more power now.', 'epic', { wide: true, act: { label: 'Gear', run: () => upgradesSheet('gear') } }), 900); return; }
-  }
   if (tab === 'home' && halls73Open() && S.flags.season !== halls73().no) { // v96: a new season says so once, with the way in; the first one a base sees starts quietly
     const no = halls73().no, first = !S.flags.season; S.flags.season = no; save();
     if (!first) { setTimeout(() => toast(`Season ${no} has begun. Its halls are set to your power.`, 'epic', { wide: true, act: { label: 'Halls', run: () => openSeason() } }), 900); return; }
@@ -1699,7 +1695,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   const sums = ([['Foes', r.kills], ['Time', delve && r.seconds >= 60 ? fmtSec(r.seconds) : 0]] as [string, string | number][]).filter(x => x[1]);
   const m = modal(`<div class="panel holdres"><div class="hres-stage ${r.still ? 'still ' : ''}${r.floorCleared ? 'won' : died ? 'fell' : ''}" style="--fl:url('${r.still ?? worldArt(hl?.world ?? Math.min(LAST_WORLD, depth))}')">${r.still ? '' : img(heroCut(h, false), 'hres-hero', '')}<h2 class="${record || r.floorCleared ? 'best' : ''}">${title}</h2>${heard ? '<p class="hres-heard">Somebody down there heard you. A new hero waits in your Hero chest.</p>' : ''}
       ${delve ? `<span class="hres-way" role="img" aria-label="${reached} of ${floorRooms(tutorial, deep)} rooms"><i style="width:${Math.min(100, reached / floorRooms(tutorial, deep) * 100)}%"></i></span>` : ''}</div>
-    ${tiles.length ? `<div class="haul-grid">${tiles.join('')}</div>` : ''}
+    ${tiles.length ? `<div class="haul-grid ${tiles.length > 6 ? 'many' : ''}">${tiles.join('')}</div>` : ''}
     ${(!delve || deep) && !practice ? ladderHTML(deep) + (deep ? clanDeep() : '') : ''}
     ${sums.length ? `<dl class="hr-sum" style="grid-template-columns:repeat(${sums.length},1fr)">${sums.map(([k, n]) => `<div><dt>${k}</dt><dd>${n}</dd></div>`).join('')}</dl>` : ''}
     ${died && r.fell ? `<p class="fell96">${r.fellBy !== undefined && !hl?.tip ? `<img src="${foeArt(r.fellBy)}" alt="" onerror="this.remove()">` : ''}<span>${hl?.tip || r.fell}</span></p>` : ''}
@@ -1708,7 +1704,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     ${short && !tip ? `<${weak ? 'p' : 'button'} class="near70 up96" ${weak ? '' : 'data-up'}><span>Your power</span>${weak ? '' : '<b>Get stronger</b>'}<i aria-hidden="true"><u style="width:${powNow / powAsk * 100}%"></u></i><em>${powNow} of ${powAsk}</em>${weak ? '' : svg('<path d="M9 6l6 6-6 6"/>', 18)}</${weak ? 'p' : 'button'}>` : ''}
     ${near && !tip && !short && !weak && !(askDue() && asked) ? `<${near.go ? 'button' : 'p'} class="near70"${near.go ? ' id="hr-near"' : ''}><span>Almost there</span><b>${near.what}</b><i aria-hidden="true"><u style="width:${near.have / near.need * 100}%"></u></i><em>${near.have} of ${near.need}</em>${near.go ? svg('<path d="M9 6l6 6-6 6"/>', 18) : ''}</${near.go ? 'button' : 'p'}>` : ''}
     ${tip ? `<div class="hr-tip"><p>${tip.text}</p>${tip.tab === 'forge' && ore.length && forgeable ? '' : `<button class="btn teal sm" id="hr-tip">${tip.btn}</button>`}</div>` : ''}
-    <div class="bs-act">${heard ? '<button class="btn primary big" id="hr-heard">See who answers</button>' : ''}${lastRead ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${hl ? `<button class="btn ${heard ? 'ghost' : 'primary big'}" id="hr-halls">${far ? 'Back to the far side' : 'Back to the halls'}</button>` : ''}${weak ? '<button class="btn primary big" data-up>Get stronger</button>' : ''}${again ? `<button class="btn ${lastRead || heard || weak ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : 'Run again'}<small>${boltIcon(14)}<span>${RUN_COST} energy</span></small></button>` : ''}${cross ? '' : `<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || weak || hl || lastRead || heard ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || weak || hl || lastRead || heard || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div>`}</div>${cross ? `<button class="iconbtn x" id="hr-home" aria-label="Back to the Rift">${svg(ICON.close, 18)}</button>` : ''}</div>`);
+    <div class="bs-act">${heard ? '<button class="btn primary big" id="hr-heard">Open the chest</button>' : ''}${lastRead ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${hl ? `<button class="btn ${heard ? 'ghost' : 'primary big'}" id="hr-halls">${far ? 'Back to the far side' : 'Back to the halls'}</button>` : ''}${weak ? '<button class="btn primary big" data-up>Get stronger</button>' : ''}${again ? `<button class="btn ${lastRead || heard || weak ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : 'Run again'}<small>${boltIcon(14)}<span>${RUN_COST} energy</span></small></button>` : ''}${cross ? '' : `<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || weak || hl || lastRead || heard ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || weak || hl || lastRead || heard || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div>`}</div>${cross ? `<button class="iconbtn x" id="hr-home" aria-label="Back to the Rift">${svg(ICON.close, 18)}</button>` : ''}</div>`);
   bindAsk(m); m.querySelector('#hr-halls')?.addEventListener('click', () => { leave('rift'); setTimeout(() => far ? openFar({ n: far }) : openSeason({ week: hall!.week }), 380); }); m.querySelector('#hr-again')?.addEventListener('click', () => { leave('rift'); const hero = S.heroes.find(x => x.id === h.id) ?? h; if (opened) viewDepth = opened; void holdRun(hero, opened || depth, false, false, 'delve'); });
   // The unlock toast waits until the result closes, and shows once.
   const leave = (t: Tab) => { flyLoot(m); closeModal(m); holdingToasts = false; if (t === 'rift') { tab = 'rift'; render(); } else go(t); if (newlyOpen.length) render(); if (cross && refund) toast('Your energy is back. One early fall a day is free.'); };
@@ -2200,7 +2196,7 @@ function townTip() {
 }
 function tale(begin = false, then?: () => void) {
   const el = shell('story-play', '', 'The story');
-  storyPlayer(el, TALE.map(p => ({ id: p.id, title: '', text: [p.text] })), { tale: true, begin, endLabel: then ? 'See who answers' : 'To the base', svg, onClose: () => { delete S.flags.taleDue; save(); leave(el); sfx('go'); then?.(); } });
+  storyPlayer(el, TALE.map(p => ({ id: p.id, title: '', text: [p.text] })), { tale: true, begin, endLabel: then ? 'Open the chest' : 'To the base', svg, onClose: () => { delete S.flags.taleDue; save(); leave(el); sfx('go'); then?.(); } });
 }
 
 // ---------- effects ----------

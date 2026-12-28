@@ -71,3 +71,6 @@ html body .pw-top h1 { margin: 0; line-height: 1.05; font: 700 26px/1.05 var(--d
 @media (min-width: 900px) and (min-height: 501px) and (min-aspect-ratio: 5/4) { .pw-isle { --cx: var(--wx); --cy: calc(var(--wy) - 5); --w: 17; --h: 28; --src: url(/img/v84/guild-w.webp); } .p-centre .pw-isle { --w: 11; --h: 20; --cy: calc(var(--wy) - 2); --src: url(/img/v84/district-w.webp); } }
 @media (max-resolution: 1.4dppx) and (max-width: 899px) { .pw-isle { --src: url(/img/v84/guild-s.webp); } .p-centre .pw-isle { --src: url(/img/v84/district-s.webp); } }
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) { .pw-isle { display: none; } }
+
+/* v128: the boss's name and health stand before the keeps, never behind one */
+.p-clan .pw-mid { z-index: 2; } .p-clan .pw-spot > :is(i, b, q, svg) { z-index: 3; }

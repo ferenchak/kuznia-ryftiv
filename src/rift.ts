@@ -81,6 +81,9 @@ const TYPE_NAME: Record<RoomType, string> = { '': '', pillars: 'Pillar hall', br
 /** One line under the room's name when it opens: how the room plays. */
 const TYPE_TIP: Record<RoomType, string> = { '': '', pillars: 'Use the pillars as cover.', bridge: 'Stay on the span.', spikes: 'Step off when the plates glow.', dark: 'Foes show only near your light.', ambush: 'Three waves from the sides.', crystal: 'Break the crystals for ore.', stand: 'Stay alive until the bar is full.', race: 'Beat them all before the bar runs out: double gold.', circle: 'Stand in the light until the bar is full.', lamps: 'Stand by each lamp until it burns.', thief: 'Catch him before the bar runs out: double gold.', light: 'Take fewer than three blows: double gold.' };
 
+/** v128: how a room plays is told the first two times; after that its name is enough. */
+const newTip = (t: RoomType) => { try { const k = 'rf-tip-' + t, n = +(localStorage.getItem(k) ?? 0); if (n < 2) localStorage.setItem(k, String(n + 1)); return n < 2; } catch { return true; } };
+
 let W = 720, H = 1280;
 /** A WebGL context can be made here (checked once, then released). */
 function webglOk() {
@@ -580,7 +583,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       flameDoor(); if (!waves.length && !isBigRoom()) snd.music(false);
       if (rest) plate(SPOT.x, SPOT.y - 190, '#ffd27a', 'Forge spirit', 'A smith the Rift took. It keeps a fire for you.');
       if (treasure) plate(SPOT.x, SPOT.y - 165, '#ffc247', 'Treasure cache', 'Someone hid this before the Rift took them.');
-      if (room === 1 && TW.own) roomName(TW.name, TW.text); else if (rt && rt !== TW.rooms) roomName(TYPE_NAME[rt], TYPE_TIP[rt]); else if (room === 1 && law) roomName(LAWS[law].name, LAWS[law].text); else if (room === 1 + (law ? 1 : 0) && TW.id && !TW.own) roomName(`Today: ${TW.name}`, TW.text); else rnameEl.hidden = true;
+      if (room === 1 && TW.own) roomName(TW.name, TW.text); else if (rt && rt !== TW.rooms) roomName(TYPE_NAME[rt], newTip(rt) ? TYPE_TIP[rt] : ''); else if (room === 1 && law) roomName(LAWS[law].name, LAWS[law].text); else if (room === 1 + (law ? 1 : 0) && TW.id && !TW.own) roomName(`Today: ${TW.name}`, TW.text); else rnameEl.hidden = true;
       // The how-to-play line belongs to the first two rooms only.
       if (room > 2 && !o.tutorial) hint.classList.add('gone');
       if (isBigRoom()) {
