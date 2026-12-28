@@ -967,7 +967,8 @@ def lame(col, at, rot, r0, r1, h, a0, a1, n=12, th=.012, m=METAL, lip=.010, bell
     back = {v.co.copy().freeze(): d for v, d in ds}; e = bmesh.ops.extrude_face_region(bm, geom=list(bm.faces))
     for v in e['geom']:
         if isinstance(v, bmesh.types.BMVert): v.co = v.co - back[v.co.copy().freeze()] * th
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return put(finish(bm, 'w', col, M=R(at, rot), **kw(m, 0)))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); put(finish(bm, 'w', col, M=R(at, rot), **kw(m, 0)))
+    M_ = R(at, rot); return horn(tuple(min(1, c * 1.7 + .06) for c in col), [M_ @ Vector((math.sin(a) * (r1 + lip), -math.cos(a) * (r1 + lip), -h + cut * h * (abs(t - .5) * 2) ** 2)) for t, a in ((i / 8, math.radians(a0 + (a1 - a0) * i / 8)) for i in range(9))], [.0055] * 9, 4, m)      # the rolled edge, worn bright
 def turn(a, r): return math.cos(a) * r, math.sin(a) * r
 
 def furnace():                                   # the Slag Marshal: a blast furnace that walks. The belly is the fire, two stacks on the back, a ladle for a fist
@@ -1137,7 +1138,7 @@ def engine():                                    # the Engine Knight: a lancer g
 def heartmoth():                                 # the Heartmother: a tall body that hangs in the air, four great wings, the Heart beating behind open ribs
     foe(27, 'heartmoth', 'flyer'); biped(.52, .15, .86, .055, .94, el_=(.09, -.06), hand=.03); bone('tail', 'hips', (0, .05, .48)); bone('tail2', 'tail', (0, .13, .30))
     for s, q in LR: bone('wing' + q, 'torso', (s * .07, .10, .84)); bone('tip' + q, 'wing' + q, (s * .46, .15, 1.04)); bone('low' + q, 'torso', (s * .07, .11, .72))
-    SKN, SKN_L, HRT, FUR = (.20, .08, .12), (.38, .17, .20), (1., .22, .32), (.30, .20, .17)
+    SKN, SKN_L, HRT, FUR = (.17, .07, .10), (.27, .12, .14), (1., .22, .32), (.30, .20, .17)
     on('hips'); el(SKN, (.105, .09, .10), (0, 0, .54)); lathe(GOLD, [(.098, -.02), (.116, 0), (.098, .02)], (0, 0, .585), n=11); [slab(WING_D if k % 2 else WING, [(-.045, 0), (.045, 0), (.06, -.24), (0, -.34), (-.06, -.24)], .018, (math.sin(a) * .095, -math.cos(a) * .08, .55), (10, 0, math.degrees(a)), SKIN) for k, a in enumerate((-1.2, -.6, 0, .6, 1.2))]
     on('torso'); el(SKN, (.12, .085, .12), (0, .02, .66)); el(SKN_L, (.135, .085, .07), (0, 0, .845)); el(HRT, (.075, .07, .088), (0, -.055, .725), m=FIX, n=11, r=7); [horn(HRT, [(s * .03, -.07, .79), (s * .05, -.05, .84), (s * .10, -.03, .87)], [.018, .014, .005], 5, FIX) for s in (1, -1)]
     [horn(GOLD, [(s * .115, .02, z), (s * .125, -.075, z + .005), (s * .035, -.135, z - .012)], [.017, .016, .006], 6, METAL) for s in (1, -1) for z in (.665, .72, .775)]; lathe(GOLD, [(.055, -.014), (.072, 0), (.055, .014)], (0, -.01, .905), n=10, bevel=0)

@@ -85,7 +85,7 @@ def tint(art, im):
     which, mul = TINT[art]; hsv = cv2.cvtColor(np.clip(im, 0, 255).astype(np.uint8), cv2.COLOR_BGR2HSV); k = which(hsv[..., 0].astype(int), hsv[..., 1] / 255.0, hsv[..., 2] / 255.0)[..., None]
     return im * (1 - k + k * np.array(mul[::-1]))
 
-OWN = {23: 1., 25: .85, 26: .9} # how much of its built colour a part keeps where the paint does not say otherwise
+OWN = {23: 1., 25: .85, 26: .95, 27: .9} # how much of its built colour a part keeps where the paint does not say otherwise
 lift_own = lambda new, col, k: new * (1 - k) + col[:, ::-1].astype(float) * k
 
 def skin(r, sheet):
