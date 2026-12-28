@@ -84,6 +84,8 @@ function whom(f: Fight, u: Unit, who: Who): Unit[] {
     case 'weak': return one([...ours].sort((a, b) => a.hp / a.max - b.hp / b.max)[0]);
   }
 }
+/** The player tapped: every power that is full gets the longer time from now. */
+export function byHand(f: Fight) { f.hand = true; for (const u of f.units) if (!u.side && u.due) u.due = f.t + HELD; }
 /** Lets a full power go. False when it is not ready. A boss shrugs off half of every hold. */
 export function release(f: Fight, i: number, out: Ev[]): boolean {
   const u = f.units[i]; if (!u || f.won >= 0 || u.hp <= 0 || u.charge < 1 || u.jam > f.t) return false;
@@ -128,7 +130,7 @@ export function step(f: Fight, dt: number): Ev[] {
   const order = [...f.units.keys()]; if (Math.round(f.t / dt) % 2) order.reverse();
   if (Math.floor(f.t) > Math.floor(was)) { second(f, out, Math.floor(f.t) % 2 ? order : [...order].reverse()); if (f.won >= 0) return out; }
   for (const i of order) { const u = f.units[i]; if (u.hp <= 0 || f.won >= 0) continue;
-    if (u.jam > f.t) continue;
+    if (u.jam > f.t) { if (!u.side && !f.auto) u.due = 0; continue; } // the wait for a tap starts anew after a jam
     if (u.charge < 1) u.charge = Math.min(1, u.charge + dt / FILL * (ROLE[u.cls] === 'support' && inRow(u.cls, u.at) ? 1 + ROW.support : 1) * (1 - GUARD.hacker * grade(f, 1 - u.side, 'hacker')));
     if (u.charge >= 1 && (u.side === 1 || f.auto)) { if (!u.due) u.due = f.t + 0.5 + f.rnd() * 1.4; else if (f.t >= u.due) { release(f, i, out); continue; } }
     else if (u.charge >= 1) { if (!u.due) u.due = f.t + (f.hand ? HELD : IDLE); else if (f.t >= u.due) { release(f, i, out); continue; } } // v136: a power nobody taps goes off by itself, only later

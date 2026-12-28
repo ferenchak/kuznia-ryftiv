@@ -1,7 +1,7 @@
 // The fight of five against five: it always ends, it is fair to equals, and power, soldiers and a well-timed tap matter.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { begin, LONGEST, release, ROLE, step } from '../src/clash5.ts';
+import { begin, byHand, HELD, LONGEST, release, ROLE, step } from '../src/clash5.ts';
 import { arenaText, steps5 } from '../src/powers5.ts';
 import { readFileSync } from 'node:fs';
 const rng = s => () => { s |= 0; s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -40,4 +40,8 @@ test('v64: every hero has a power of their own in the ring, in words that name e
     const role = ROLE[h.cls]; let w = 0; for (let i = 1; i <= 160; i++) { const r = rng(i * 31 + 7), A = squad(r, MIX), B = squad(r, MIX); A[role === 'tank' ? i % 2 : role === 'support' ? 2 : 3 + i % 2] = { ...h, name: h.hid, power: 70, guard: 0 }; const f = begin(A, B, rng(i * 977), true); let k = 0; while (f.won < 0 && k++ < 2000) step(f, 0.1); w += f.won === 0; }
     assert.ok(w / 160 > 0.28 && w / 160 < 0.72, `${h.hid} ${w / 160}`); }
   assert.ok(seen.size >= 34, String(seen.size));
+});
+test('v136: after a tap, and after a jam, a full power leaves time to choose', () => {
+  const r = rng(5), f = begin(team(r, 60), team(r, 60), r); f.units[1].charge = 1; step(f, 0.1); assert.ok(f.units[1].due > 0); byHand(f); assert.ok(Math.abs(f.units[1].due - f.t - HELD) < 1e-9);
+  f.units[1].jam = f.t + 3; step(f, 0.1); assert.equal(f.units[1].due, 0);
 });
