@@ -582,6 +582,8 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 ## Every foe attacks in its own way (v124)
 
 A wind-up has two beats (`foes3d.ts`, `last`): three quarters of the pose, a hold, then in the last fifth a deep coil that trembles. Nothing is drawn on the floor before a blow except the shadow of a body in the air; the pose has to tell it.
+
+Small foes (footprint radius up to 28, not elite) wind up with the whole body (v125, `coil` in `drawFig`, rift.ts): they draw back up to 17 px, swell by up to 30%, and snap back at the blow; the biter also hops up. It is only the picture: where they are and what they hit does not change. `atCoil` gives their lights the same place.
 The owner: a foe must be seen to strike, each group in its own manner, no red circles; red only where a blow leaves something on the floor; players learn the attacks by themselves.
 - **Pictures**: `foefx.ts`. `wind` is what gathers on a body before a blow, `strike` the moment it lets go, `dash` a run, `land` its end, `shot` a thing in flight, `haz` what is on its way to a spot, `spill` ground that goes on harming, `fuse` and `blast` a body that goes up. All drawn with the hall's lights (`lights54.ts`, kinds 15 to 23) and solid props; without 3D the same calls draw flat.
 - **Rules**: `rift.ts`, `FOE_ATK`. New moves: `lob` (toad: a ball of acid, then a puddle), `leap` (brute: the whole body comes down). The scorpion's stings run under the floor, the chanter drops a bell, the spider leaves a web that holds the feet, imps and sappers leave fire.

@@ -2222,10 +2222,14 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       phase: 0, stride: 0, crouch: 0, recoil: 0, breathe: 0, time: 0 };
     // v35: the jointed figure of a foe (foes3d.ts). This only reads the fight's state; all the bending happens there.
     const fig: NonNullable<import('./room3d').FoePose['fig']> = { x: 0, y: 0, dx: 0, dy: 1, r: 10, act: '', wind: 0, since: 9, charging: false, hit: 0, kx: 0, ky: 0, slump: 0, born: 1, gone: 0, dt: 0, still: false };
+    const SWELL = 0.3, isSmall = (e: Enemy) => !e.d.boss && !e.d.mini && !e.d.elite && e.d.r <= 28;
+    const drawnBack = (e: Enemy): [number, number] => { const g = e as Enemy & { hdx?: number; hdy?: number; coil?: number }, c = reduced() ? 0 : 17 * (g.coil ?? 0); return [-(g.hdx ?? 0) * c, -(g.hdy ?? 1) * c * 0.8]; };
+    /** the foe where its body is drawn, for the light of its wind-up */
+    const atCoil = (e: Enemy): Enemy => { if (!((e as Enemy & { coil?: number }).coil! > 0.01)) return e; const [bx, by] = drawnBack(e), q = Object.create(e) as Enemy; q.x = e.x + bx; q.y = e.y + by; return q; };
     /** Ground covered by one step (half a gait cycle) in footprint radii: long-legged runners stride, bugs scuttle. */
     const STEP: Record<number, number> = { 0: 1.5, 1: 2.9, 2: 1.7, 3: 2.6, 4: 1.2, 6: 1.9, 8: 1.3, 10: 1.7, 11: 1.6, 12: 2.2, 14: 1.7, 15: 1.4, 16: 1.5, 17: 1.8, 30: 2.2, 31: 2.1, 32: 1.4, 33: 1.4, 34: 1.3, 35: 1.2, 37: 3.4 };
     function drawFig(e: Enemy, hover: number, K: number): [number, number] {
-      const g = e as Enemy & { gx?: number; gy?: number; gp?: number; gs?: number; hdx?: number; hdy?: number; wasIntent?: string; rn?: number };
+      const g = e as Enemy & { gx?: number; gy?: number; gp?: number; gs?: number; hdx?: number; hdy?: number; wasIntent?: string; rn?: number; coil?: number; up?: number };
       const still = reduced(), froze = e.stun > 0, r = e.d.r * (e.d.boss ? 1.05 : e.d.mini ? 1 : 1);
       const mx = g.gx === undefined ? 0 : e.x - g.gx, my = g.gx === undefined ? 0 : e.y - g.gy!, moved = Math.hypot(mx, my);
       const big = e.d.boss || e.d.mini, stepPx = (STEP[e.d.art] ?? 1.7) * r * (big ? 0.95 : 1), full = Math.max(0.3, e.d.spd * frameDt * 0.55);
@@ -2245,9 +2249,14 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       fig.x = e.x + shiver + kb * (e.kbx ?? 0) + (e.dead && !still ? (g.hx ?? 0) * 26 * (1 - (1 - gone) ** 2) : 0); fig.y = e.y + e.d.r * 0.8 + kb * (e.kby ?? 0) * 0.6 + (e.dead && !still ? (g.hy ?? 0) * 18 * (1 - (1 - gone) ** 2) : 0);
       fig.dx = g.hdx ?? 0; fig.dy = g.hdy ?? 1; fig.r = r; fig.act = (act || g.lastAct || '') as typeof fig.act; fig.wind = e.fuse ? Math.max(0.05, Math.min(1, 1 - e.fuse / 0.8)) : e.intent ? Math.max(0.02, Math.min(1, 1 - (e.intentT ?? 0) / (e.tellD ?? 0.8))) : 0;
       fig.since = g.since ?? 9; fig.charging = busy; fig.run = still ? 0 : g.rn ?? 0; fig.hit = e.dead ? Math.max(0, 1 - gone * 9) : Math.min(1, (e.hitFlash ?? 0) / 0.09); fig.kx = g.hx ?? 0; fig.ky = g.hy ?? 0; fig.slump = (e.rec ?? 0) > 0 && (g.since ?? 9) > 0.3 ? 1 : 0;
+      // v125: a small body is a few millimetres on a phone, too little for a pose to be read. So the whole of it winds up:
+      // it draws back from the hero and swells, a biter rises off the floor on the last beat, and at the blow it is let go.
+      const last = fig.wind > 0 ? clamp((fig.wind - 0.74) / 0.2, 0, 1) : 0, want = fig.wind > 0 && isSmall(e) ? still ? 0.5 : 0.6 * clamp(fig.wind / 0.45, 0, 1) + 0.4 * last : 0;
+      g.coil = !e.dead && fig.wind > 0 ? want : still ? 0 : (g.coil ?? 0) * Math.exp(-frameDt * 14); // with less motion asked for: one still, larger size, and no drawing back
+      if (g.coil > 0.01) { const [bx, by] = drawnBack(e); fig.x += bx; fig.y += by; fig.r = r * (1 + SWELL * g.coil); }
       fig.born = e.emerge ? (still ? 1 : Math.max(0, 1 - e.emerge / 0.9)) : 1; fig.gone = gone; fig.dt = frameDt; fig.still = still;
-      pose.art = e.d.art; pose.col = e.d.elite || big ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; const lift = e.air ? (still ? 30 : 150) * Math.sin(Math.PI * (1 - e.air / 0.5)) : e.k === 'imp' ? hover : e.k === 'gargoyle' ? ((e.chargeT ?? 0) > 0 ? 34 * Math.min(1, e.chargeT! / 0.18) : hover * 0.7 + (e.intent && !still ? 34 * fig.wind : 0)) * ((e.rec ?? 0) > 0 ? 0.25 : 1) : 0; pose.lift = lift * Math.max(0, 1 - (gone / FLOOR_AT) ** 2);
-      (e as Enemy & { up?: number }).up = pose.lift; pose.phase = g.gp ?? 0; pose.stride = run ? 1 : g.gs; pose.time = still ? 0 : e.t; pose.flash = e.dead ? Math.max(0, 0.8 - gone * 4) : fig.hit * (big ? 0.3 : 0.8); pose.burn = e.dead ? 1 : 0;
+      pose.art = e.d.art; pose.col = e.d.elite || big ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; const lift = e.air ? (still ? 30 : 150) * Math.sin(Math.PI * (1 - e.air / 0.5)) : e.k === 'imp' ? hover : e.k === 'gargoyle' ? ((e.chargeT ?? 0) > 0 ? 34 * Math.min(1, e.chargeT! / 0.18) : hover * 0.7 + (e.intent && !still ? 34 * fig.wind : 0)) * ((e.rec ?? 0) > 0 ? 0.25 : 1) : e.k === 'shard' && !still ? (fig.wind > 0 ? 16 * last * (2 - last) : run ? 16 : 0) : 0; pose.lift = lift * Math.max(0, 1 - (gone / FLOOR_AT) ** 2);
+      g.up = pose.lift + (g.coil > 0.01 ? r3!.figTop(e.d.art, r) * SWELL * g.coil : 0); pose.phase = g.gp ?? 0; pose.stride = run ? 1 : g.gs; pose.time = still ? 0 : e.t; pose.flash = e.dead ? Math.max(0, 0.8 - gone * 4) : fig.hit * (big ? 0.3 : 0.8); pose.burn = e.dead ? 1 : 0;
       const chill = !e.dead && (e.chill ?? 0) > 0;
       pose.ring = e.dead || e.emerge ? '' : chill ? '#bfe9ff' : (e.rec ?? 0) > 0 ? '#e6eefa' : roleCol(e); pose.ringRx = e.d.r * K * (chill ? 0.95 : 1.1); pose.ringRy = pose.ringRx * 0.78;
       pose.stun = froze && !e.dead ? (still ? 0.001 : 0.001 + e.t * 4) : 0; pose.fig = fig; r3!.foe(e, pose); pose.fig = undefined;
@@ -2326,9 +2335,9 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       for (const e of enemies) {
         if (e.dead || (e.emerge ?? 0) > 0.3 || !seen(e.x, e.y, 200)) continue; at(e.x, e.y);
         if (e.air) ffx.shadow(e.tx!, e.ty!, e.g ? 140 : FOE_ATK[e.k]?.r ?? 90, 1 - e.air / 0.5);
-        else if (e.fuse) ffx.fuse(e, clamp(1 - e.fuse / 0.88, 0, 1), e.k === 'wisp' ? 90 : 100);
+        else if (e.fuse) ffx.fuse(atCoil(e), clamp(1 - e.fuse / 0.88, 0, 1), e.k === 'wisp' ? 90 : 100);
         else if ((e.chargeT ?? 0) > 0) { const FA = FOE_ATK[e.k], T = e.g ? 0.7 : FA?.type === 'dive' ? 0.4 : (FA?.len ?? 100) / (FA?.spd ?? (FA?.len ?? 100) / 0.24), k = clamp(1 - e.chargeT! / T, 0, 1); ffx.dash(e, k, dt); if (FA?.type === 'dive' && !e.g) ffx.shadow(e.tx!, e.ty!, FA.r!, k); }
-        else if (e.intent) { const k = clamp(1 - (e.intentT ?? 0) / (e.tellD ?? 1), 0, 1), l = Math.hypot(e.vx ?? 0, e.vy ?? 0) || 1; ffx.wind(e, e.intent, k, o.depth, (e.vx ?? 0) / l, (e.vy ?? 1) / l); if (e.intent === 'dive') ffx.shadow(e.tx!, e.ty!, FOE_ATK[e.k].r! * 0.7, k * 0.35); }
+        else if (e.intent) { const k = clamp(1 - (e.intentT ?? 0) / (e.tellD ?? 1), 0, 1), l = Math.hypot(e.vx ?? 0, e.vy ?? 0) || 1; ffx.wind(atCoil(e), e.intent, k, o.depth, (e.vx ?? 0) / l, (e.vy ?? 1) / l); if (e.intent === 'dive') ffx.shadow(e.tx!, e.ty!, FOE_ATK[e.k].r! * 0.7, k * 0.35); }
       }
       if (r3) for (const s of shots) if (s.fs && seen(s.x, s.y, 60)) ffx.shot(s);
       ffx.draw();

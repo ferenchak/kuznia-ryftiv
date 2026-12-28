@@ -46,6 +46,8 @@ export function foeFx(H: FoeFxHost) {
   const quake = (x: number, y: number, r: number, hue: number, n = 10) => { mark(K54.scorch, hue, x, y, r * 0.95, r, 0.95, 1.3, rnd() * 6); mark(K54.ripple, BONE, x, y, r * 0.2, r * 1.06, 0.3, 0.3); spray(K54.rock, STONE, x, y, 8, n, r * 1.7, 11 + r * 0.06, 0.6, 210, -620); dust(x, y, r, 8); };
   const fang = (hue: number, x: number, y: number, s: number, a: number) => mote(K54.shard, hue, x, y, s * 0.6, s, 0.42, 0, 0, 0, 0, a, 1);
 
+  /** The hound's jaws, drawn a little nearer to the eye than its head: a dark mouth and two rows of teeth. They stay open all the way through its leap and shut on the bite. */
+  const jaws = (x: number, y: number, tall: number, u: number, late: number) => { const L = H.lights(), h = tall * 0.44 + 26; y += 26; L.at(K54.smoke, 0x3a1030, x, y - 1, h, 16 + 14 * late, u); for (const v of [-1, 1]) for (let i = -1; i < 2; i++) L.at(K54.shard, BONE, x + i * 12, y, h + v * (9 + 9 * u + 9 * late), 13 + 7 * late, u, v > 0 ? Math.PI : 0, i * 0.3); };
   /** From the first moment of a wind-up to the blow. w: 0..1. The nearer the blow, the more there is of it. */
   function wind(e: FxFoe, act: string, w: number, depth: number, dx: number, dy: number) {
     const L = H.lights(), tall = H.tall(e), r = e.d.r, fy = e.y + r * 0.8, u = ss(w * 1.25), T = H.calm() ? 0.4 : e.t, late = ss((w - 0.62) / 0.38);
@@ -63,7 +65,7 @@ export function foeFx(H: FoeFxHost) {
     }
     switch (e.k) {
       case 'shard': for (const s of [-1, 1]) L.at(K54.flare, GEM, e.x - dy * s * r * 0.9 + dx * 5, fy + dx * s * r * 0.7, tall * 0.55, 8 + 9 * u, 0.7 * u, T * 2); break;
-      case 'hound': { const y = my + dy * r + 26, h = tall * 0.44 + 26; L.at(K54.smoke, 0x3a1030, mx + dx * r, y - 1, h, 16 + 14 * late, u); for (const v of [-1, 1]) for (let i = -1; i < 2; i++) L.at(K54.shard, BONE, mx + dx * r + i * 12, y, h + v * (9 + 9 * u + 9 * late), 13 + 7 * late, u, v > 0 ? Math.PI : 0, i * 0.3); break; } // its jaws open wider and wider
+      case 'hound': jaws(mx + dx * r, my + dy * r, tall, u, late); // its jaws open wider and wider
         for (let i = 0; i < few(6); i++) { const p = (T * 3 + i / 6) % 1; if (i % 2) L.at(K54.rock, STONE, e.x - dx * (r * 1.9 + p * 44) + (h1(i) - 0.5) * 44, fy - dy * (r * 1.9 + p * 38), 5 + 90 * p * (1 - p), 8, u * (1 - p * p), i, i * 0.21); else L.at(K54.smoke, DUST, e.x - dx * (r * 1.9 + p * 40) + (h1(i) - 0.5) * 44, fy - dy * (r * 1.9 + p * 34), 6, 18 + 14 * p, 0.8 * u * (1 - p), 0, i * 0.2); } break;
       case 'imp': L.at(K54.flame, FIRE, mx, my, tall * 0.62 + 12 * u, 8 + 15 * u, u, 0, 0.3); gather(K54.flare, FIRE, mx, my, tall * 0.6, 5, 46, 7); break;
       case 'spider': { const q = 200 * u; { const g = (v: number) => tall * 0.5 * (1 - v) ** 1.7 + 4 + 20 * Math.sin(T * 9 + v * 5) * v * (1 - v), ex = e.x + dx * q - mx, ey = fy + dy * q - my; for (let i = 0; i < 4; i++) { const a = i / 4, b = (i + 1) / 4; L.line(K54.thread, 0xe6e9f5, mx + ex * a, my + ey * a, g(a), mx + ex * b, my + ey * b, g(b), 2.4, u); } } break; } // the thread runs out first, and the spider follows it
@@ -76,7 +78,12 @@ export function foeFx(H: FoeFxHost) {
       case 'beetle': for (const s of [-1, 1]) { const x = e.x - dy * s * r * 1.1, y = fy + dx * s * r * 0.9; L.line(K54.bolt, STORM, x, y, tall * (0.9 + 0.3 * u), mx, my, tall * 0.35, 24, u, s); L.at(K54.flare, STORM, x, y, tall * (0.9 + 0.3 * u), 16 + 14 * late, u); } for (let i = 0; i < few(3); i++) { const a = i * 2.1 + Math.floor(T * 11) * 1.7; L.line(K54.bolt, STORM, e.x, fy, tall * 0.4, e.x + Math.cos(a) * r * 2, fy + Math.sin(a) * r * 1.6, 3, 16, u * 0.9, i * 0.3); } break;
       case 'boar': { const sx = e.x + dx * r * 2, sy = fy + dy * r * 2; for (let i = 0; i < few(4); i++) { const p = (T * 1.9 + i / 4) % 1, v = i % 2 ? 1 : -1; L.at(K54.smoke, 0xf4efe6, sx - dy * v * (5 + 26 * p) + dx * 20 * p, sy + dx * v * (5 + 22 * p) + dy * 14 * p, tall * 0.3 + 12 * p, 10 + 18 * p, u * (1 - p * p), 0, i * 0.4); }
         for (let i = 0; i < few(7); i++) { const p = (T * 2.2 + i / 7) % 1, q = r * 2 + p * 60, x = e.x - dx * q + (h1(i) - 0.5) * 50, y = fy - dy * q; if (i % 2) L.at(K54.rock, STONE, x, y, 130 * p * (1 - p), 11, u * (1 - p * p), p * 6, i * 0.3); else L.at(K54.smoke, DUST, x, y, 8, 22 + 18 * p, 0.9 * u * (1 - p), 0, i * 0.3); } break; } // steam from the snout, stones from the hooves
-      case 'archer': { const put = H.put(); if (put && u > 0.15) put('harpoon', 0xd8a24a, e.x + dx * (r + 6 - 14 * u), fy + dy * (r + 4 - 12 * u), tall * 0.62, 34, Math.atan2(dx, dy), Math.PI / 2, 0); if (late > 0) L.at(K54.flare, STEEL, e.x + dx * (r + 22 - 14 * u), fy + dy * (r + 18 - 12 * u), tall * 0.62, 4 + 9 * late, late, T * 3); break; } // the arrow is on the string, and slides back with it
+      case 'archer': { // v125: the bow is as wide as the archer is tall: the limbs bend back, the string goes back in a long V with the arrow on it
+        const put = H.put(), h = tall * 0.56, q = 14 * u + 8 * late, W = 34, cx = e.x + dx * (r + 8), cy = fy + dy * (r + 6) + 16, up = h + 16, nx = cx - dx * q, ny = cy - dy * q;
+        for (const v of [-1, 1]) { const ex = cx - dy * v * W - dx * (5 + 12 * u), ey = cy + dx * v * W * 0.8 - dy * (4 + 10 * u); // the tip of a limb, pulled back by the string
+          for (let n = 0; n < 13; n++) { const g = n / 12, b = g * g * (5 + 12 * u); L.at(K54.glob, 0x7a3f14, cx - dy * v * W * g - dx * b, cy + dx * v * W * 0.8 * g - dy * b * 0.8, up, 7 - 3 * g, Math.min(1, u * 3), 0, 0.3); }
+          L.line(K54.thread, 0xfffdf4, ex, ey, up, nx, ny, up, 3.4, u); }
+        if (put && u > 0.15) put('harpoon', 0xd8a24a, cx + dx * (12 - q), cy + dy * (10 - q), up, 46, Math.atan2(dx, dy), Math.PI / 2, 0); if (late > 0) L.at(K54.flare, STEEL, cx + dx * (34 - q), cy + dy * (28 - q), up, 5 + 11 * late, late, T * 3); break; }
       case 'scorpion': { const h = tall * (1.05 + 0.25 * u); L.at(K54.flare, GEM, e.x - dx * 6, fy - dy * 6, h, 9 + 14 * u, u, T); L.at(K54.drop, GEM, e.x - dx * 6, fy - dy * 6, h - 16 - 20 * ((T * 2) % 1), 6, u * (1 - (T * 2) % 1)); break; }
       case 'crab': for (let i = 0; i < few(8); i++) { const p = (T * 1.6 + i / 8) % 1, a = i * 2.4; L.at(K54.glob, WATER, e.x + Math.cos(a) * (r * 1.9 * (1 - p) + 6), fy + Math.sin(a) * (r * 1.5 * (1 - p) + 4), tall * (0.1 + 0.95 * p), 5 + 3 * p, u * 0.95, 0, i * 0.12); } break; // water runs up the great claw
       case 'chanter': { gather(K54.flare, BRASS, e.x, fy, tall * 0.95, 6, 58, 7); L.at(K54.glow, BRASS, e.x, fy, tall * 0.95, 16 + 12 * late, 0.7 * u); break; }
@@ -117,7 +124,7 @@ export function foeFx(H: FoeFxHost) {
     const tail = (hue: number, h: number, w: number, a: number, len = 90) => { const [x, y] = back(len * Math.min(1, k * 4)); L.line(K54.streak, hue, x, y, h, e.x, fy, h, w, a); };
     switch (e.k) {
       case 'shard': for (const s of [-1, 1]) L.line(K54.streak, GEM, e.x - dx * 54 - dy * s * r * 0.8, fy - dy * 54 + dx * s * r * 0.7, tall * 0.5, e.x - dy * s * r * 0.8, fy + dx * s * r * 0.7, tall * 0.42, 8, 0.9); break;
-      case 'hound': tail(GEM, tall * 0.55, 15, 0.8, 110); break;
+      case 'hound': jaws(e.x + dx * r * 1.7, fy + dy * r * 1.5, tall, 1, 1); tail(GEM, tall * 0.55, 15, 0.8, 110); break;
       case 'imp': tail(FIRE, tall * 0.6, 16, 0.8); if (often) mote(K54.flame, FIRE, e.x, fy, tall * 0.45, 17, 0.4, 0, 0, 26); break;
       case 'spider': L.line(K54.thread, 0xf4f6ff, e.x, fy, tall * 0.4, e.x + dx * 200 * (1 - k), fy + dy * 200 * (1 - k), 4, 3.2, 1 - k * 0.5); break;
       case 'shield': L.on(K54.crescent, BRASS, e.x + dx * r * 0.5, fy + dy * r * 0.5, r * 2.3, 1, Math.atan2(dy, dx)); if (often) mote(K54.flare, BRASS, e.x + dx * r, fy + dy * r, 8, 9, 0.25, (rnd() - 0.5) * 120, (rnd() - 0.5) * 90, 70, -300); break;
