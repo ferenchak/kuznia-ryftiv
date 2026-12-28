@@ -530,6 +530,12 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - New in `weapon.mjs`: `plumb` straightens a pistol grip that Tripo set askew, `long` lengthens the lower end of a staff. A staff's `foot` (weapons3d.ts) must match its lower end, or the hand slides along it between poses.
 - `fist`: change the thumb and the curl by little. More than about 0.4 opens some fists while it closes others; look at every pose at both sizes after it.
 
+## v127: shields and bows in the battle, as on the cards
+
+- Belthar, Halanor and Gromdin fight in the class body, but with their own shield and short weapon (`GEAR` in `ownmodels.ts`). `art-src/heroes127/gear.py` shapes them and paints them with crops of their cards; look at them with `art-src/heroes127/look.html?n=halyna-shield`. The things they carried on the back are gone from `herolook.ts`.
+- `SHIELDED` and `SHIELD_AIM` in `weapons3d.ts` are their poses. A node named `chain` in a weapon hangs from its end and swings (Belthar's flail).
+- Strixa and Gorhak hold a bow: the made-up class `archer` in `HERO_WEAPON`.
+
 ## v126: the card shows the same grip as the battle
 - Seven heroes with a two-handed weapon (`hnat`, `ostap`, `zoryana`, `sava`, `ivo`, `taras`, `yevka`) have new card pictures: both hands on the handle, the head of the weapon beside the left shoulder. Mogrin (`mykyta`) keeps his: a short hook is held in one hand.
 - Made in Canva's image generator from two pictures, the old card (who) and the 3D pose from `grip.html` (how). Ask for: the same person and paint, "change only the arms and the weapon", both hands and where each one is, the weapon no higher than the head (or the hero gets small on the card), a flat dark blue ground (on grey, grey steel melts into it; thin gaps are then cut by hand, `SEED` in `art-src/heroes124/cards.py`). It gives a picture about every 50 minutes. The full size comes from putting the picture on a page of a design and exporting it.

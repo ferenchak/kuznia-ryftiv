@@ -10,7 +10,7 @@ import os, re, sys, cv2, numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 P = HERE + '/../../'; D = P + 'public/img/v47/h/'
-F = dict(hnat=(554, 172, 258), ostap=(556, 352, 250), zoryana=(526, 218, 255), sava=(545, 292, 262), ivo=(540, 146, 258), taras=(538, 226, 230), yevka=(511, 156, 262))
+F = dict(hnat=(554, 172, 258), ostap=(556, 352, 250), zoryana=(526, 218, 255), sava=(545, 292, 262), ivo=(540, 146, 258), taras=(538, 226, 230), yevka=(511, 156, 262), stepan=(543, 285, 235))
 # the small machine that flies beside three of them (mate-<hid>.webp, from the old cards): its middle in the painter's file, and its size
 MATE = dict(sava=(255, 250, .95), ivo=(250, 170, 1.05), taras=(300, 190, 1.35))
 
