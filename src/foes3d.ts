@@ -333,7 +333,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
     }
     const M = new THREE.Matrix4(), Q = new THREE.Vector3(), E = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
     function snake(p: FigPose, w: number, k: number, scale: number, yaw: number) { // the links are dragged along the head's trail
-      const bones = art === 23, N = 13, gap = 0.112 * scale, gx = group.position.x, gz = group.position.z, cy = cos(yaw), sy = sin(yaw), a = s.stride, T0 = p.time * 2.2 + seed;
+      const bones = art === 23, N = 13, gap = (bones ? 0.134 : 0.112) * scale, gx = group.position.x, gz = group.position.z, cy = cos(yaw), sy = sin(yaw), a = s.stride, T0 = p.time * 2.2 + seed;
       if (chain.length && Math.hypot(chain[0].x - gx, chain[0].z - gz) > scale * 2) chain.length = 0;
       const fresh = !chain.length; if (fresh) for (let i = 0; i < N; i++) { const l = i * gap, side = 0.22 * scale * sin(i * 0.95) * Math.min(1, i / 4); chain.push({ x: gx - sy * l * 0.75 + cy * side, z: gz - cy * l * 0.75 - sy * side }); }
       chain[0].x = gx; chain[0].z = gz;
@@ -348,7 +348,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
       const pts: [number, number, number][] = [];
       for (let i = 0; i < N; i++) { const c = chain[i], pr = chain[Math.max(0, i - 1)], nx = chain[Math.min(N - 1, i + 1)]; let dx = pr.x - nx.x, dz = pr.z - nx.z; const d = Math.hypot(dx, dz) || 1; const o = wave(i); const wx = c.x - gx + (-dz / d) * o, wz = c.z - gz + (dx / d) * o; pts.push([(wx * cy - wz * sy) / scale, 0.10 + hs(i) , (wx * sy + wz * cy) / scale + (i < RISE ? (1 - i / RISE) * (-0.18 * w + 0.34 * k) : 0)]); }
       const look = (b: Bone, at: [number, number, number], f: THREE.Vector3) => { b.position.set(...at); M.lookAt(f, Q.set(0, 0, 0), UP); b.quaternion.setFromRotationMatrix(M); };
-      if (bones) for (let i = 0; i < N; i++) B[`c${i}`].scale.set(1.22, 1.18, 1);
+      if (bones) for (let i = 0; i < N; i++) B[`c${i}`].scale.set(1.22, 1.18, 1.2);
       for (let i = 0; i < N; i++) { const q = pts[Math.max(0, i - 1)], z = pts[Math.min(N - 1, i + 1)]; look(B[`c${i}`], pts[i], E.set(q[0] - z[0], q[1] - z[1], q[2] - z[2]).normalize()); if (dead > 0) B[`c${i}`].rotateZ(roll * PI * 0.92 * c01(dead * 1.6 - i * 0.05)); } // killed, it rears, drops and rolls belly up from the neck back
       const h = pts[0]; look(B.head, [h[0], h[1] + 0.05, h[2] + 0.03], E.set(0.18 * sin(T0 * 0.7) * (1 - w) + (s.act === 'coil' ? 0.95 * w * headSide : 0), (-0.18 + 0.55 * w - 0.25 * k) * (1 - dead), 1).normalize()); R('jaw', 0.06 + 0.25 * w + 0.65 * k);
     }

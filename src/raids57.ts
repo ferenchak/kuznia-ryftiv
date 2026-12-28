@@ -158,7 +158,9 @@ function panel(x: Rift, n: number, out: number) {
   const socks = party.map((q, i) => q ? `<button class="r57-sock on" data-sock="${i}" style="--tc:${TIER_COLOR[q.rarity]}" aria-label="${shortName(q.name)}, ${CLASSES[q.cls as HeroClass].name}, power ${cx().heroPower(q)}. Choose someone else"><i>${faceImg(q)}</i><b>${shortName(q.name)}</b><small>${cx().heroPower(q)}</small></button>`
     : `<button class="r57-sock" data-sock="${i}" aria-label="Empty place. Choose who goes"><i>${svg('<path d="M12 6v12M6 12h12"/>', 22)}</i><b>Empty</b></button>`).join('');
   const help = hires().map(o => cx().heroPower(o.hero as EHero)).sort((a, b) => b - a).slice(0, miss).reduce((a, b) => a + b, 0); // what the Market could add today
+  const gone = raids().filter(r => r.rift === x.id && !back(r)).sort((a, b) => a.ends - b.ends)[0], weak = miss || p < x.minPower;
   const go = out >= n ? `<button class="btn big" disabled>${n === 1 ? 'Your raid is out' : 'All your raids are out'}<small>One place opens when a party is home</small></button>`
+    : gone && weak ? `<button class="btn big" disabled>Your party is on its way<small>Home in <span data-r57-t="${gone.ends}">${fmtClock(gone.ends - Date.now())}</span></small></button>`
     : miss && hires().length >= miss && p + help >= x.minPower ? `<button class="btn primary big" data-tab="market">${miss === 1 ? 'Hire one more blade' : `Hire ${miss} more blades`}<small>The Market lends them for a day</small></button>`
     : miss || p < x.minPower ? `<button class="btn primary big" data-tab="squad">${p < x.minPower ? `Get ${(x.minPower - p).toLocaleString('en')} more power` : miss === 1 ? 'One more hero is needed' : `${miss} more heroes are needed`}<small>${miss ? 'Or begin with a nearer rift' : 'Train and equip your heroes'}</small></button>`
     : `<button class="btn primary big" id="r57-send">Send ${x.party === 1 ? shortName(party[0]!.name) : `all ${x.party}`}<small>${x.party === 1 ? `Home in ${fmtLeft(raidMs(x.id))}` : `Home in ${fmtLeft(raidMs(x.id))}, then you lead the fight`}</small></button>`;
@@ -186,7 +188,7 @@ export function bindRaids(app: HTMLElement) {
   app.querySelectorAll<HTMLButtonElement>('[data-r57-step]').forEach(b => b.onclick = () => look(RIFTS[RIFTS.indexOf(x) + +b.dataset.r57Step!]?.id ?? open));
   app.querySelectorAll<HTMLButtonElement>('[data-sock]').forEach(b => b.onclick = () => { sfx('tap'); chooser(x, +b.dataset.sock!); });
   app.querySelectorAll<HTMLButtonElement>('[data-r57-meet]').forEach(b => b.onclick = () => { sfx('tap'); meetRaid(b.dataset.r57Meet!); });
-  app.querySelector<HTMLButtonElement>('#r57-send')?.addEventListener('click', () => { const hs = partyFor(x); if (hs.every(Boolean) && send(x, hs as EHero[])) { cx().render(); cx().toast(hs.length === 1 ? `${shortName(hs[0]!.name)} is off to ${x.name}.` : `The party is off to ${x.name}.`); } });
+  app.querySelector<HTMLButtonElement>('#r57-send')?.addEventListener('click', () => { const hs = partyFor(x); if (hs.every(Boolean) && send(x, hs as EHero[])) { open = ''; /* the card goes on to the furthest rift the others can take */ cx().render(); cx().toast(hs.length === 1 ? `${shortName(hs[0]!.name)} is off to ${x.name}.` : `The party is off to ${x.name}.`); } });
 }
 /** Once a second while the page is open: the clocks, and a redraw when somebody is home. */
 export function tickRaids() { let flip = false; document.querySelectorAll<HTMLElement>('[data-r57-t]').forEach(e => { const left = +e.dataset.r57T! - Date.now(); if (left <= 0) flip = true; else e.textContent = fmtClock(left); }); return flip; }

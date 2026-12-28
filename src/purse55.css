@@ -65,7 +65,7 @@
 
 .em55 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; list-style: none; margin: 0; padding: 10px 6px; border-radius: 12px; background: #0b0d1499; }
 .em55 li { display: grid; justify-items: center; gap: 1px; } .em55 b { font: 700 18px/1.2 var(--ui); color: var(--bone); font-variant-numeric: tabular-nums; } .em55 small { font: 500 13px/1.3 var(--ui); color: var(--text2); } .em55 .short b { color: #ff9aa8; }
-@media (orientation: landscape) and (max-height: 500px) { .em55 { padding: 6px; } .em55 li { grid-template-columns: 26px auto; column-gap: 8px; justify-content: center; justify-items: start; } .em55 .res-ic { grid-row: 1 / 3; width: 26px; height: 26px; align-self: center; } .bs-act:has(.em55) .bs-max { display: none; } }
+@media (orientation: landscape) and (max-height: 500px) { .em55 { padding: 6px; } .em55 li { grid-template-columns: 26px auto; column-gap: 8px; justify-content: center; justify-items: start; } .em55 .res-ic { grid-row: 1 / 3; width: 26px; height: 26px; align-self: center; } .bsheet:has(.em55) .bs-fx { display: none; } .bs-act:has(.em55) .bs-max { font-size: 15px; } }
 @media (max-width: 370px) { .rs-pay { font-size: 13px; } }
 
 /* v110 all seven on one screen */
