@@ -266,5 +266,12 @@
  "The week, the month and new base levels": "premium",
  "Move it": "main",
  "{0}: +1 level now, +3 in 30 days": "posts",
- "{0} {1} {2} ore, you have {3}": "main"
+ "{0} {1} {2} ore, you have {3}": "main",
+ "gold in every run, for good": "farpage81",
+ "The Rift grew back on the far side of your worlds. Anchor a star and clear them again.": "farpage81",
+ "of {0} power": "grow",
+ "More ways": "grow",
+ "Go to your clan": "guildhall66",
+ "Beat the guardian in room {0}.": "hallpage73",
+ "Your party is on its way": "raids57"
 }

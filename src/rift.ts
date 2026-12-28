@@ -81,6 +81,9 @@ const TYPE_NAME: Record<RoomType, string> = { '': '', pillars: 'Pillar hall', br
 /** One line under the room's name when it opens: how the room plays. */
 const TYPE_TIP: Record<RoomType, string> = { '': '', pillars: 'Use the pillars as cover.', bridge: 'Stay on the span.', spikes: 'Step off when the plates glow.', dark: 'Foes show only near your light.', ambush: 'Three waves from the sides.', crystal: 'Break the crystals for ore.', stand: 'Stay alive until the bar is full.', race: 'Beat them all before the bar runs out: double gold.', circle: 'Stand in the light until the bar is full.', lamps: 'Stand by each lamp until it burns.', thief: 'Catch him before the bar runs out: double gold.', light: 'Take fewer than three blows: double gold.' };
 
+/** v128: how a room plays is told the first two times; after that its name is enough. */
+const newTip = (t: RoomType) => { try { const k = 'rf-tip-' + t, n = +(localStorage.getItem(k) ?? 0); if (n < 2) localStorage.setItem(k, String(n + 1)); return n < 2; } catch { return true; } };
+
 let W = 720, H = 1280;
 /** A WebGL context can be made here (checked once, then released). */
 function webglOk() {
@@ -303,7 +306,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     const cv = root.querySelector('canvas')!, ctx = cv.getContext('2d')!; crispLayer(cv, ctx, W, H);
     const hpBar = root.querySelector<HTMLElement>('.hr-hp i')!, hpTxt = root.querySelector<HTMLElement>('.hr-hp span')!, hpNum = root.querySelector<HTMLElement>('.hr-hpn b')!, hpNumW = root.querySelector<HTMLElement>('.hr-hpn')!, xpBar = root.querySelector<HTMLElement>('.hr-xp i')!;
     const lvEl = root.querySelector<HTMLElement>('.hr-lv')!;
-    const oEl = root.querySelector<HTMLElement>('.hr-ore')!, gEl = root.querySelector<HTMLElement>('.hr-gold'), rnEl = root.querySelector<HTMLElement>('.hr-rn'), nxEl = root.querySelector<HTMLElement>('.hr-next');
+    const oEl = root.querySelector<HTMLElement>('.hr-ore')!, gEl = root.querySelector<HTMLElement>('.hr-gold'), rnEl = root.querySelector<HTMLElement>('.hr-rn'), nxEl = root.querySelector<HTMLElement>('.hr-next'); if (EN) nxEl?.classList.add('keep');
     // p10 r15: the segment row is explained by one line, what the next room holds
     const KIND_LABEL: Record<string, string> = { boss: 'Guardian', mini: 'Mini-guardian', rest: 'Rest', treasure: 'Treasure', elite: 'Elite', '': 'Fight' };
     const bossEl = root.querySelector<HTMLElement>('.hr-boss')!, bossBar = bossEl.querySelector<HTMLElement>('i')!, roomW = root.querySelector<HTMLElement>('.hr-roomw'), introEl = root.querySelector<HTMLElement>('.hr-bossintro')!;
@@ -396,7 +399,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     const ask0 = o.endless ? holdAsk(o.depth) : needPower(o.depth); let depthHp = floorHp(o.depth, ask0) * Math.pow(short, 1.15), depthDmg = floorDmg(o.depth, ask0) * Math.pow(short, 0.85);
 
     let pendingOffer = 0;
-    let packT = 0, packA = 0, hurtT = 0; /** v108: where the last blow came from, and where the shot that is landing flew from */ let from108: number | undefined, shotFrom: number | undefined;
+    let packT = 0, packA = 0, hurtT = 0, /** v130: how much of the health the last blow took, 0.35 to 1 */ hurtK = 1, /** when the superpower was pressed, and how wide its light stands */ castAt = -1e9, castR = 200; /** v108: where the last blow came from, and where the shot that is landing flew from */ let from108: number | undefined, shotFrom: number | undefined;
     let t = 0, kills = 0, ore = 0, bosses = 0, hearts = 0, gkeys = 0, level = 1, xp = 0, need = 9, paused = false, ended = false, surgeT = 0, shake = 0, stopT = 0, slowT = 0;
     const picks: string[] = [];
     const enemies: Enemy[] = [], shots: Shot[] = [], drops: Drop[] = [], fxs: Fx[] = [], zones: Zone[] = [], allies: Ally[] = [], haz: { x: number; y: number; r: number; t: number; t0: number; dmg: number; k: 'fall' | 'crag' | 'blast' | FoeHaz; own?: boolean; /** where it set out from, how high */ sx?: number; sy?: number; sh?: number; seed?: number }[] = [], spills: Spill[] = [];
@@ -580,7 +583,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       flameDoor(); if (!waves.length && !isBigRoom()) snd.music(false);
       if (rest) plate(SPOT.x, SPOT.y - 190, '#ffd27a', 'Forge spirit', 'A smith the Rift took. It keeps a fire for you.');
       if (treasure) plate(SPOT.x, SPOT.y - 165, '#ffc247', 'Treasure cache', 'Someone hid this before the Rift took them.');
-      if (room === 1 && TW.own) roomName(TW.name, TW.text); else if (rt && rt !== TW.rooms) roomName(TYPE_NAME[rt], TYPE_TIP[rt]); else if (room === 1 && law) roomName(LAWS[law].name, LAWS[law].text); else if (room === 1 + (law ? 1 : 0) && TW.id && !TW.own) roomName(`Today: ${TW.name}`, TW.text); else rnameEl.hidden = true;
+      if (room === 1 && TW.own) roomName(TW.name, TW.text); else if (rt && rt !== TW.rooms) roomName(TYPE_NAME[rt], newTip(rt) ? TYPE_TIP[rt] : ''); else if (room === 1 && law) roomName(LAWS[law].name, LAWS[law].text); else if (room === 1 + (law ? 1 : 0) && TW.id && !TW.own) roomName(`Today: ${TW.name}`, TW.text); else rnameEl.hidden = true;
       // The how-to-play line belongs to the first two rooms only.
       if (room > 2 && !o.tutorial) hint.classList.add('gone');
       if (isBigRoom()) {
@@ -918,8 +921,8 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       let d = dmg * (1 - st.armor());
       if (src && PAS.reflect) hit(src, dmg * PAS.reflect, { noProc: true });
       if (P.buffK === 'guard' && P.buffT > 0) { d *= h.sp.v; if (src) hit(src, dmg * 0.5); }
-      P.hp -= d; blows++; from108 = src ? Math.atan2(src.y - P.y, src.x - P.x) : shotFrom; shotFrom = undefined; lastHit = blame(src, how); lastBy = src?.d.art; P.inv = ground ? 0.02 : 0.35; hurtT = 0.18; snd.wound(d / P.max); shakeIt(3); rig?.hit(); r3?.jolt(src ? P.x - src.x : -Math.cos(P.face), src ? P.y - src.y : -Math.sin(P.face));
-      if (fxs.length < 150) fxs.push({ x: P.x, y: P.y - 70, r: 0, t: 0, life: 0.6, col: '#ff6b6b', text: `-${Math.round(d)}` });
+      P.hp -= d; blows++; from108 = src ? Math.atan2(src.y - P.y, src.x - P.x) : shotFrom; shotFrom = undefined; lastHit = blame(src, how); lastBy = src?.d.art; P.inv = ground ? 0.02 : 0.35; hurtT = 0.18 + Math.min(0.2, d / P.max); hurtK = clamp(0.35 + 2.6 * d / P.max, 0.35, 1); snd.wound(d / P.max); shakeIt(clamp(2 + 16 * d / P.max, 2, 7)); rig?.hit(); r3?.jolt(src ? P.x - src.x : -Math.cos(P.face), src ? P.y - src.y : -Math.sin(P.face));
+      if (fxs.length < 150) fxs.push({ x: P.x, y: P.y - 70, r: 0, t: 0, life: 0.6, col: '#ff6b6b', text: `-${Math.round(d)}`, h: 1 + Math.min(0.7, 3 * d / P.max) });
       if (src) { const a = Math.atan2(P.y - src.y, P.x - src.x); P.x = clamp(P.x + Math.cos(a) * 14, 40, WW - 40); P.y = clamp(P.y + Math.sin(a) * 14, 40, WH - 40); }
       if (src && v('thorns')) hit(src, dmg * v('thorns'), { noProc: true });
       if (P.hp > 0) { AR.onHurt(); LV.onHurt(); }
@@ -1145,10 +1148,11 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       const look = lookOf(h.hid, sp.kind), m = st.spMul(), A = P.atk * m * (o.twist?.hitAll ?? 1), r = (sp.r ?? 200) * st.area();
       snd.power(look); supers++; P.spT = o.trial ? Math.min(st.cd(), Math.max(4, (sp.t ?? 0) + 1.5)) : st.cd();
       const ang = Math.atan2(P.my, P.mx), tgt = nearest(P.x, P.y), aim = tgt ? Math.atan2(tgt.y - P.y, tgt.x - P.x) : ang;
-      // The one big moment of a fight: the power's name, a held breath, a wave of its light over the floor.
-      addFx(P.x, P.y - 190, 0, tier >= 4 ? '#ffd98a' : '#ffffff', 1.1, false, tier >= 4 ? `${sp.name}, awakened` : sp.name); if (fxs.length < 150) fxs.push({ kind: 'shock', x: P.x, y: P.y + 20, r: 150, a: 0, arc: Math.PI, t: 0, life: 0.4, col: hids });
+      // The one big moment of a fight: a held breath, a wave of its light over the floor.
+      // v130: no name in the air (the button carries it); the hall goes dark round the hero for the held breath, then one wave crosses it.
+      castAt = performance.now(); castR = Math.max(150, Math.min(r, 330)); if (fxs.length < 150) fxs.push({ kind: 'shock', x: P.x, y: P.y + 20, r: reduced() ? 150 : 620, a: 0, arc: Math.PI, t: 0, life: reduced() ? 0.4 : 0.6, col: hids });
       r3?.flare(P.x, P.y, parseInt(hids.slice(1, 7), 16)); // v97: its light falls on the floor and on the foes around
-      sparks(P.x, P.y - 20, hids, 10, 160); if (!reduced()) stopT = Math.max(stopT, 0.07);
+      sparks(P.x, P.y - 20, hids, 10, 160); if (!reduced()) stopT = Math.max(stopT, 0.14);
       castLook(pfx, P, sp, h.hid, r, enemies.filter(e => !e.dead && dist2(e, P) < r * r), () => sp.kind === 'shield' ? P.shieldT > 0 || P.shieldHits > 0 : P.buffT > 0, () => P.shieldHits);
       switch (sp.kind) {
         case 'burst': {
@@ -1334,7 +1338,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       { const cov = root.querySelector<HTMLElement>('.hr-cover'); if (cov && !cov.classList.contains('off')) { cov.classList.add('off'); setTimeout(() => cov.remove(), 500); } } // p10 r7: the tunnel cover lifts once the room is drawn
       if (stopT > 0) { stopT -= dt; dt = 0; }
       else if (slowT > 0) { slowT -= dt; dt *= 0.32; } // v35: a guardian's fall plays slowly
-      else if (pendingOffer > 0 && !ended && !paused) { pendingOffer--; offer(); }
+      else if (pendingOffer > 0 && !ended && !paused && !(roomOpen && clearT < 0.6 && fade <= 0)) /* v130: the cleared room has its beat first */ { pendingOffer--; offer(); }
       const frozen = (globalThis as { __run?: { freeze?: boolean } }).__run?.freeze === true;
       frameDt = ended || paused || frozen ? 0 : dt; snd.muffled(paused && !ended);
       if (!paused && !ended && !frozen && !document.hidden && gap < 1000) { pace.n++; pace.ms += gap; if (gap > 34) pace.slow++; if (gap > 100) pace.stall++; } // v75: how the fight really ran on this device
@@ -1965,7 +1969,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
           if (f.sub) { ctx.font = f2; ctx.fillStyle = '#e4ddd0'; ctx.fillText(f.sub, cx, y0 + 40 * u); }
           ctx.restore(); continue;
         }
-        if (f.text) { ctx.globalAlpha = 1 - k; word(ctx, f.text, f.x, f.y - k * 40, 26, f.col, '#1b2330', 4); ctx.globalAlpha = 1; continue; }
+        if (f.text) { ctx.globalAlpha = 1 - k; word(ctx, f.text, f.x, f.y - k * 40, Math.round(26 * (f.h ?? 1)), f.col, '#1b2330', 4); ctx.globalAlpha = 1; continue; }
         if (f.kind === 'crag') { // crystal shot up through the plates: out in a blink, a moment still, then it sinks back
           const up = reduced() ? 1 : Math.min(1, f.t / 0.07) * (k > 0.6 ? 1 - ((k - 0.6) / 0.4) ** 2 : 1); at(f.x, f.y, 40); ctx.save(); ctx.globalAlpha = k > 0.85 ? (1 - k) / 0.15 : 1;
           for (const [q, w, hh, r] of [[-0.42, 0.42, 0.75, -0.30], [0.44, 0.38, 0.62, 0.34], [0, 0.55, 1.25, 0.05 * Math.sin(f.a!)]]) shardShape(f.x + q * f.r, f.y + (q ? 2 : 8), f.r * w, f.r * 1.5 * hh * up, r, f.col);
@@ -2025,7 +2029,14 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       }
       // A crystal that has been struck shows how much it has left.
       for (const q of props) if (q.hp !== undefined && q.hp > 0 && q.hp < q.max! && vis(q.x, q.y)) { at(q.x, q.y, 70); ctx.fillStyle = '#141824'; ctx.fillRect(q.x - 22, q.y - 71, 44, 6); ctx.fillStyle = '#bfe9ff'; ctx.fillRect(q.x - 21, q.y - 70, 42 * q.hp / q.max!, 4); }
+      if (r3 && d3 && P.hp > 0) heroBar();
       ctx.restore();
+      // v130: the breath before a superpower. Everything but the hero and the reach of the power sinks into the dark, and comes back.
+      const cast = (performance.now() - castAt) / 520;
+      if (d3 && cast >= 0 && cast < 1 && !reduced()) {
+        const c = scr(P.x, P.y + 10), R = Math.max(80, Math.abs(scr(P.x + castR, P.y + 10).x - c.x)), g = ctx.createRadialGradient(c.x, c.y, R * 0.7, c.x, c.y, R * 1.5), a = 0.66 * (1 - cast * cast);
+        g.addColorStop(0, 'rgba(6,8,16,0)'); g.addColorStop(1, `rgba(6,8,16,${a})`); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+      }
       // v16 dark room: everything but a pool of light around the hero sinks into the dark. Foes keep a faint ring in
       // their role colour, and whatever attacks lights its own way through (v124), so nothing that can hurt the hero hides in it.
       if (rt === 'dark' && !floorDone) {
@@ -2065,7 +2076,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         ctx.fillStyle = low; ctx.fillRect(0, 0, W, H);
       }
       if (hurtT > 0 && from108 !== undefined) { // v108: the edge reddens on the side the blow came from
-        const hx = W / 2 + Math.cos(from108) * W * 0.62, hy = H / 2 + Math.sin(from108) * H * 0.56, g = ctx.createRadialGradient(hx, hy, 0, hx, hy, Math.min(W, H) * 0.62); g.addColorStop(0, `rgba(226,34,44,${Math.min(0.75, hurtT * 4.2)})`); g.addColorStop(1, 'rgba(226,34,44,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+        const hx = W / 2 + Math.cos(from108) * W * 0.62, hy = H / 2 + Math.sin(from108) * H * 0.56, g = ctx.createRadialGradient(hx, hy, 0, hx, hy, Math.min(W, H) * 0.62); g.addColorStop(0, `rgba(226,34,44,${Math.min(0.9, hurtT * 4.2) * hurtK})`); g.addColorStop(1, 'rgba(226,34,44,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
       else if (hurtT > 0) { ctx.fillStyle = `rgba(220,30,40,${Math.min(0.35, hurtT * 2)})`; ctx.fillRect(0, 0, W, 10); ctx.fillRect(0, H - 10, W, 10); ctx.fillRect(0, 0, 10, H); ctx.fillRect(W - 10, 0, 10, H); }
       if (surgeT > 0) { ctx.fillStyle = `rgba(255,107,91,${Math.min(0.25, surgeT / 8)})`; ctx.fillRect(0, 0, W, 8); }
       if (fade > 0 && reduced()) { ctx.fillStyle = `rgba(11,13,20,${Math.min(1, (0.4 - Math.abs(fade - 0.2)) / 0.2)})`; ctx.fillRect(0, 0, W, H); }
@@ -2371,6 +2382,11 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         }
       }
     }
+    /** The hero's own bar: on top of everything on the floor, longer than a foe's and with a pale edge. */
+    function heroBar() {
+      const top = P.y + 50, k = Math.max(0, Math.min(1, P.hp / P.max)); at(P.x, top + 4, 0);
+      ctx.fillStyle = '#f4ead2'; ctx.fillRect(P.x - 50, top - 5, 100, 22); ctx.fillStyle = '#141824'; ctx.fillRect(P.x - 47, top - 2, 94, 16); ctx.fillStyle = k < 0.3 ? '#ffb35a' : '#7fd17a'; ctx.fillRect(P.x - 45, top, 90 * k, 12);
+    }
     function drawHero() {
       // A painted figure brought to life: a running bounce with lean and squash, breathing when still, a lunge on each attack.
       const still = reduced();
@@ -2391,8 +2407,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         if (P.shieldT > 0 || P.shieldHits > 0 || (P.buffK === 'guard' && P.buffT > 0)) { ctx.strokeStyle = '#3fd6f0'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(P.x, P.y + 28 - r3.heroPx * 0.48, r3.heroPx * 0.46, 0, 7); ctx.stroke(); }
         // v17 round 3: the bar sits on the floor just in front of the feet (inside the tier ring's near edge): over the head
         // it crossed the weapon, which is held up-screen toward the foes most of the time.
-        const top = P.y + 50, k = Math.max(0, Math.min(1, P.hp / P.max)); at(P.x, top + 4, 0);
-        ctx.fillStyle = '#141824'; ctx.fillRect(P.x - 44, top - 2, 88, 16); ctx.fillStyle = '#2a3242'; ctx.fillRect(P.x - 42, top, 84, 12); ctx.fillStyle = k < 0.3 ? '#ffb35a' : '#7fd17a'; ctx.fillRect(P.x - 42, top, 84 * k, 12);
+        // v130: drawn by heroBar() after the foes and their bars, so a crowd never hides it.
         return;
       }
       contact(P.x, P.y + 26, 34 - bob * 0.8, 12 - bob * 0.25, 0.4);
@@ -2448,7 +2463,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         // the balance autopilot (art-src/balance/autopilot.html) plays through these: one step of the clock, the stick, and what it must dodge
         haz, spills, spill, get open() { return roomOpen; }, get kind() { return kindOf(room); }, get done() { return ended; }, get paused() { return paused; }, get level() { return level; }, joy(x: number, y: number) { jdx = x; jdy = y; }, tick(dt: number) { if (pendingOffer > 0) { pendingOffer--; offer(); } else if (!paused && !ended) update(dt); },
         // freeze: the simulation stops (the picture keeps drawing); adv(s): step the simulation s seconds at once.
-        freeze: false, adv(sec: number) { for (let i = 0; i < sec * 60 && !ended; i++) { if (pendingOffer > 0) { pendingOffer = 0; over.hidden = true; paused = false; } update(1 / 60); } } };
+        gain(n: number) { xp += n; }, freeze: false, adv(sec: number) { for (let i = 0; i < sec * 60 && !ended; i++) { if (pendingOffer > 0) { pendingOffer = 0; over.hidden = true; paused = false; } update(1 / 60); } } };
     }
     enterRoom();
     // v43: a raised hero steps in out of the light of their rarity, the same light as on their card (art-src/rarity43)

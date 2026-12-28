@@ -26,7 +26,7 @@ const SHEET = '/img/v54/reel.webp?v=2';
 let byKey = false; addEventListener('keydown', () => { byKey = true; }, true); addEventListener('pointerdown', () => { byKey = false; }, true);
 export function focusOffer(over: HTMLElement) { requestAnimationFrame(() => { const h = over.querySelector<HTMLElement>('h2'); if (h) h.tabIndex = -1; (byKey ? over.querySelector<HTMLElement>('.hr-card') : h)?.focus({ preventScroll: true }); }); }
 
-const BASE = 640, GAP = 190, KICK = [0, 520, 640, 900], CELLS = [0, 9, 12, 16], ROLL = 240; // ROLL: ms a cell while a better reel waits for its strike
+const BASE = 460, GAP = 110, KICK = [0, 520, 640, 900], CELLS = [0, 9, 12, 16], ROLL = 240; // ROLL: ms a cell while a better reel waits for its strike
 /** Turns the reels of a row of cards. Answers a handle: `done()` tells whether a tap may choose, `skip()` ends the show. */
 export function spin(row: HTMLElement, powers: Power[], still: boolean, ready: () => void) {
   const cards = [...row.querySelectorAll<HTMLButtonElement>('.pk')]; let over = still, at = 0; const anims: Animation[] = [], timers: number[] = [];

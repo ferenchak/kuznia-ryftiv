@@ -44,8 +44,8 @@ export function farSheet(d: RunDeps, at: { n?: number } = {}) {
     const s = sunOf(star), st = anchorState(star), cost = ANCHOR[star], first = !anchors(), gain = `${Math.round(ANCHOR_GOLD * 100)}%`;
     const why = st === 'far' ? `The chain goes from star to star. Anchor ${sunOf(star - 1).name} first.` : st === 'marks' ? `Win ${MARKS_ON} marks under ${sunOf(star - 1).name} first. You have ${starMarks(star - 1)}.` : st === 'gold' ? `You have ${num(S.gold)} of ${num(cost)} gold.` : '';
     return `<div class="h73-a"><div class="rs40-stage f81-stage" style="--fl:url('${d.floorImg(worldOf(star * PER_SYSTEM + 1))}')"><img class="f81-star" src="${starPic(star)}" alt=""><h2>${s.name}</h2></div>${chain()}</div>
-      <div class="h73-b"><p class="rs40-line">${first ? 'You drove the Rift out of thirty worlds, and it grew back on their far side. Drop an anchor at a star and the chain of your Keep will hold there. Then clear its worlds once more.' : `An anchor here opens the far side of its five worlds. ${farWorld(star * PER_SYSTEM + 1).starText}`}</p>
-      <p class="f81-gain">Every anchor also adds ${gain} to the gold of all your runs, for good.</p>${why ? `<p class="h73-shut">${why}</p>` : ''}${first ? '' : road()}</div>
+      <div class="h73-b"><p class="rs40-line">${first ? 'The Rift grew back on the far side of your worlds. Anchor a star and clear them again.' : `An anchor here opens the far side of its five worlds. ${farWorld(star * PER_SYSTEM + 1).starText}`}</p>
+      <p class="f81-gain"><i class="coin"></i><b>+${gain}</b> gold in every run, for good</p>${why ? `<p class="h73-shut">${why}</p>` : ''}${first ? '' : road()}</div>
       <div class="rs40-go"><button class="btn ${st === 'ready' ? 'primary' : ''} big" id="fanchor" ${st === 'ready' ? '' : 'disabled'}>Drop the anchor<small><i class="coin"></i>${num(cost)} gold</small></button></div>`;
   };
   const worldHTML = () => {

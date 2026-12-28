@@ -609,3 +609,22 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - `public/img/raids/<id>.webp`, 1040 x 585: one large subject in the upper middle, the lowest third plain ground (the sheet fades it into the words). Words and rules for the pictures: `/mnt/project-files/riftforge/v124/prompts.md`; `art-src/raids/cut.py` cuts a 2x2 sheet.
 - Five are painted (beast, bell, cavein, gears, smithy). `raidPic` in `cards.ts` lists them; until the others come, `WAITING` names the picture they borrow.
 - Raids on a short phone: the heroes stand above the prize, so they are seen over the send button. The kept picture of a run's best blow has no words over it (`rift.ts`, `snapDue`).
+
+## The big moment of a fight (v130)
+- A superpower: 0.14 s of held breath, the hall sinks into the dark round the hero (`castAt`, `castR` in `rift.ts`) and one wave crosses the floor. No name in the air. Reduced motion keeps only the small ring.
+- `heroBar()` draws the hero's bar after foes and effects, longer and with a pale edge. A blow's red edge, shake and number grow with the share of health it took (`hurtK`).
+- The offer of a level that came with the last foe waits until the room has been clear for 0.6 s. Reels stop after 460 to 680 ms.
+- The next room is said by its mark's colour; the words are for screen readers (Survival keeps the time).
+
+## A player of the second week (v129)
+- From a walk by a separate reviewer. Raids: after a party leaves, the card moves to the furthest rift the others can take; a rift whose party is out and that nobody else can take shows the clock, never an orange dead end.
+- A notice with a button in the Town hides the building names it would cut (`shade` in `notices.ts`).
+- Get stronger: three steps, the rest behind "More ways". Other runs show their pay as pictures (`pay` in `RsSide`). The ember shows have/need, and what is missing is brought by a run.
+- Collect all shows more than two kinds of ore as one number.
+
+## Fewer numbers, one lit button (v128)
+- From a walk by a separate reviewer. Rift: under 60% of the floor's power "Get stronger" is the orange button and Start is quiet (`weak` in `riftscreen.ts`).
+- Forge: the luck is a bar (what is there, striped what the hammer may add) with one range; the kinds speak by their width, the percentages stay in the labels for screen readers. A tap on the bar still says it in words.
+- A run with more than six prizes lays them four in a row. The hero's reveal goes on with "Continue". A lost arena fight has no rank bar.
+- The forge on a sideways phone: from 821 px the strike stands beside the picture, below that it takes the middle of a dark screen; the forged piece stands left, its words and buttons right.
+- How a special room plays is told the first two times (`newTip`, `rift.ts`), then only its name.

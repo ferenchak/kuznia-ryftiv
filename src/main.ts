@@ -254,10 +254,6 @@ const gearFirst = () => !!S.flags.staged && !S.items.length && holdState().runs 
 function checkChapters() {
   if ((S.glass ?? 0) > 0 && !S.flags.glassSeen) S.flags.glassSeen = true;
   if (S.flags.gate && !holdState().runs) return; // v43: nothing calls a new player away before their first run; the chapter is told after it
-  if (!S.flags.need95) { // v95: the floors ask for more; whoever already stands on one of them is told once, with the way to answer it
-    S.flags.need95 = true; save(); const h = leadHero(), d = openWorlds();
-    if (d > 3 && h && heroPower(h) < needPower(d)) { setTimeout(() => toast('Floors from the fourth on ask for more power now.', 'epic', { wide: true, act: { label: 'Gear', run: () => upgradesSheet('gear') } }), 900); return; }
-  }
   if (tab === 'home' && halls73Open() && S.flags.season !== halls73().no) { // v96: a new season says so once, with the way in; the first one a base sees starts quietly
     const no = halls73().no, first = !S.flags.season; S.flags.season = no; save();
     if (!first) { setTimeout(() => toast(`Season ${no} has begun. Its halls are set to your power.`, 'epic', { wide: true, act: { label: 'Halls', run: () => openSeason() } }), 900); return; }
@@ -684,7 +680,7 @@ function buildingSheet(id: BId) {
   const main = ready ? '<button class="btn primary big" id="b-collect">Finish the upgrade</button>'
     : b ? `<div class="bs-run"><span class="bs-bar" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, 100 * (1 - (b.ends - Date.now()) / Math.max(1, b.starts ? b.ends - b.starts : bTime(id, next)))))}%"></i></span><span class="bs-left">${fmtTime(b.ends - Date.now())} left</span></div>
       <button class="btn ${glassBalance() >= fin ? 'teal' : ''} big" id="b-now" aria-label="Finish now for ${fin} Minisol${glassBalance() < fin ? '. Not enough Minisol, get more' : ''}">Finish now${chips({ glass: fin }, { glass: glassBalance() })}</button>${logs === undefined ? '' : `<button class="btn big stoke55" id="b-stoke" ${logs && stokesLeft() ? '' : 'disabled'}><img src="/img/v52/flame.webp?v=1" alt="" width="18" height="28">${!stokesLeft() ? 'No more stoking today' : logs ? 'Stoke, 30 min faster' : 'Not enough ore to stoke'}</button>${logs && stokesLeft() ? `<p class="ec-fine">Burns ${oreWords(logs)}.</p><p class="ec-fine">${stokesLeft() === 1 ? 'You can stoke 1 more time today.' : `You can stoke ${stokesLeft()} more times today.`}</p>` : ''}`}`
-    : offer ? `<p class="bs-max">Feed the ember, and every hero gains 1 power for good.</p><ul class="em55">${([['gold', offer.gold, S.gold, 'Gold'], ['dust', offer.dust, S.dust ?? 0, 'Rift Dust'], ['ore', offer.ore, oreWorth(), 'Ore worth']] as [string, number, number, string][]).map(([k, n, h, w]) => `<li class="${h < n ? 'short' : ''}">${resIcon(k, 30)}<b>${n.toLocaleString('en')}</b><small>${w}</small></li>`).join('')}</ul><p class="ec-fine">Your ore is worth ${oreWorth().toLocaleString('en')}: Common 1, Rare 4, Mythic 16.</p><button class="btn ${canOffer ? 'primary' : ''} big" id="b-ember" ${canOffer ? '' : `disabled data-why="${S.gold < offer.gold ? `You need ${(offer.gold - S.gold).toLocaleString('en')} more gold.` : (S.dust ?? 0) < offer.dust ? `You need ${offer.dust - (S.dust ?? 0)} more dust.` : 'More ore is needed.'}"`}>Feed the ember</button>`
+    : offer ? `<p class="bs-max">Feed the ember, and every hero gains 1 power for good.</p><ul class="em55">${([['gold', offer.gold, S.gold, 'Gold'], ['dust', offer.dust, S.dust ?? 0, 'Rift Dust'], ['ore', offer.ore, oreWorth(), 'Ore']] as [string, number, number, string][]).map(([k, n, h, w]) => `<li class="${h < n ? 'short' : ''}">${resIcon(k, 30)}<b>${h < n ? `${fmtN(h)}/` : ''}${n.toLocaleString('en')}</b><small>${w}</small></li>`).join('')}</ul>${canOffer ? '<button class="btn primary big" id="b-ember">Feed the ember</button>' : '<button class="btn primary big" id="b-run">Start a run for it</button>'}`
     : max ? '<p class="bs-max">Highest level</p>'
     : toKeep ? `<p class="bs-max">${shut ? `Opens at Keep level ${d.opens}` : `Level ${next} needs Keep level ${next}`}. Yours is ${bl('keep')}.</p><button class="btn primary big" id="b-keep">Go to the Keep</button>`
     : mix ? meltBtn(mix)
@@ -1189,15 +1185,15 @@ function riftView() {
   ];
   const tw = twistOf(dayKey());
   const quick: RsSide[] = first ? [] : [
-    ...(met('quick', runs >= 5) ? [{ key: 'quick', label: 'Patrol +3 h', say: `${RUN_COST} energy, the haul at once`, icon: rsPic('quick'), aria: `Quick patrol: ${RUN_COST} energy for ${QUICK_PATROL / 3600_000} hours of patrol at once` }] : []),
+    ...(met('quick', runs >= 5) ? [{ key: 'quick', label: 'Patrol +3 h', say: `${RUN_COST} energy, the haul at once`, pay: ['r-gold', 'r-dust'], icon: rsPic('quick'), aria: `Quick patrol: ${RUN_COST} energy for ${QUICK_PATROL / 3600_000} hours of patrol at once` }] : []),
   ];
   const modes: RsSide[] = first ? [] : [
-    ...(halls73Open() ? [(n => ({ key: 'season', label: 'Halls', say: 'Thirteen halls of the season', badge: !!n, icon: `<img class="rs-pic" src="/img/v55/seal.webp?v=1" alt="" width="44" height="44" decoding="async">`, aria: `Halls of the season${n ? ', a goal can be taken' : ''}` }))(ready73())] : []),
-    ...(farOpen() ? [{ key: 'far', label: 'Far side', say: 'Thirty worlds once more', icon: '<img class="rs-pic" src="/img/v50/verge-star.webp?v=1" alt="" width="44" height="44" decoding="async">', aria: `The far side: thirty worlds once more, ${farMarks()} of 60 marks` }] : []),
-    ...(deepOpen() ? [{ key: 'deep', label: 'Deep run', say: `${floorRooms(false, true)} rooms, far tougher`, icon: rsPic('deep'), aria: `Deep run: ${floorRooms(false, true)} rooms, far tougher${(holdState().deep ?? 0) ? `, your best is room ${holdState().deep}` : ''}` }] : []),
-    ...(endlessOpen() ? [{ key: 'endless', label: 'Survival', say: 'Foes stronger every minute', icon: rsPic('endless'), aria: 'Survival: foes stronger every minute, with prizes every week' }] : []),
+    ...(halls73Open() ? [(n => ({ key: 'season', label: 'Halls', say: 'Thirteen halls of the season', pay: ['laurel', 'r-gold'], badge: !!n, icon: `<img class="rs-pic" src="/img/v55/seal.webp?v=1" alt="" width="44" height="44" decoding="async">`, aria: `Halls of the season${n ? ', a goal can be taken' : ''}` }))(ready73())] : []),
+    ...(farOpen() ? [{ key: 'far', label: 'Far side', say: 'Thirty worlds once more', pay: ['r-dust', 'laurel'], icon: '<img class="rs-pic" src="/img/v50/verge-star.webp?v=1" alt="" width="44" height="44" decoding="async">', aria: `The far side: thirty worlds once more, ${farMarks()} of 60 marks` }] : []),
+    ...(deepOpen() ? [{ key: 'deep', label: 'Deep run', say: `${floorRooms(false, true)} rooms, far tougher`, pay: ['shard', 'r-gold'], icon: rsPic('deep'), aria: `Deep run: ${floorRooms(false, true)} rooms, far tougher${(holdState().deep ?? 0) ? `, your best is room ${holdState().deep}` : ''}` }] : []),
+    ...(endlessOpen() ? [{ key: 'endless', label: 'Survival', say: 'Foes stronger every minute', pay: ['shard', 'r-dust'], icon: rsPic('endless'), aria: 'Survival: foes stronger every minute, with prizes every week' }] : []),
     ...(met('today', runs >= 4) ? [{ key: 'twist', label: 'Daily twist', say: tw.name, icon: rsPic('today'), aria: `Today in the Rift: ${tw.name}. ${tw.text}` }] : []),
-    ...(musterOpen() ? [(mk => ({ key: 'muster', label: 'Muster', say: `${mk.n} of 5 seats filled`, icon: '<img class="rs-pic" src="/img/v44/s-guild.webp?v=1" alt="" width="44" height="44" decoding="async">', badge: mk.ready, aria: `The Muster: ${mk.n} of 5 seats filled${mk.ready ? ', the fire waits' : ''}` }))(musterMark())] : []),
+    ...(musterOpen() ? [(mk => ({ key: 'muster', label: 'Muster', say: `${mk.n} of 5 seats filled`, pay: ['shard'], icon: '<img class="rs-pic" src="/img/v44/s-guild.webp?v=1" alt="" width="44" height="44" decoding="async">', badge: mk.ready, aria: `The Muster: ${mk.n} of 5 seats filled${mk.ready ? ', the fire waits' : ''}` }))(musterMark())] : []),
     ...quick,
   ];
   const right: RsSide[] = first ? [] : [
@@ -1300,7 +1296,8 @@ function collectAll() {
   const raids = c.qr ? collectAllRaids() : [];
   save(); sfx('coin'); buzz(30); track('collect_all', { chests: c.ms.length, builds: c.builds.length, raids: raids.length });
   const parts = [c.builds.length && `${c.builds.length} ${c.builds.length === 1 ? 'upgrade' : 'upgrades'} done`, raids.length && `${raids.length} ${raids.length === 1 ? 'raid' : 'raids'} back`].filter(Boolean);
-  const gains = [...gainsOf(gold, dust, glass), ...(Object.entries(ores) as [El, number][]).flatMap(([el, k]) => gainsOf(0, 0, 0, k, el))];
+  const kinds = Object.entries(ores) as [El, number][], oreN = kinds.reduce((a, [, k]) => a + k, 0); // v129: more than two kinds of ore are one number
+  const gains = [...gainsOf(gold, dust, glass), ...(kinds.length > 2 ? [{ icon: resIcon('ore', 22), n: oreN, name: 'ore' }] : kinds.flatMap(([el, k]) => gainsOf(0, 0, 0, k, el)))];
   render(); if (parts.length || gains.length) toast(parts.length ? parts.join(', ') : 'Collected', 'ok', { gains });
   if (raidsReady()) meetRaid();
 }
@@ -1699,7 +1696,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   const sums = ([['Foes', r.kills], ['Time', delve && r.seconds >= 60 ? fmtSec(r.seconds) : 0]] as [string, string | number][]).filter(x => x[1]);
   const m = modal(`<div class="panel holdres"><div class="hres-stage ${r.still ? 'still ' : ''}${r.floorCleared ? 'won' : died ? 'fell' : ''}" style="--fl:url('${r.still ?? worldArt(hl?.world ?? Math.min(LAST_WORLD, depth))}')">${r.still ? '' : img(heroCut(h, false), 'hres-hero', '')}<h2 class="${record || r.floorCleared ? 'best' : ''}">${title}</h2>${heard ? '<p class="hres-heard">Somebody down there heard you. A new hero waits in your Hero chest.</p>' : ''}
       ${delve ? `<span class="hres-way" role="img" aria-label="${reached} of ${floorRooms(tutorial, deep)} rooms"><i style="width:${Math.min(100, reached / floorRooms(tutorial, deep) * 100)}%"></i></span>` : ''}</div>
-    ${tiles.length ? `<div class="haul-grid">${tiles.join('')}</div>` : ''}
+    ${tiles.length ? `<div class="haul-grid ${tiles.length > 6 ? 'many' : ''}">${tiles.join('')}</div>` : ''}
     ${(!delve || deep) && !practice ? ladderHTML(deep) + (deep ? clanDeep() : '') : ''}
     ${sums.length ? `<dl class="hr-sum" style="grid-template-columns:repeat(${sums.length},1fr)">${sums.map(([k, n]) => `<div><dt>${k}</dt><dd>${n}</dd></div>`).join('')}</dl>` : ''}
     ${died && r.fell ? `<p class="fell96">${r.fellBy !== undefined && !hl?.tip ? `<img src="${foeArt(r.fellBy)}" alt="" onerror="this.remove()">` : ''}<span>${hl?.tip || r.fell}</span></p>` : ''}
@@ -1708,7 +1705,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     ${short && !tip ? `<${weak ? 'p' : 'button'} class="near70 up96" ${weak ? '' : 'data-up'}><span>Your power</span>${weak ? '' : '<b>Get stronger</b>'}<i aria-hidden="true"><u style="width:${powNow / powAsk * 100}%"></u></i><em>${powNow} of ${powAsk}</em>${weak ? '' : svg('<path d="M9 6l6 6-6 6"/>', 18)}</${weak ? 'p' : 'button'}>` : ''}
     ${near && !tip && !short && !weak && !(askDue() && asked) ? `<${near.go ? 'button' : 'p'} class="near70"${near.go ? ' id="hr-near"' : ''}><span>Almost there</span><b>${near.what}</b><i aria-hidden="true"><u style="width:${near.have / near.need * 100}%"></u></i><em>${near.have} of ${near.need}</em>${near.go ? svg('<path d="M9 6l6 6-6 6"/>', 18) : ''}</${near.go ? 'button' : 'p'}>` : ''}
     ${tip ? `<div class="hr-tip"><p>${tip.text}</p>${tip.tab === 'forge' && ore.length && forgeable ? '' : `<button class="btn teal sm" id="hr-tip">${tip.btn}</button>`}</div>` : ''}
-    <div class="bs-act">${heard ? '<button class="btn primary big" id="hr-heard">See who answers</button>' : ''}${lastRead ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${hl ? `<button class="btn ${heard ? 'ghost' : 'primary big'}" id="hr-halls">${far ? 'Back to the far side' : 'Back to the halls'}</button>` : ''}${weak ? '<button class="btn primary big" data-up>Get stronger</button>' : ''}${again ? `<button class="btn ${lastRead || heard || weak ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : 'Run again'}<small>${boltIcon(14)}<span>${RUN_COST} energy</span></small></button>` : ''}${cross ? '' : `<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || weak || hl || lastRead || heard ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || weak || hl || lastRead || heard || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div>`}</div>${cross ? `<button class="iconbtn x" id="hr-home" aria-label="Back to the Rift">${svg(ICON.close, 18)}</button>` : ''}</div>`);
+    <div class="bs-act">${heard ? '<button class="btn primary big" id="hr-heard">Open the chest</button>' : ''}${lastRead ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${hl ? `<button class="btn ${heard ? 'ghost' : 'primary big'}" id="hr-halls">${far ? 'Back to the far side' : 'Back to the halls'}</button>` : ''}${weak ? '<button class="btn primary big" data-up>Get stronger</button>' : ''}${again ? `<button class="btn ${lastRead || heard || weak ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : 'Run again'}<small>${boltIcon(14)}<span>${RUN_COST} energy</span></small></button>` : ''}${cross ? '' : `<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || weak || hl || lastRead || heard ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || weak || hl || lastRead || heard || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div>`}</div>${cross ? `<button class="iconbtn x" id="hr-home" aria-label="Back to the Rift">${svg(ICON.close, 18)}</button>` : ''}</div>`);
   bindAsk(m); m.querySelector('#hr-halls')?.addEventListener('click', () => { leave('rift'); setTimeout(() => far ? openFar({ n: far }) : openSeason({ week: hall!.week }), 380); }); m.querySelector('#hr-again')?.addEventListener('click', () => { leave('rift'); const hero = S.heroes.find(x => x.id === h.id) ?? h; if (opened) viewDepth = opened; void holdRun(hero, opened || depth, false, false, 'delve'); });
   // The unlock toast waits until the result closes, and shows once.
   const leave = (t: Tab) => { flyLoot(m); closeModal(m); holdingToasts = false; if (t === 'rift') { tab = 'rift'; render(); } else go(t); if (newlyOpen.length) render(); if (cross && refund) toast('Your energy is back. One early fall a day is free.'); };
@@ -2200,7 +2197,7 @@ function townTip() {
 }
 function tale(begin = false, then?: () => void) {
   const el = shell('story-play', '', 'The story');
-  storyPlayer(el, TALE.map(p => ({ id: p.id, title: '', text: [p.text] })), { tale: true, begin, endLabel: then ? 'See who answers' : 'To the base', svg, onClose: () => { delete S.flags.taleDue; save(); leave(el); sfx('go'); then?.(); } });
+  storyPlayer(el, TALE.map(p => ({ id: p.id, title: '', text: [p.text] })), { tale: true, begin, endLabel: then ? 'Open the chest' : 'To the base', svg, onClose: () => { delete S.flags.taleDue; save(); leave(el); sfx('go'); then?.(); } });
 }
 
 // ---------- effects ----------
