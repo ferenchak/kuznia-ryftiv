@@ -13,6 +13,8 @@ who, src, tmpl, out = sys.argv[-4:]
 P = {  # joint: x forward, y to the hero's left, z up; the right side is the mirror
     'bila': dict(Hips=(.035, 0, .575), Spine=(.035, 0, .635), Spine1=(.03, 0, .70), Spine2=(.025, 0, .77), Neck=(.03, 0, .85), Head=(.035, 0, .875), HeadTop_End=(.035, 0, .985),
                  Shoulder=(.02, .035, .835), Arm=(.02, .125, .825), ForeArm=(.02, .203, .70), Hand=(.065, .25, .575), UpLeg=(.035, .06, .55), Leg=(.045, .112, .315), Foot=(.025, .14, .085), ToeBase=(.11, .155, .025), Toe_End=(.165, .163, .025)),
+    'vovk': dict(Hips=(0, 0, .56), Spine=(0, 0, .62), Spine1=(0, 0, .69), Spine2=(-.005, 0, .76), Neck=(-.012, 0, .845), Head=(-.005, 0, .875), HeadTop_End=(-.005, 0, .99),
+                 Shoulder=(-.015, .035, .825), Arm=(-.02, .145, .80), ForeArm=(-.025, .223, .665), Hand=(.004, .258, .565), UpLeg=(0, .07, .53), Leg=(.012, .115, .32), Foot=(-.002, .152, .09), ToeBase=(.06, .168, .025), Toe_End=(.115, .178, .025)),
 }[who]
 CLOAK = {'bila': True}.get(who, False)
 
@@ -149,9 +151,15 @@ for s, sg in (('Left', 1), ('Right', -1)):
     put(S(-.012, .016, t) * near * (y * sg > .15), **{s + 'Hand': 1})
     keep = near & (t < -.012) & (t > -.05) & (y * sg > .15); W[keep, at[s + 'Hand']] *= .3
 # the head is one piece with its ruff inside the collar
-put(S(.872, .90, z) * (ay < .085) * (x > -.045), Head=1)
+if who == 'bila': put(S(.872, .90, z) * (ay < .085) * (x > -.045), Head=1)
+if who == 'vovk':
+    skull = np.where(z > .893, ay < .062, np.where(z > .862, (ay < .053) & (x > -.04) & (x < .072), (np.hypot((x - .008) * .9, y) < .049) & (x > -.036))); put(S(.845, .872, z) * skull, Head=1)
+    put(S(.815, .84, z) * (ay < .08) * ~skull, Spine2=1)  # the collar
+    out_ = .55 * S(.10, .17, ay); pad = (z > .762) * (ay > .081) * S(.76, .775, z)  # the shoulder plates are stiff: the disc by the neck rides the collar bone, the cup the arm
+    for s, sg in (('Left', 1), ('Right', -1)): put(pad * (y * sg > 0), **{s + 'Shoulder': 1 - out_, s + 'Arm': out_})
+    put((x > .052) * (ay > .084) * (ay < .146) * (z > .645) * (z < .80), Spine2=1)  # seals and their ribbons lie on the chest
 # the tabard
-tab = (ay < .062) * (x > .085) * S(.60, .55, z) * (z > .27)
+tab = (ay < .062) * (x > .085) * S(.60, .55, z) * (z > .27) if who == 'bila' else (ay < .072) * ((x > .066) | (x < -.052)) * S(.52, .47, z) * (z > .27)
 put(tab, Hips=1, LeftUpLeg=.28 * S(.55, .33, z) * S(-.05, .05, y), RightUpLeg=.28 * S(.55, .33, z) * S(.05, -.05, y))
 if CLOAK:
     back = S(-.045, -.06, x)

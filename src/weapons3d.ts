@@ -377,7 +377,7 @@ function arrowOf(M: Mats, light?: number) {
 // bow string (its middle ring is moved to draw it) and "arrow" the nocked arrow (its nock at its origin, along +Z).
 type GlbName = 'crossbow' | 'rifle' | 'pistol' | 'hammer' | 'blade' | 'shield' | 'staff' | 'injector' | 'bow';
 interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] ; /** v128: the colour of a bow string */ cord?: string; /** v130: how many strings side by side (Gorhak's bow has three) */ cords?: number }
-const GLB_V = 14;
+const GLB_V = 15;
 let metaP: Promise<Record<string, GlbMeta>> | null = null;
 const glbWeapon = (name: string) => {
   metaP ??= fetch(`/models/weapons/weapons.json?v=${GLB_V}`).then(r => { if (!r.ok) throw new Error('weapons.json ' + r.status); return r.json(); })
@@ -843,7 +843,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
     else { const h = Math.min(dt, 0.05); vel.y -= (t > 0.36 && t < 1.2 ? 120 : 52) * far * h; axis.set(0, 0, 1).transformDirection(main.g.matrixWorld); if (t < 0.36) vel.addScaledVector(axis, 160 * far * h); vel.multiplyScalar(Math.exp(-(t > 0.36 && t < 1.2 ? 9 : 5) * h)); was.copy(bob); bob.addScaledVector(vel, h); want.subVectors(bob, hook).normalize(); const fold = want.dot(axis) + 0.35; if (fold < 0) want.addScaledVector(axis, -fold); want.setLength(far); bob.copy(hook).add(want); vel.subVectors(bob, was).divideScalar(h); }
     m5.copy(p.matrixWorld).invert(); want.copy(bob).applyMatrix4(m5).sub(c.position).normalize(); c.quaternion.setFromUnitVectors(FWD, want); c.updateMatrix(); c.updateMatrixWorld(true);
   };
-  const axis = V(), ga = V(), gb = V(), DRAW = opts.own && kind === 'bow' ? 0.92 : 0.72; // how far a string is drawn, in arm lengths
+  const axis = V(), ga = V(), gb = V(), DRAW = opts.own && kind === 'bow' ? opts.own.draw?.[1] ?? 0.92 : 0.72; // how far a string is drawn, in arm lengths
   const d1 = V(), u1 = V(), tgt = V(), pole = V(), sp = V();
 
   // v80: the mixer writes a bone only when its clip's value changes. A bone the clip holds still would keep last frame's turn and
@@ -889,7 +889,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       // The head keeps looking at the target through the stance turn.
       if (B.neck && Math.abs(pose.st) > 1e-4) { q1.setFromAxisAngle(UP, -pose.st * 0.8); B.neck.getWorldQuaternion(q2); q2.premultiply(q1); B.neck.parent!.getWorldQuaternion(q1); B.neck.quaternion.copy(q1.invert().multiply(q2)); B.neck.updateMatrixWorld(true); }
       // v128: a bow of the hero's own is held a little lower, so the face stays clear over the drawing hand
-      if (kind === 'bow' && (opts.gear || opts.own) && wA) pose = { ...pose, m: [pose.m[0], pose.m[1] + (opts.own ? 0.24 : 0) * wA, pose.m[2] - (opts.own ? 0.4 : 0.26) * wA], op: opts.own ? mix(carry, { ...pose, op: [-1, 0.55, -0.1] }, wA).op : [pose.op[0], pose.op[1], pose.op[2] - 0.3 * wA] };
+      if (kind === 'bow' && (opts.gear || opts.own) && wA) pose = { ...pose, m: [pose.m[0], pose.m[1] + (opts.own ? 0.24 + (opts.own.draw?.[0] ?? 0) : 0) * wA, pose.m[2] - (opts.own ? 0.4 : 0.26) * wA], op: opts.own ? mix(carry, { ...pose, op: [-1, 0.55, -0.1] }, wA).op : [pose.op[0], pose.op[1], pose.op[2] - 0.3 * wA] };
       if (opts.own?.low && wA) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] - opts.own.low * wA], ...(pair && { o: [pose.o[0], pose.o[1], pose.o[2] - opts.own.low * wA] as C }) };
       // Aim frame.
       const yaw = body + twist; v.F.set(Math.sin(yaw), 0, Math.cos(yaw)); v.R.crossVectors(v.F, UP);
