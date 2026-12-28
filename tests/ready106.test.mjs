@@ -60,9 +60,11 @@ test('a token with our name and picture that is not on the list is not ours', as
 test('the test server marks its pages and has an address for the invited; the public one has neither', { timeout: 60_000 }, async t => {
   assert.ok(marked('<html lang="en"><head></head>').includes('data-server="test"') && marked('<html lang="en"><head></head>').includes('noindex'));
   for (const [RF_TEST, port] of [['1', 4391], ['', 4392]]) {
-    const p = spawn('node', ['server.mjs'], { cwd: root, env: { ...process.env, RF_TEST, PORT: port, LEDGER_DIR: temp(t), ART_DIR: temp(t), WORDS_QUIET: '1', ART_FROM: '0' }, stdio: 'ignore' }); t.after(() => p.kill()); const at = `http://127.0.0.1:${port}`;
+    const p = spawn('node', ['server.mjs'], { cwd: root, env: { ...process.env, RF_TEST, PORT: port, LEDGER_DIR: temp(t), ART_DIR: temp(t), WORDS_QUIET: '1', ART_FROM: '0' }, stdio: 'ignore' }); const at = `http://127.0.0.1:${port}`;
+    try { // the server goes before its folders do: it may still be writing there
     for (let i = 0; i < 100; i++) { if (await fetch(`${at}/health`).then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 150)); }
     const html = await fetch(`${at}/`).then(r => r.text()), go = await fetch(`${at}/welcome`, { redirect: 'manual' }); assert.equal(html.includes('data-server="test"'), !!RF_TEST); assert.equal(html.includes('noindex'), !!RF_TEST); assert.equal((await fetch(`${at}/record`).then(r => r.text())).includes('Record of the test server'), !!RF_TEST); assert.equal(go.headers.get('location'), RF_TEST ? '/#t-test' : '/');
+    } finally { const gone = new Promise(r => p.once('exit', r)); p.kill('SIGKILL'); await gone; }
   }
 });
 test('no text of the game sells for real money or promises a gain, in any language', () => {

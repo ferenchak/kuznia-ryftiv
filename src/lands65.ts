@@ -45,7 +45,7 @@ const costHTML = () => { const c = joinCost(); return `<small class="rh65-cost">
 const pips = (s: number) => `<span class="rh65-pips"><span>${s >= JOINED ? 'Joined' : `Step ${s + 1} of ${JOINED}`}</span>${Array.from({ length: JOINED }, (_, i) => `<i aria-hidden="true" class="${i < s ? 'on' : ''}${i === JOINED - 1 ? ' last' : ''}"></i>`).join('')}</span>`;
 
 /** v141: whose reward was taken just now: the road stays where it was and shows its new step, until another hero is looked at. */
-let taken = '';
+let taken = '', lit = '';
 export const roadUp = (h: CHero) => { if (taken && taken !== h.hid) taken = ''; return !!h.hid && (taken === h.hid || callers().some(x => x.id === h.id)); };
 /** A reward to take or a land to join: that button is the orange one on the page. */
 export const roadDue = (h: CHero) => callers().some(x => x.id === h.id);
@@ -57,13 +57,13 @@ export function roadBox(h: CHero): string {
       ${ready ? `<button class="btn primary" id="rh65-claim" data-rh="claim">Take the reward ${payHTML(payAt(s))}</button>` : `<div class="rh65-foot"><span class="rh65-for">Brings ${payHTML(payAt(s))}</span>${to ? `<button class="btn sm ghost" data-rh="go">${WAY[to]}</button>` : ''}</div>`}${mine ? '' : `<p class="rh65-off">It counts while ${esc(nameOf(hid))} is one of your five Marshals.</p>`}`
     : landWaits(hid) ? `<p>The way home is clear. The land can be joined to the Marches again.</p><button class="btn primary" data-rh="map">Join the land</button>`
       : `<p>${esc(t.end)}</p><p class="rh65-won">+${LAND_POWER} power for ${esc(nameOf(hid))}, and 1% more gold from every run.</p>`;
-  return `<section class="road65 ${ready || landWaits(hid) ? 'due' : taken === hid ? 'due took' : ''}" data-hid="${hid}"><div class="rh65-top"><h3>${s >= JOINED ? 'A land joined again' : 'The road home'}</h3>${pips(s)}</div><p class="rh65-land">${esc(LANDS[hid].land)}</p>${body}<button class="rh65-map" id="rh65-map" data-rh="map0">See the map of the Marches</button></section>`;
+  return `<section class="road65 ${ready || landWaits(hid) ? 'due' : taken === hid ? `due ${lit ? 'took' : ''}` : ''}" data-hid="${hid}"><div class="rh65-top"><h3>${s >= JOINED ? 'A land joined again' : 'The road home'}</h3>${pips(s)}</div><p class="rh65-land">${esc(LANDS[hid].land)}</p>${body}<button class="rh65-map" data-rh="map0">See the map of the Marches</button></section>`;
 }
 export function bindRoad(root: ParentNode, h: CHero | undefined, done: () => void, /** a sheet that has to go before the map opens */ leave?: () => void) {
   root.querySelectorAll<HTMLButtonElement>('.road65 [data-rh]').forEach(b => b.onclick = () => {
     if (!h) return; if (b.dataset.rh === 'go') { const to = PLACE[deedOf(h.hid)?.[0] ?? 'lvl']; sfx('tap'); leave?.(); if (to) setTimeout(() => cx().go(to), leave ? 240 : 0); return; }
     if (b.dataset.rh !== 'claim') { sfx('tap'); leave?.(); setTimeout(() => landsSheet(h.hid), leave ? 240 : 0); return; }
-    const p = claim65(h); if (!p) return; taken = h.hid!; sfx('good'); track('road_step', { hero: h.hid!, step: roadAt(h.hid).s }); toast(`${nameOf(h.hid!)} is one step closer to home.`, 'epic', { gains: gainsOf(p) }); done(); document.getElementById('rh65-map')?.focus({ preventScroll: true });
+    const p = claim65(h); if (!p) return; taken = lit = h.hid!; setTimeout(() => { lit = ''; }, 800); sfx('good'); track('road_step', { hero: h.hid!, step: roadAt(h.hid).s }); toast(`${nameOf(h.hid!)} is one step closer to home.`, 'epic', { gains: gainsOf(p) }); done(); [...document.querySelectorAll<HTMLElement>(`.road65[data-hid="${h.hid}"] .rh65-map`)].pop()?.focus({ preventScroll: true }); // a sheet stands after the page it covers
   });
 }
 /** A small mark on a Marshal who has something to say. */
