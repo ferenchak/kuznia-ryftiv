@@ -7,7 +7,7 @@ import * as THREE from 'three';
 export const K54 = { glow: 0, flame: 1, shard: 2, flare: 3, smoke: 4, bolt: 5, streak: 6, hole: 7, scorch: 8, rime: 9, orb: 10, eye: 11, dial: 12, crescent: 13, drop: 14,
   // v124, what foes attack with (foefx.ts): a ball of liquid, a puddle, a web, three claw marks, a shadow on the floor, a ring of sound, a chunk of stone, a thread, burning ground.
   // Only what stays on the floor and still harms (pool, web, ember) has a red edge.
-  glob: 15, pool: 16, web: 17, claw: 18, shade: 19, ripple: 20, rock: 21, thread: 22, ember: 23, /** v131: a curved tooth of bone */ tooth: 24, /** v131: a small moth, seen from above, that beats its wings */ moth: 25, /** v131: a ball of wound silk */ silk: 26, splat: 27 } as const;
+  glob: 15, pool: 16, web: 17, claw: 18, shade: 19, ripple: 20, rock: 21, thread: 22, ember: 23, /** v132: a curved tooth of bone */ tooth: 24, /** v132: a small moth, seen from above, that beats its wings */ moth: 25, /** v132: a ball of wound silk */ silk: 26, splat: 27 } as const;
 export type Kind54 = typeof K54[keyof typeof K54];
 /** Everything in game px: (x, y) on the floor, h above it, `size` the half width, a how strongly it shows, k the shape's own dial (its age, its seed). */
 export interface Lights54 {
@@ -35,7 +35,7 @@ void main(){
   vec2 p = vUv; float d = length(p), a = 0.0, heat = 0.0, cover = 0.35, k = vD.y; int kind = int(vD.x + 0.5); vec3 hot = vec3(1.0, 0.95, 0.82), base = vC.rgb;
   if (kind == 0) { a = exp(-d * d * 4.6) * ss(1.0, 0.6, d); heat = ss(0.30, 0.0, d) * 0.55; cover = 0.1; }
   else if (kind == 1) { // a tongue of flame: a drop worn away by noise that runs upwards
-    // v131: torn by turbulence and run through the colours of a real fire: near white low down, then its own hue, then a dark red tip that lets go in shreds
+    // v132: torn by turbulence and run through the colours of a real fire: near white low down, then its own hue, then a dark red tip that lets go in shreds
     float y = p.y * 0.5 + 0.5, w = 0.66 * pow(max(0.0, 1.0 - y), 0.5) * ss(-0.02, 0.24, y); vec2 q = vec2(p.x * 1.7, y * 1.9 - uT * 1.7) + vec2(k * 17.0, k * 31.0); q += (n2(q * 1.4 + 5.0) - 0.5) * vec2(1.3, 0.7); float n = n2(q * 1.6) * 0.52 + n2(q * 3.6 + vec2(0.0, -uT * 1.5)) * 0.31 + n2(q * 8.0 + vec2(0.0, -uT * 2.0)) * 0.17;
     float x = p.x + (n - 0.5) * 0.9 * y, f = 1.0 - abs(x) / max(w, 0.001), dn = f * 1.2 + (n - 0.5) * (1.3 + 2.2 * y) - y * y * 0.35; a = ss(0.02, 0.60, dn) * ss(0.0, 0.14, y) * ss(1.0, 0.75, y); float ht = dn * (1.12 - 0.75 * y);
     base = mix(vC.rgb * vec3(0.52, 0.22, 0.16), vC.rgb * vec3(1.15, 1.05, 0.9), ss(0.05, 0.62, ht)); hot = vec3(1.0, 0.88, 0.56); heat = ss(0.55, 1.25, ht); a = a * 0.92 + exp(-d * d * 5.0) * 0.14; cover = 0.60; }

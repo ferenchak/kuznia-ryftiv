@@ -597,7 +597,7 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
-## Ten bodies for thirty guardians (v131)
+## Ten bodies for thirty guardians (v132)
 - **Who has which body**: `body` in `worlds.ts`, 0 to 9. The first ten floors show ten different ones, no star shows one twice. The same number picks the order of attacks (`STYLES`, `foeai.ts`), the reach and size (`BOSSES`, `rift.ts`), the shot and the colour (`guardfx.ts`, `foefx.ts`). A mini-guardian and the halls of the season look it up in the same way.
 - **An attack of its own**: furnace `bellows` (fire swept across the hall, it leaves burning ground), serpent `coil` (runs a ring of acid round you, then through the middle), spider `net` (webs, then a jump on them), abbot `mirror` (steps among glass doubles; one hit breaks a double, the true one stays open after the throw), engine `gears` (wheels that come back from the walls), moth `beat` (pulls you in, then the burst). Those that last keep their time in `e.chan`.
 - **Figures**: `art-src/foes/foes.py <out> new127`, then `add.py` and `split.py`. Arts 22 to 27; the gear is prop 124 in `powers.bin`.

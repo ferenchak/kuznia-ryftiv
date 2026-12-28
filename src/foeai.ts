@@ -1,7 +1,7 @@
 // How foes think. Common foes: each kind has its own way to run, wait and come in, and the room shares a few turns to
 // attack, so a crowd circles and strikes instead of walking in a line. Guardians: one order of attacks per floor.
 export type BossAtk = 'slam' | 'summon' | 'charge' | 'volley' | 'ring' | 'leap' | 'combo' | 'rain' | 'burrow' | 'fissure' | 'bounce' | 'spiral' | 'roar'
-  // v131: the six new bodies' own: fire poured out of a furnace, a ring run round the hero, thrown webs, glass doubles, running gears, the pull of a heart
+  // v132: the six new bodies' own: fire poured out of a furnace, a ring run round the hero, thrown webs, glass doubles, running gears, the pull of a heart
   | 'bellows' | 'coil' | 'net' | 'mirror' | 'gears' | 'beat';
 
 /** What a mover needs to know about itself between frames. */
@@ -98,7 +98,7 @@ export function dodge(e: Mover, sx: number, sy: number, vx: number, vy: number, 
   const s = off >= 0 ? 1 : -1; e.dgx = -vy / l * s; e.dgy = vx / l * s; e.dodgeT = 0.2; return true;
 }
 
-/** v131: ten bodies, and the order of attacks belongs to the body (worlds.ts says which floor has which). Each guardian: its order of attacks, the one it adds below half health, and how it moves between them.
+/** v132: ten bodies, and the order of attacks belongs to the body (worlds.ts says which floor has which). Each guardian: its order of attacks, the one it adds below half health, and how it moves between them.
  *  stalk: circles close and runs in; prowl: keeps away and gives ground; scuttle: fast, sideways; march: straight on, never stops. */
 export interface Style { seq: BossAtk[]; extra: BossAtk; gait: 'stalk' | 'prowl' | 'scuttle' | 'march' }
 export const STYLES: Style[] = [

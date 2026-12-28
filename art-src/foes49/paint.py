@@ -46,7 +46,7 @@ def box(m): y, x = np.where(m > 0); return x.min(), y.min(), x.max() + 1, y.max(
 soft = lambda m: np.clip(cv2.distanceTransform(m, cv2.DIST_L2, 3) - cv2.distanceTransform(1 - m, cv2.DIST_L2, 3), -24, 24)
 grid = np.stack(np.meshgrid(np.arange(C), np.arange(C)), 2).astype(np.float32)
 
-CALM = range(22, 28) # v131: painted right over the views, so they need only a small push, and two figures shared a sheet, so their fine lines are drawn out again
+CALM = range(22, 28) # v132: painted right over the views, so they need only a small push, and two figures shared a sheet, so their fine lines are drawn out again
 def crisp(im):
     f = im.astype(np.float32); f += 1.1 * (f - cv2.GaussianBlur(f, (0, 0), 1.1)) + .35 * (f - cv2.GaussianBlur(f, (0, 0), 5)); return np.clip(f, 0, 255).astype(np.uint8)
 

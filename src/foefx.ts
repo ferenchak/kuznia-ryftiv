@@ -143,7 +143,7 @@ export function foeFx(H: FoeFxHost) {
   function dash(e: FxFoe, k: number, dt: number, depth = 1) {
     const L = lightsOf(e), tall = H.tall(e), r = e.d.r, fy = e.y + r * 0.8, dx = e.vx ?? 0, dy = e.vy ?? 1, back = (q: number) => [e.x - dx * q, fy - dy * q] as const, often = rnd() < dt * 40 && !H.calm();
     const tail = (hue: number, h: number, w: number, a: number, len = 90) => { const [x, y] = back(len * Math.min(1, k * 4)); L.line(K54.streak, hue, x, y, h, e.x, fy, h, w, a); };
-    if ((e.d.boss || e.d.mini) && worldAt(depth).body > 3) { // v131: what each of the six new bodies leaves along its run
+    if ((e.d.boss || e.d.mini) && worldAt(depth).body > 3) { // v132: what each of the six new bodies leaves along its run
       const b = worldAt(depth).body, side = (rnd() - 0.5) * r * 1.6, x = e.x - dx * r - dy * side, y = fy - dy * r + dx * side; for (const v of [-1, 1]) L.line(K54.streak, b === 7 ? GLASS : b === 9 ? 0xc05a7a : DUST, e.x - dx * 170 - dy * v * r * 0.8, fy - dy * 170 + dx * v * r * 0.8, 12, e.x - dy * v * r * 0.8, fy + dx * v * r * 0.8, 14, 30, 0.6);
       if (b === 7) for (let i = -2; i < 3; i++) L.at(K54.shard, i ? GLASS : 0xe6f2ff, e.x + dx * (r * 1.9 - Math.abs(i) * 20) - dy * i * 17, fy + dy * (r * 1.7 - Math.abs(i) * 18) + dx * i * 15, tall * 0.42, i ? 27 : 50, 1, Math.atan2(-dy * 0.8, dx) - Math.PI / 2, i * 0.17 + 0.5); // the spearhead flies before it
       if (b === 8) { const lx = e.x + dx * r * 4.9 - dy * r * 1.08, ly = fy + dy * r * 4.5 + dx * r * 0.95; L.line(K54.streak, 0xfff1d6, lx - dx * 120, ly - dy * 120, tall * 0.3, lx, ly, tall * 0.3, 15, 0.9); L.at(K54.flare, 0xffffff, lx, ly, tall * 0.30, 24, 1, e.t * 3); } // the point of the lance draws a line
@@ -255,7 +255,7 @@ export function foeFx(H: FoeFxHost) {
     else if (z.k === 'web') { L.on(K54.shade, 0, z.x + 5, z.y + 8, r * 0.95, 0.34 * a); L.on(K54.web, SPILL_HUE.web, z.x, z.y, r, a, z.seed * 3, z.seed); }
     else { L.on(K54.ember, EMBER, z.x, z.y, r, a, 0, z.seed); for (let i = 0; i < 5; i++) { const b = i * 2.4 + z.seed * 6, q = z.r * (0.15 + 0.6 * h1(i, z.seed)); L.at(K54.flame, i % 2 ? FIRE : 0xffa83a, z.x + Math.cos(b) * q, z.y + Math.sin(b) * q * 0.8, 15, (13 + 7 * h1(i + 5, z.seed)) * (0.5 + 0.5 * a), 0.95 * a, 0, z.seed + i * 0.27); } }
   }
-  /** v131: an act that goes on for a while: k: 0..1 of it, (dx, dy): where it is turned. */
+  /** v132: an act that goes on for a while: k: 0..1 of it, (dx, dy): where it is turned. */
   function hold(e: FxFoe, act: string, k: number, dt: number, dx: number, dy: number) {
     const L = lightsOf(e), tall = H.tall(e), r = e.d.r, fy = e.y + r * 0.8, mx = e.x + dx * r * 1.0, my = fy + dy * r * 0.8, calm = H.calm();
     if (act === 'bellows') { // a tongue of fire as long as its reach: small and white at the grate, wide and red at the end
@@ -266,7 +266,7 @@ export function foeFx(H: FoeFxHost) {
     else if (act === 'beat') { const b = calm ? 0.4 : Math.exp(-((k * 4) % 1) * 5); L.at(K54.glow, HEART, e.x, fy + 6, tall * 0.68, 40 + 34 * b, 0.8); { const ang = Math.atan2(-(fy - H.hero.y) * 0.8, e.x - H.hero.x) + Math.PI; for (let i = 0; i < 4; i++) { const p = ((calm ? 0.2 : k * 4) + i / 4) % 1; L.at(K54.crescent, i % 2 ? HEART : 0xffc0d4, H.hero.x + (e.x - H.hero.x) * p, H.hero.y + (fy - H.hero.y) * p, 30 + (tall * 0.68 - 30) * p, 92 - 54 * p, 0.75 * Math.sin(Math.PI * p), ang); } } // each beat is a wave that runs in to the heart
       const hx = H.hero.x, hy = H.hero.y; for (let i = 0, n = few(34); i < n; i++) { const p = ((calm ? 0.3 : now * 1.25) + h1(i)) % 1, v = (h1(i, 4) - 0.5) * 2, wd = (70 * (1 - p) + 8) * v, l = Math.hypot(e.x - hx, fy - hy) || 1, nx = -(fy - hy) / l, ny = (e.x - hx) / l, st = -0.35 + 1.35 * p, X = hx + (e.x - hx) * st + nx * wd, Y = hy + (fy - hy) * st + ny * wd, hh = 14 + tall * 0.6 * p * p, al = Math.sin(Math.PI * p); if (i % 3) L.line(K54.streak, i % 2 ? 0xd86a8c : 0xe0b070, X - (e.x - hx) / l * 46, Y - (fy - hy) / l * 46, hh, X, Y, hh + 6, 9, 0.75 * al); else L.at(K54.smoke, 0x8a3050, X, Y, hh, 20 + 14 * (1 - p), 0.8 * al, 0, i * 0.13); } for (let i = 0; i < 3; i++) { const p = ((calm ? 0.2 : now * 1.6) + i / 3) % 1; L.at(K54.flare, HEART, hx + (e.x - hx) * p, hy + (fy - hy) * p, 36 + (tall * 0.68 - 36) * p + 14 * Math.sin(p * 9 + i), 13 * Math.sin(Math.PI * p), 1, p * 4 + i); L.line(K54.thread, HEART, hx + (e.x - hx) * i / 3, hy + (fy - hy) * i / 3, 36 + (tall * 0.68 - 36) * i / 3, hx + (e.x - hx) * (i + 1) / 3, hy + (fy - hy) * (i + 1) / 3, 36 + (tall * 0.68 - 36) * (i + 1) / 3, 3 + 4 * b, 0.35 + 0.5 * b); } L.line(K54.streak, 0xd03a64, hx, hy, 34, e.x, fy, tall * 0.66, 20 + 22 * b, 0.65); }
   }
-  /** v131: a heavy blow of one of the six new bodies: the hall answers with what that body is made of. False: an old body, guardfx.ts answers. */
+  /** v132: a heavy blow of one of the six new bodies: the hall answers with what that body is made of. False: an old body, guardfx.ts answers. */
   function smash(e: FxFoe, r: number, depth: number) {
     const b = worldAt(depth).body, x = e.x, y = e.y + e.d.r * 0.5; if (b < 4) return false;
     quake(x, y, r, b === 4 ? 0xff6a1e : b === 5 ? 0x9ad04a : b === 9 ? HEART : 0xffc98a, 16, 9, 0x8d8272); mark(K54.ripple, BONE, x, y, r * 0.35, r * 1.3, 0.35, 0.4); H.cue('slam', x, 0.9, 0.8);
