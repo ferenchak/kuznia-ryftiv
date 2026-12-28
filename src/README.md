@@ -569,7 +569,7 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 
 ## Another floor in every room, another crystal on every star (v122)
 - Each of the six halls has one photograph of its deck, so all 20 rooms of a floor looked alike, and the foes were violet everywhere. No new pictures were made.
-- `floors122.ts` lays the deck anew on a canvas for each room: plain slabs, two or four smaller seals, half a seal at the wall, a crack, iron grates. `floorOf` shows all eight before one comes again; a guardian has the great seal. The walls keep the photograph. `layFloor` is the same for the relief map (`relief`: it only cuts, never paints).
+- `floors122.ts` lays the deck anew on a canvas for each room: plain slabs, two or four smaller seals, half a seal at the wall, a dark crack, iron grates. A turned slab has its relief turned back (red inverted), so the light falls from one side. `floorOf` shows all eight before one comes again; a guardian has the great seal. The walls keep the photograph. `layFloor` is the same for the relief map (`relief`: it only cuts, never paints).
 - What glows is painted in dim cyan and takes the room's colour in `roomlife.ts` (`dimCy`). It stays dimmer than the channels, so that a warning on the floor is the brightest line.
-- `coatAt` in `worlds.ts`: the violet crystal on the foes becomes amber, ember, ice, moss light or gold, by the star (`uCoat` in `foes3d.ts`). Shapes and family signs stay.
+- `coatAt` in `worlds.ts`: the violet crystal on the foes becomes amber, ember, ice, moss light or gold, by the star (`uCoat` in `foes3d.ts`). Shapes, family signs and the violet glow of an elite stay. `calm` in `halls.ts` quiets the veins and pale gold of the glass hall.
 - To look at one: `?debug3d&room=4&hall=glass&coat=ff9a1f`.

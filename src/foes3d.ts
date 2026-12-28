@@ -165,13 +165,13 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
       sh.fragmentShader = SKIN_GLSL + sh.fragmentShader.replace('diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));', `
           float pl; { vec3 pc = skin(pow(vC, vec3(2.2)), pl); { float vi = smoothstep(.06, .34, (min(pc.r, pc.b) - pc.g) / max(max(pc.r, pc.b), .02)) * uCoat.w; pc = mix(pc, uCoat.rgb * (pl * 1.5 + .02), vi); } pc = mix(pc, pc * (.55 + .75 * hu / max(max(hu.r, hu.g), max(hu.b, .05))), (gl + cr) * .55); pc = max(mix(vec3(dot(pc, vec3(.333))), pc, 1.3 + .2 * max(cr, gl)), 0.); cc = pow(pc, vec3(1.18)) * .74 * uLift * mix(mix(.62, .84, step(1.01, uLift)), 1.12, smoothstep(.0, .75, vRaw.y / vTopY)); }
           diffuseColor.rgb = cc * (1.0 - .45 * (gl + fx));`)
-        .replace('rim * uRim * .85', 'rim * uRim * .46 + (vec3(.10, .09, .12) + uHue * .62) * step(1.01, uLift) * smoothstep(.55, .95, 1. - abs(dot(normalize(normal), normalize(vViewPosition)))) * smoothstep(.1, .7, vN0.y) * .55')
+        .replace('rim * uRim * .85', 'rim * uRim * .46 + (vec3(.20, .18, .21) + uHue * .62) * step(1.01, uLift) * smoothstep(.55, .95, 1. - abs(dot(normalize(normal), normalize(vViewPosition)))) * smoothstep(.1, .7, vN0.y) * .55')
         .replace('cr * (.22 + .30 * uGlow)', 'cr * (.34 + .34 * uGlow)')
         .replace('#include <opaque_fragment>', 'outgoingLight -= totalSpecular * mix(.72, .25, max(mt, cr)); /* painted cloth and hide already hold their own sheen: a second one lies on them like fog */\n#include <opaque_fragment>')
         .replace('float metalnessFactor = mt * .4;', 'float metalnessFactor = mt * .35;')
         .replace('float roughnessFactor = mix(.80, .60, mt);', 'float roughnessFactor = mix(.92, .62, mt) - .16 * smoothstep(.1, .45, pl) * mt;')
         .replace('#include <normal_fragment_maps>', '{ vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), a = cross(dy, normal), b = cross(normal, dx); float h = pl * uRelief, dt = dot(dx, a); vec3 g = sign(dt) * (dFdx(h) * a + dFdy(h) * b); normal = normalize(abs(dt) * normal - g); }'); };
-      const key = 'foe-skin122'; m.customProgramCacheKey = () => key; return m; }
+      const key = 'foe-skin122b'; m.customProgramCacheKey = () => key; return m; }
     m.customProgramCacheKey = () => 'foe-fig'; return m;
   };
   // Where a pillar hides a foe, a faint warm shape shows through it, so the player still sees what the bolts fly at.

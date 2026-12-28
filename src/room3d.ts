@@ -507,7 +507,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       r.yaw = Math.atan2(g.dx, g.dy / S); r.col = '?'; r.f.reset(); figRecs.set(keyObj, r);
     }
     r.stamp = frame; r.f.group.visible = true;
-    if (r.col !== p.col) { r.col = p.col; if (/^h-?\d+$/.test(p.col)) FIG_HUE.setHSL(+p.col.slice(1) / 360, 0.95, 0.5); else FIG_HUE.setHex(o.coat || 0x8f35ff); r.f.hue(FIG_HUE); }
+    if (r.col !== p.col) { r.col = p.col; if (/^h-?\d+$/.test(p.col)) FIG_HUE.setHSL(+p.col.slice(1) / 360, 0.95, 0.5); else FIG_HUE.setHex(0x8f35ff); r.f.hue(FIG_HUE); }
     // It turns to its heading at a body's pace, a big one slower, so no figure ever flips.
     const big = g.r > 22, want = Math.atan2(g.dx, g.dy / S); let d = want - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const cap = (big ? 5 : 11) * g.dt; r.yaw += Math.max(-cap, Math.min(cap, d * (1 - Math.exp(-g.dt * 12))));
     const sc = figScale(p.art, g.r) * vary, x = X(g.x), z = Z(g.y), c = Math.cos(r.yaw), sn = Math.sin(r.yaw), kx = g.kx, kz = g.ky / S;

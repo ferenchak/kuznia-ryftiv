@@ -135,12 +135,11 @@ export function photoHall(scene: THREE.Scene, pics: HallPics, g: HallGeo): Photo
   return {
     floor, wall, stone, accent, arch: { spring, top },
     turn(n, boss) {
-      const kind = floorOf(n, boss, runSeed), k = `${kind}${n & 1}`, fx = n & 2 ? -1 : 1;
+      const kind = floorOf(n, boss, runSeed), k = `${kind}${n & 1}`;
       if (k !== laid) { // the canvases and their textures are made once and painted over at each door
         laid = k; const rel = nDeck.image as HTMLCanvasElement;
-        for (const [t, im, r] of [[fDeck, pics.deck, false], [fNorm, rel, true]] as const) { layFloor((t.image as HTMLCanvasElement).getContext('2d')!, im, kind, n + runSeed, r); t.needsUpdate = true; }
+        for (const [t, im, r] of [[fDeck, pics.deck, false], [fNorm, rel, true]] as const) { layFloor((t.image as HTMLCanvasElement).getContext('2d')!, im, kind, n + runSeed, r, pics.art.calm); t.needsUpdate = true; }
       }
-      for (const t of [fDeck, fNorm]) { t.repeat.set(fx, 1); t.offset.set(fx < 0 ? 1 : 0, 0); }
     },
     gate(o) {
       const free = ss(0, 0.35, o), part = Math.max(0, Math.min(1, (o - 0.38) / 0.62)), e = part * part * (3 - 2 * part), jolt = part > 0 && part < 1 ? Math.sin(o * 90) * 0.005 : 0;
