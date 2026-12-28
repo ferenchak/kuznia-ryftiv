@@ -1,5 +1,5 @@
 /**
- * v139: a new version must not stop someone who is playing. A page that was opened before the release still asks for the parts of its own version,
+ * v140: a new version must not stop someone who is playing. A page that was opened before the release still asks for the parts of its own version,
  * and the new container does not have them. So every version leaves its parts on the lasting disk, and the server looks there when a part is missing.
  */
 import { copyFile, mkdir, readdir, rename, stat, unlink, utimes } from 'node:fs/promises';

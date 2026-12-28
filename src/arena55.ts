@@ -24,7 +24,7 @@ import { G, type CHero } from './ctx';
 import { CLASSES, HEROES, shortName, TIER, TIER_COLOR } from './data';
 import { giveShards, shardFits, SHARD_PIC } from './keys62';
 import { duelEnds, duelState, fighting, lossOf, RANK_PAY, RANKS, rankOf, askReal, duelBegins, reroll, rivalArm, rivals, STYLES, type Rival, type Squad, type Style } from './duels';
-import { five, ring, ringPower, swapRing } from './five59';
+import { arrange, canArrange, five, ring, ringPower, swapRing } from './five59';
 import { inRow } from './clash5';
 import { battle5, name5, type Deed } from './arena59';
 import { arenaText } from './powers5';
@@ -264,16 +264,18 @@ function fightResult(won: boolean, x: Outcome, dep: ArenaDeps, gaveUp = false, d
   const mine = five(), squad = us.map(e => mine.find(h => h.hid === e.hid && h.name === e.name) ?? e as unknown as CHero), best = ([['dealt', 'Most damage', roleMark('hunter')], ['took', 'Held the most', roleMark('warden')], ['saved', 'Saved the most', roleMark('medic')]] as [keyof Deed, string, string][])
     .map(([k, say, pic]) => { const i = deeds.reduce((a, x, n) => x[k] > (deeds[a]?.[k] ?? 0) ? n : a, 0); return { say, pic, h: squad[i], n: deeds[i]?.[k] ?? 0 }; }).filter(x => x.h && x.n > 0);
   const front = deeds.slice(0, 2).every(x => x.fell > 0) && deeds.slice(2).some(x => !x.fell || x.fell > Math.max(deeds[0].fell, deeds[1].fell));
+  const swap = !won && !gaveUp && front && canArrange(); // v141: the advice and the button say the same: one press sets the row right
   const { a, d, gifts, now, up } = x, left = FIGHTS - a.fights;
   const m = G.modal(`<div class="panel holdres ar-res ${won ? 'won' : 'lost'}"><h2 class="${won ? 'best' : ''}">${won ? 'Your squad holds the ring' : 'They hold the ring'}</h2>
     ${x.paid ? `${x.today ? medals(a, a.fights - 1) : ''}${gaveUp ? '<p class="ar-line">You gave up, so this fight pays no Laurels.</p>' : `<p class="ar-got">${laurel(44)}<b>+${x.pay + x.bonus}</b><span>${x.pay + x.bonus === 1 ? 'Laurel' : 'Laurels'}</span></p>`}
     <p class="ar-line">${won ? d.streak > 1 ? `${now.name}, +${x.gain} renown, ${d.streak} wins in a row.` : `${now.name}, +${x.gain} renown.` : x.lost ? `${now.name}, ${x.lost} renown lost.` : ''}</p>${won && now.to ? `<span class="ar-way">${wayHTML(d.renown, up ? now.from : d.renown - x.gain + x.lost)}${giftPic(now.i + 1)}</span>` : ''}` : '<p class="ar-line">It was a friendly fight, so nothing was won or lost.</p>'}
     ${gifts.length ? `<div class="ar-up"><b>${up ? `New rank: ${now.name}` : 'Rank gifts'}</b>${gifts.map(k => `<span>${RANKS[k][1]} gift <em>${payText(k)}</em></span>`).join('')}</div>` : up ? `<div class="ar-up"><b>New rank: ${now.name}</b></div>` : ''}
     ${best.length ? `<ul class="ar-best">${best.map(x => `<li><i>${faceImg(x.h)}</i><b>${x.pic}${x.n.toLocaleString('en')}</b><small>${x.say}</small></li>`).join('')}</ul>` : ''}
-    ${won || gaveUp ? '' : `<p class="ar-line dim">${front ? 'Your front fell first. Put a sturdier pair there.' : 'Raise the barracks of your Marshals.'}</p>`}
-    <div class="bs-act">${won ? '' : '<button class="btn primary big" data-up>Get stronger</button>'}<button class="btn ${won ? 'primary big' : ''}" data-home>${left ? 'Next rival' : 'Back to the arena'}</button></div></div>`);
+    ${won || gaveUp ? '' : `<p class="ar-line dim">${swap ? 'Your front fell first. A tank stands there longer.' : front ? 'Your front fell first. Make it stronger.' : 'Raise the barracks of your Marshals.'}</p>`}
+    <div class="bs-act">${won ? '' : swap ? '<button class="btn primary big" data-tank>Put the tanks in front</button>' : '<button class="btn primary big" data-up>Get stronger</button>'}<button class="btn ${won ? 'primary big' : ''}" data-home>${left ? 'Next rival' : 'Back to the arena'}</button></div></div>`);
   view = 'fights'; sfx(won ? 'good' : 'bad'); G.render();
   m.querySelector('[data-up]')?.addEventListener('click', () => { G.closeModal(m); setTimeout(() => dep.stronger(), 240); });
+  m.querySelector('[data-tank]')?.addEventListener('click', () => { G.closeModal(m); if (arrange()) { sfx('good'); G.toast('Tanks stand in front, the others behind.', 'ok'); } G.go('squad'); });
   m.querySelector('[data-home]')!.addEventListener('click', () => G.closeModal(m));
   m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') G.closeModal(m); });
 }

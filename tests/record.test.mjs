@@ -15,7 +15,7 @@ import { countOf, hidOf, SUPPLY } from '../shared/places.mjs';
 import { apply, dice, freshState, hex, hmac, lineOf, replay, sha } from '../shared/record.mjs';
 
 const R = n => randomBytes(n).toString('hex'), wide = { guildDay: 1e9, guildWeek: 1e9, ipDay: 1e9, worldDay: 1e9, ipOpen: 1e9, worldOpen: 1e9, postMinute: 1e9, getMinute: 1e9 }, DAY = 864e5;
-const temp = t => { const d = mkdtempSync(join(tmpdir(), 'rf-')); t.after(() => rmSync(d, { recursive: true, force: true })); return d; };
+const temp = t => { const d = mkdtempSync(join(tmpdir(), 'rf-')); t.after(() => rmSync(d, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 })); return d; };
 const start = async (t, opt = {}) => {
   const dir = opt.dir ?? temp(t), l = openLedger({ secrets: 3000, limits: wide, ...opt, dir }), s = createServer(async (q, a) => { if (!(await l.handle(q, a))) a.writeHead(404).end(); });
   await new Promise(ok => s.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${s.address().port}`; t.after(() => { s.close(); l.stop(); });
