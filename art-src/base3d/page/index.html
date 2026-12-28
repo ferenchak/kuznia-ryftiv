@@ -33,18 +33,19 @@ button:focus-visible{outline:3px solid #7fd6e6;outline-offset:2px}
 #chip{position:fixed;right:calc(8px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;padding-left:12px;border-radius:10px;background:#151d30cc;font-size:13px;font-variant-numeric:tabular-nums;color:#c9c3b6}
 #chip button{font-size:13px;padding:0 12px}
 .b button{white-space:nowrap;padding:0 14px;font-size:15px}
-#signs .hit{border-radius:22px;padding:0 14px 0 10px;font-variant-numeric:tabular-nums}
+#signs .hit{border-radius:24px;min-height:48px;padding:0 18px 0 13px;font-weight:600;font-variant-numeric:tabular-nums}
 #signs .name{min-height:0;padding:3px 9px;border-radius:7px;background:#151d30d9;color:#f3ead9;font-size:13px;font-weight:600;line-height:18px;pointer-events:none}
 #signs .bld{opacity:0;pointer-events:none}
 #signs .bld:focus-visible{opacity:1}
-#signs .away{font-size:0;gap:2px;padding:0 8px}
+#signs .away{gap:6px}
+#signs [data-n=Keep]{font-size:16px;padding:4px 12px}
 @media(prefers-reduced-motion:no-preference){#signs .hit svg{animation:hit 1.6s ease-in-out infinite;transform-origin:30% 80%}@keyframes hit{0%,55%,100%{transform:rotate(0)}70%{transform:rotate(-24deg)}82%{transform:rotate(8deg)}}}
 </style>
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script></head><body>
 <div id="stage"></div>
 <div id="signs" lang="en"></div>
 <div id="chip"><span id="num">Рахую кадри</span><button class="q" id="test" type="button">Швидкість</button></div>
-<div id="bar" hidden><p id="say" role="status">Мертву землю можна розчистити. Натисніть Clear land.</p>
+<div id="bar" hidden><p id="say" role="status">Нижню землю тримає ворог. Відвоюйте браму: Win the gate.</p>
 <div class="b"><button id="move" type="button" hidden>Перенести</button><button class="q" id="off" type="button" hidden>Скасувати</button><button class="q" id="home" type="button">Весь вид</button></div></div>
 <div id="load"><h1>База у 3D</h1><progress id="pr" max="1" value="0" aria-label="Завантаження"></progress><p id="msg">Завантажую місто</p></div>
 <script type="module" src="corner.js" onerror="msg.textContent='Не завантажилося. Перевірте звʼязок і оновіть сторінку.';pr.hidden=true"></script>

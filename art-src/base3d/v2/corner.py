@@ -25,8 +25,8 @@ def mat(name, col, rough=.9, emit=0, bump=0, scale=6, col2=None):
             r.color_ramp.elements[0].color = (*col, 1); r.color_ramp.elements[1].color = (*col2, 1); l.new(t.outputs['Fac'], r.inputs[0]); l.new(r.outputs[0], b.inputs['Base Color'])
         if bump: u = n.new('ShaderNodeBump'); u.inputs['Strength'].default_value = bump; l.new(t.outputs['Fac'], u.inputs['Height']); l.new(u.outputs[0], b.inputs['Normal'])
     return m
-GRASS = mat('grass', (.10, .13, .035), bump=.6, scale=5, col2=(.20, .19, .07)); EARTH = mat('yard', (.30, .24, .16), bump=.5, scale=4, col2=(.42, .36, .27))
-ROCK = mat('rock', (.12, .10, .08), bump=1, scale=3.4, col2=(.36, .32, .26)); STONE = mat('stone', (.27, .24, .19), bump=.8, scale=2.2, col2=(.47, .42, .34)); MOSS = mat('moss', (.13, .15, .06), bump=.9, scale=3, col2=(.40, .36, .28))
+GRASS = mat('grass', (.085, .115, .035), bump=.5, scale=2, col2=(.125, .145, .05)); EARTH = mat('yard', (.30, .24, .16), bump=.5, scale=4, col2=(.42, .36, .27))
+ROCK = mat('rock', (.05, .045, .05), bump=1, scale=1.6, col2=(.17, .145, .135)); STONE = mat('stone', (.27, .24, .19), bump=.8, scale=2.2, col2=(.47, .42, .34)); MOSS = mat('moss', (.13, .15, .06), bump=.9, scale=3, col2=(.40, .36, .28))
 PATH = mat('path', (.13, .11, .08), bump=.8, scale=1.1, col2=(.31, .27, .21)); CYAN = mat('cyan', (.1, .8, .85), emit=3); LEAF = mat('leaf', (.05, .09, .03), bump=1, scale=9, col2=(.10, .14, .04)); WOOD = mat('wood', (.07, .042, .024), bump=.9, scale=7, col2=(.21, .135, .08))
 SLATE = mat('slate', (.115, .12, .13), bump=.7, scale=1.6, col2=(.24, .23, .21)); RED = mat('red', (.42, .07, .04), bump=.5, scale=9); COPPER = mat('copper', (.42, .17, .08), rough=.45, bump=.3); FIRE = mat('fire', (1, .32, .05), emit=9); CREAM = mat('cream', (.75, .66, .5))
 
@@ -520,7 +520,7 @@ def rift_film(y, R_=1.72):
     o.location = (p[0], p[1] + .02, p[2] + 1.75)
     d = bpy.data.lights.new('f', 'AREA'); d.energy = 70; d.size = 2.6; d.color = (.2, .7, 1); q = bpy.data.objects.new('f', d); q.location = (p[0], p[1] - .5, p[2] + 1.8); q.rotation_euler = (math.radians(60), 0, 0); S.collection.objects.link(q)
     for sx in (-1, 1): hold([block((0, 0, .35), (.95, 1.0, 1.5), STONE), block((0, 0, 1.15), (.75, .8, .16), BRASS), block((0, -.52, .5), (.07, .04, .9), RIFT, 0)], p[0] + sx * 1.82, p[1], p[2] - .1, 0)
-rift_film(9.2); gate(9.2); steps()
+was_ = set(bpy.data.objects); rift_film(9.2); gate(9.2); steps(); PORT = set(bpy.data.objects) - was_
 def power(P_):      # the channel: plates in the ground with the light in them
     q, g = Stones(), Stones()
     for a, b in zip(P_, P_[1:]):
@@ -615,8 +615,8 @@ def group(o, x, y, turn, z=0):
     for q in o: q.parent = e
     e.location = (x, y, z); e.rotation_euler = (0, 0, math.radians(turn)); return e
 # The harbour is the Market's: barges under its stripes load here, go round the hill and away between the worlds
-jz = jetty(11.4, -3.4, 14.8, -3.5); barge(13.7, -4.9, jz - 1.2, 84, .85); barge(13.9, -1.9, jz - 1.2, 98, .85)
-barge(14.6, 6.4, 4.4, 165, .95, True); barge(12.6, 20.4, 7.6, 200, .7, True)
+jz = jetty(11.4, -3.4, 14.2, -3.5); barge(13.1, -4.9, jz - 1.2, 84, .85); barge(13.3, -1.9, jz - 1.2, 98, .85)
+barge(14.0, 6.4, 4.4, 165, .85, True); barge(12.6, 20.4, 7.6, 200, .7, True)
 for x, y, t_ in (): group(cart(), x, y, t_, ground(x, y)[0] + .1)
 for i, k in enumerate(range(6, len(WAY) - 14, 9)):
     a, b = WAY[k], WAY[k + 1]; an = math.atan2(b[1] - a[1], b[0] - a[0]); sg = -1 if i % 2 else 1; x, y = a[0] - math.sin(an) * 1.32 * sg, a[1] + math.cos(an) * 1.32 * sg; z = ground(x, y)[0]
@@ -655,8 +655,13 @@ def walls():
     join('merlon', q.v, q.f, STONE, .02); join('points', g.v, g.f, IRON)
 walls()
 hold(ogive(0, 0, 0, 2.9, 3.0, .5) + pinnacle(-1.75, 0, -.4, 2.3, .55) + pinnacle(1.75, 0, -.4, 2.3, .55) + spikes((-1.1, 0, .95), (1.1, 0, .95), 9, .4), e_[0], e_[1], e_[2], 4)      # the street's end is a gate: beyond it there is only the sky
-for sx in (-1, 1): hold(pinnacle(0, 0, -.6, 2.5, .5), PORTAL[0] + sx * 2.75, PORTAL[1] + .2, PORTAL[2], 0)
+was2_ = set(bpy.data.objects)
+for sx in (-1, 1): hold(pinnacle(0, 0, -.6, 2.5, .5), PORTAL[0] + sx * 2.55, PORTAL[1] + .2, PORTAL[2], 0)
 for i in range(9): a_ = .25 + i * .33; hold(spire(0, 0, 0, .12, .8, IRON, 4), PORTAL[0] + math.cos(a_) * 2.1, PORTAL[1], PORTAL[2] + 1.75 + math.sin(a_) * 2.1, 0).rotation_euler = (0, math.pi / 2 - a_, 0)
+PORT |= {o for o in bpy.data.objects if o not in was2_}; e = bpy.data.objects.new('portal', None); S.collection.objects.link(e); bpy.context.view_layer.update(); K_ = 1.34; P0_ = Vector((PORTAL[0], PORTAL[1], SHELF[2]))
+for o in PORT:
+    if not o.parent: m_ = o.matrix_world.copy(); o.parent = e; o.matrix_parent_inverse = __import__('mathutils').Matrix.Translation(-P0_)
+e.location = P0_ + Vector((-.35, .5, 0)); e.scale = (K_,) * 3; bpy.context.view_layer.update()
 
 # ---------- what lies on the wild land until it is cleared: six heaps to a plot, each its own thing, so that a tap can break it ----------
 DEAD = mat('dead', (.07, .06, .05), bump=1, scale=8, col2=(.19, .17, .15)); WASTE = mat('waste', (.10, .085, .065), bump=1, scale=3, col2=(.21, .185, .15)); ASH = mat('ash', (.11, .11, .12), bump=1, scale=3, col2=(.27, .27, .28)); VEIN = mat('vein', (.02, .42, .52), emit=.9)
@@ -704,7 +709,7 @@ def heaps():
             if w['kind'] == 'stone':      # solid rock in peaks, ore in its seams
                 top = (2.9, 2.0, 3.6, 2.3, 3.2, 2.0, 3.6, 2.2)[j]
                 for k, (dx, dy, f) in enumerate(((0, 0, 1), (-1.6, .35, .62), (1.55, .2, .55), (.6, -1.25, .45), (-.9, -1.2, .38), (.4, 1.4, .6))): o.append(peak(x + dx, y + dy, z - .1, 2.15 * (.5 + .5 * f), top * f, COLD, j * 11 + k))
-                for k in range(4):      # a seam runs down the slope that faces us
+                for k in range(2 if j % 3 == 0 else 0):      # a seam runs down the slope that faces us
                     u = random.uniform(3.9, 5.5); p = [(x + math.cos(u + .12 * math.sin(t * 9)) * 2.15 * (1 - t) * 1.02, y + math.sin(u + .12 * math.sin(t * 9)) * 2.15 * (1 - t) * 1.02, z + top * t * .98 + .08) for t in (.12, .26, .4, .54, .68)]; o += [limb(a_, b_, .07, .05, VEIN) for a_, b_ in zip(p, p[1:])]
                 o += rub(5, COLD)
             elif w['kind'] == 'ruin':
@@ -712,19 +717,26 @@ def heaps():
                 else: o += [crag(x + .3, y, z + .1, 1.4, 1.2, 1.7, ASH, j), crag(x - 1.1, y + .5, z, .85, .9, 1.2, ASH, j + 4)] + bare_tree(x - .4, y - .9, z, 3.9)
                 o += rub(7, ASH) + bramble(x + .6, y - .8, z, 1.0)
             else:      # the nearest one: thorn over everything, one great dead tree
-                o += bare_tree(x, y, z, 3.0 if j == 2 else 4.2) if j in (2, 0, 5, 6) else [crag(x + .5, y, z + .05, 1.1, .9, 1.0, ASH, j)]
-                o += bramble(x - .5, y + .2, z, 1.7) + bramble(x + .9, y - .7, z, 1.5) + rub(4, ASH)
+                o += bare_tree(x, y, z, 3.0 if j == 2 else 4.2) if j in (0, 6) else [crag(x + .4, y, z + .05, 1.5, 1.2, 1.7, ASH, j)]
+                o += bramble(x + .3, y - .6, z, 1.9) + rub(4, ASH)
             e = bpy.data.objects.new('cover%d%d' % (i, j), None); S.collection.objects.link(e); e.location = (x, y, z); bpy.context.view_layer.update()
             for q_ in dict.fromkeys(o): q_.parent = e; q_.matrix_parent_inverse = e.matrix_world.inverted()
         gx, gy = w['to']; gz = ground(gx, gy)[0]; g = []      # the gate: two torches, spiked bars, a chain across
-        for sy in (-1, 1): g += pinnacle(0, sy * 1.05, -.6, 2.1, .5) + [block((-.34, sy * 1.05, 1.5), (.16, .16, .26), WARM, 0)]
-        g += [limb((0, t, 0), (0, t, 1.75 + .35 * math.cos(t * 1.6)), .035, .03, IRON) for t in [k * .2 - .7 for k in range(8)]] + [limb((0, -.85, h_), (0, .85, h_), .03, .03, IRON) for h_ in (.45, 1.35)]
+        RAG = mat('rag', (.30, .012, .012), rough=.95, bump=1, scale=3)
+        g = [block((0, -.55, 1.6), (2.7, .1, 3.3), BLACKST)] + [limb((k * .3 - 1.2, -1.32, .05), (k * .3 - 1.2, -1.32, 3.35 - .09 * (k - 4) ** 2), .075, .075, IRON) for k in range(9)] + [limb((-1.3, -1.36, h_), (1.3, -1.36, h_), .065, .065, IRON) for h_ in (.45, 1.1, 1.75, 2.4)]
         for d_ in (-1, 1):
-            for k in range(11): t = (k + .5) / 11; g += ring((-.1, (t - .5) * 1.8, 1.05 + d_ * (t - .5) * .95 - .16 * math.sin(t * math.pi)), .11, .034, IRON, tilt=(math.pi / 2 if k % 2 else 0, 0), n=12)
-        g += [block((-.2, 0, .95), (.1, .46, .54), IRON), block((-.27, 0, .98), (.04, .11, .22), WARM, 0)]
-        e = bpy.data.objects.new('cover%dg' % i, None); S.collection.objects.link(e); e.location = (gx, gy, gz); e.rotation_euler = (0, 0, an); bpy.context.view_layer.update()
+            for k in range(15): t = (k + .5) / 15; g += ring(((t - .5) * 3.5, -1.58 - .12 * math.sin(t * 3.14), 1.75 + d_ * (t - .5) * 2.5 - .2 * math.sin(t * math.pi)), .23, .072, IRON, tilt=(math.pi / 2 if k % 2 else 0, 0), n=12)
+        g += [block((0, -1.78, 1.6), (1.0, .3, 1.1), IRON), block((0, -1.95, 1.62), (.22, .05, .56), EVIL, 0)] + ring((0, -1.78, 2.3), .36, .085, IRON, face=True) + [block((0, -.62, 1.5), (2.3, .04, 2.6), EVILDIM, 0)]
+        for sx in (-1, 1):
+            X = sx * 2.45
+            g += [block((X, -1.36, 2.75), (1.15, .05, 2.5), RAG), limb((X - .7, -1.4, 4.05), (X + .7, -1.4, 4.05), .06, .06, IRON), shard((X, -1.41, 2.2), 1.2, .2, EVIL, (0, 0, 0))] + [block((X + k * .29, -1.36, 1.42 - .16 * (k % 2)), (.25, .05, .5), RAG) for k in (-1.5, -.5, .5, 1.5)]
+            g += [tube(X, -.2, 5.0, 5.5, .52, IRON)] + [shard((X + .17 * math.cos(k * 2.1), -.2 + .17 * math.sin(k * 2.1), 5.4), 1.3 - .25 * (k % 2), .22, EVIL, (.18 * math.sin(k * 2.1), .18 * math.cos(k * 2.1), k)) for k in range(4)]
+        g += [shard((sx * .42, -1.42, 3.95), .62, .17, EVIL, (0, sx * .7, 0)) for sx in (-1, 1)]
+        e = bpy.data.objects.new('cover%dg' % i, None); S.collection.objects.link(e); e.location = (gx, gy, gz); bpy.context.view_layer.update()
         for q_ in dict.fromkeys(g): q_.parent = e
-        for sy in (-1, 1): hold(pinnacle(0, 0, -.5, .8, .32), gx - math.sin(an) * 1.05 * sy, gy + math.cos(an) * 1.05 * sy, gz, 0)      # these stay when the gate is gone
+EVILDIM = mat('evildim', (.9, .06, .015), emit=.8)
+EVIL = mat('evil', (1.0, .05, .008), emit=2.6)
+BLACKST = mat('blackstone', (.10, .092, .105), bump=1, scale=2.2, col2=(.24, .22, .235))
 COLD = mat('cold', (.035, .038, .045), bump=1, scale=3, col2=(.13, .135, .15))
 def peak(x, y, z, rad, h, m, k):      # a steep cone of rock, cut by gullies
     n, rows = 22, 8 if not LITE else 6; v = []
@@ -739,14 +751,14 @@ def bounds():      # the old wall between the kept land and the wild
             n = round(math.dist(a, b) / .4); an = math.atan2(b[1] - a[1], b[0] - a[0])
             for i in range(n):
                 x, y = a[0] + (b[0] - a[0]) * (i + .5) / n, a[1] + (b[1] - a[1]) * (i + .5) / n; d_ += 1
-                if min(math.dist((x, y), w['to']) for w in WILD) < 1.4 or street(x, y)[0] < 1.25 or rimv(x, y) > .92: continue
+                if abs(x) < 3.3 or rimv(x, y) > .92: continue
                 z = ground(x, y)[0] - .25
-                for k in range(4): h = .27; q.add((x + (.1 if k % 2 else -.1) * math.cos(an), y + (.1 if k % 2 else -.1) * math.sin(an), z + (k + .5) * h), (.42, .34 - .02 * k, h), an, .1)
-                e = len(g.v); g.add((x, y, z + 1.38), (.05, .05, .62), an, 0)
+                for k in range(9 + 2 * (i // 2 % 2)): h = .27; q.add((x + (.1 if k % 2 else -.1) * math.cos(an), y + (.1 if k % 2 else -.1) * math.sin(an), z + (k + .5) * h), (.42, .34 - .02 * k, h), an, .1)
+                e = len(g.v); g.add((x, y, z + 2.6), (.05, .05, .62), an, 0)
                 for m in range(e, e + 8):
-                    if g.v[m][2] > z + 1.5: g.v[m] = (x + (g.v[m][0] - x) * .1, y + (g.v[m][1] - y) * .1, g.v[m][2])
-                if d_ % 11 == 5: hold(pinnacle(0, 0, -.2, 1.5, .4) + [block((0, -.24, 1.1), (.14, .1, .24), WARM, 0)], x, y, z + .2, math.degrees(an) if abs(math.cos(an)) > .7 else 0)
-        join('bound', q.v, q.f, MOSS, .03); join('boundiron', g.v, g.f, IRON)
+                    if g.v[m][2] > z + 2.7: g.v[m] = (x + (g.v[m][0] - x) * .1, y + (g.v[m][1] - y) * .1, g.v[m][2])
+                if d_ % 11 == 5: hold(pinnacle(0, 0, -.2, 3.4, .75) + [block((0, -.42, 2.2), (.14, .1, .24), WARM, 0)], x, y, z + .2, math.degrees(an) if abs(math.cos(an)) > .7 else 0)
+        join('bound', q.v, q.f, BLACKST, .03); join('boundiron', g.v, g.f, IRON)
 bounds()
 if 'open' not in ORDER: heaps()
 def footing(w, d): return [block((random.uniform(-.1, .1), random.uniform(-.1, .1), -.3), (w + .5, d + .5, 1.0), STONE)]
@@ -767,7 +779,7 @@ def keep():      # a stand-in until its model exists: a tall hall between towers
     return o + [block((0, -1.4, 1.1), (1.3, .3, 2.2), WOOD), block((0, -1.35, 3.3), (.9, .2, 1.3), WARM)] + [block((0, -1.9 - i * .3, .5 - i * .16), (2.0, .34, .2), STONE) for i in range(4)]
 MAKE = dict(forge=forge, hall=hall, market=market, keep=keep)
 # a model from Tripo: how wide it stands on a lot, the turn that brings its door to -y, and how deep its footing sinks into the yard
-FIT = dict(forge=(7.0, -90, .3), hall=(8.1, -90, .3), market=(8.2, -90, .15), keep=(11.8, -90, .3))
+FIT = dict(forge=(7.0, -90, .3), hall=(7.5, -90, .3), market=(8.2, -90, .15), keep=(11.8, -90, .3))
 TALL = dict(keep=1.14)
 SIZE = {}
 def model(name, flip=False):
@@ -849,6 +861,22 @@ def horn(R_, z, h, a, r=.26, bend=.55):      # a stone fang that bends in over t
         for i in range(n): b = i / n * 6.2832; U, Y = u + rr * math.cos(b), rr * math.sin(b); v.append((U * math.cos(a) - Y * math.sin(a), U * math.sin(a) + Y * math.cos(a), z + h * t))
     return [join('horn', v, [(q * n + i, q * n + (i + 1) % n, (q + 1) * n + (i + 1) % n, (q + 1) * n + i) for q in range(8) for i in range(n)], DARK)]
 def light_(x, y, z, power, col=(.12, .75, 1), r=.3): q = lamp(x, y, z, power, r); q.data.color = col; return q
+def fortress():      # the front stands forward so that the door is what one sees from above
+    BLUE = mat('wonflag', (.05, .20, .72), rough=.9, emit=.25)
+    for w in WILD:
+        x, y = w['to']; z = ground(x, y)[0]; o = []
+        for sx in (-1, 1):
+            X = sx * 2.45
+            o += [group(walling(1.9, 2.0, -1.2, 4.7, BLACKST, taper=.08), X, -.2, 0), group(walling(2.15, 2.25, 4.7, 5.05, BLACKST), X, -.2, 0)]
+            o += [block((X + i * .68, -.2 + j * .72, 5.32), (.42, .36, .6), BLACKST) for i in (-1.25, 0, 1.25) for j in (-1.25, 0, 1.25) if i or j]
+            o += [q for i in (-1, 1) for q in pinnacle(X + i * .98, -1.28, -.8, 5.5, .42)] + [group(horn(1.0, 4.4, 2.1, -math.pi / 2 + sx * .9, .22), X, -.2, 0)]
+            o += [block((X, -1.33, 2.9), (.92, .05, 2.0), BLUE)]
+        o += ogive(0, -1.0, 0, 2.7, 3.1, .9, BLACKST) + [group(walling(3.0, 1.1, 3.55, 4.55, BLACKST), 0, -.75, 0)]
+        for sx in (-1, 1): o += [block((sx * (1.5 - k * .12), -.75, 2.0 + k * .3), (.5 + .12 * k, 1.1, .32), BLACKST) for k in range(6)]
+        o += [block((k * .55, -1.15, 4.8), (.34, .34, .6), BLACKST) for k in (-2, -1, 1, 2)] + spikes((-1.3, -1.35, 4.5), (1.3, -1.35, 4.5), 9, .5)
+        hold(o, x, y, z, 0)
+        if 'open' not in ORDER: light_(x, y - 2.9, z + 2.9, 150, (1, .10, .03))
+fortress()
 def tilt_(o, at, a): o.location = at; o.rotation_euler = (a, 0, 0); return o
 def tilt2_(o, a): c = sum((Vector(v.co) for v in o.data.vertices), Vector()) / len(o.data.vertices); o.data.transform(__import__('mathutils').Matrix.Translation(-c)); o.location = c; o.rotation_euler = (0, a, 0); return o
 def treads(y, w, n, z): return [block((0, y - i * .3, z - (i + .5) * z / n), (w + i * .12, .34, z / n + .06), STONE) for i in range(n)]
@@ -889,9 +917,10 @@ def sluice():      # the Ore Sluice: the brook turns a wheel, the wheel lifts or
     c = Stones(); g = Stones()
     for i in range(12): t = (i + .5) / 12; c.add((-.7 - 2.0 * t, -.35, 3.0 - 2.6 * t), (.3, .5, .07), 0, .04); c.add((-.7 - 2.0 * t, -.62, 3.12 - 2.6 * t), (.3, .05, .26), 0, .04); g.add((-.7 - 2.0 * t, -.35 + random.uniform(-.12, .12), 3.1 - 2.6 * t), (.17, .2, .14), t * 9, .5)
     return o + [join('chute', c.v, c.f, WOOD, .01), join('ore', g.v, g.f, ORE), spin(group(wheel(1.75, .55), .55, -1.62, 0, .1)), lamp(-.7, -1.5, 1.0, 25)] + lancet(-.75, -1.03, .1, .5, 1.0) + [lump(-2.8 + random.gauss(0, .2), -.4 + random.gauss(0, .2), random.uniform(.1, .2), ORE) for _ in range(9)]
+BLUE_ = mat('blueroof', (.05, .10, .19), bump=.7, scale=1.6, col2=(.10, .18, .30)); PLUM = mat('plumroof', (.12, .05, .19), bump=.7, scale=1.6, col2=(.22, .11, .30))
 def armory():      # the Armoury: an open hall of arches, blades in racks, a shield as tall as a door
     o = walling(4.6, .5, -.3, 2.8); o = [group(o, 0, 1.2, 0), group(walling(.5, 2.6, -.3, 2.8), -2.2, .1, 0), group(walling(.5, 2.6, -.3, 2.8), 2.2, .1, 0), block((0, 0, -.1), (4.6, 2.9, .4), STONE), block((0, .95, 1.1), (4.0, .08, 1.7), WOOD)]
-    s = steep(2.9, 4.8, 0, 2.9, DARK); o.append(group(s, 0, 0, 90, 2.8)); o += [q for x in (-1.5, 1.5) for q in (group(steep(.95, 1.5, 0, 1.35, DARK), x, -.75, 0, 3.1), group(lancet(0, 0, 0, .42, 1.05), x, -1.55, 0, 3.05))]
+    s = steep(2.9, 4.8, 0, 2.9, BLUE_); o.append(group(s, 0, 0, 90, 2.8)); o += [q for x in (-1.5, 1.5) for q in (group(steep(.95, 1.5, 0, 1.35, BLUE_), x, -.75, 0, 3.1), group(lancet(0, 0, 0, .42, 1.05), x, -1.55, 0, 3.05))]
     for x in (-1.45, 0, 1.45): o += ogive(x, -1.35, 0, 1.15, 2.5, .35)
     for x in (-2.2, -.73, .73, 2.2): o += pinnacle(x, -1.45, -.3, 3.1, .36)
     o += [group(crest(0, 0), 0, -1.55, 0, 4.0), block((-1.1, -.1, .35), (.35, .3, .6), WOOD), block((-1.1, -.1, .72), (.75, .3, .2), IRON), lamp(0, -.3, 1.7, 90), group(rack(5), 1.2, .5, 0), group(rack(5), -1.5, -2.3, -8), group(rack(4), 1.7, -2.3, 10), group(dummy(), -3.0, -1.0, 20)] + [barrel(2.9, -1.0)] + spire(-1.9, 0, 5.2, .34, 1.9) + spire(1.9, 0, 5.2, .34, 1.9)
@@ -906,7 +935,7 @@ def shrine():      # the Spirit Shrine: a broken moon of stone over a bowl of li
     for sx in (-1, 1): o += pinnacle(sx * 1.35, -1.75, -.3, 1.5, .34) + [block((sx * 1.35, -1.94, 1.1), (.15, .08, .3), DIM, 0)] + pinnacle(sx * 2.15, .6, -.3, 1.7, .36)
     return o + treads(-1.6, 1.3, 4, .85)
 def workshop():      # the Rune Workshop: a round house under a deep hat, the great rune wheel in front of its chimney
-    o = drum(1.95, 1.9, -.4, 1.9) + cap(2.45, 2.0, 5.0, 24, DARK) + spire(0, 0, 6.6, .2, 1.5, IRON, 6) + [q for i in range(8) for q in pinnacle(2.12 * math.cos(i * .7854 + .3927), 2.12 * math.sin(i * .7854 + .3927), -.3, 2.3, .34)] + [q for i, (x, y) in enumerate(((-2.9, -1.6), (2.6, -2.0), (3.1, .4), (-3.2, .5))) for q in (group([crag(0, 0, .6, .34, .22, 1.0, ASH, i), block((0, -.24, .8), (.06, .05, .7), RIFT, 0), tilt2_(block((0, -.24, .95), (.4, .05, .06), RIFT, 0), .6 * (-1) ** i)], x, y, -20 + i * 13),)]
+    o = drum(1.95, 1.9, -.4, 1.9) + cap(2.45, 2.0, 5.0, 24, PLUM) + spire(0, 0, 6.6, .2, 1.5, IRON, 6) + [q for i in range(8) for q in pinnacle(2.12 * math.cos(i * .7854 + .3927), 2.12 * math.sin(i * .7854 + .3927), -.3, 2.3, .34)] + [q for i, (x, y) in enumerate(((-2.9, -1.6), (2.6, -2.0), (3.1, .4), (-3.2, .5))) for q in (group([crag(0, 0, .6, .34, .22, 1.0, ASH, i), block((0, -.24, .8), (.06, .05, .7), RIFT, 0), tilt2_(block((0, -.24, .95), (.4, .05, .06), RIFT, 0), .6 * (-1) ** i)], x, y, -20 + i * 13),)]
     for a in (-62, 62, 118, -118): o.append(group(lancet(0, -2.12, .65, .55, 1.05), 0, 0, a))
     o += ogive(0, -2.15, 0, 1.05, 1.65, .5) + [block((0, -2.12, .65), (.85, .1, 1.35), WOOD)] + treads(-2.6, 1.2, 2, .25); d = ring((0, 0, 0), .92, .11, BRASS, face=True) + ring((0, 0, 0), .6, .035, BRASS, face=True); bpy.ops.mesh.primitive_cylinder_add(radius=.9, depth=.12, vertices=32, location=(0, .06, 0), rotation=(math.pi / 2, 0, 0)); bpy.context.object.data.materials.append(DARK); d.append(bpy.context.object)
     for i in range(3): b = block((0, 0, 0), (1.35, .05, .06), RIFT, 0); b.location = (0, -.04, 0); b.rotation_euler = (0, i * 1.0472 + .5236, 0); d.append(b)

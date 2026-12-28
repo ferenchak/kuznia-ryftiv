@@ -1,0 +1,12 @@
+import {createRequire} from 'module'; const {chromium}=createRequire('/home/user/kuznia-ryftiv/')('playwright');
+import http from 'http'; import fs from 'fs';
+const D='/home/user/corner-page4', mt={html:'text/html',js:'text/javascript',json:'application/json',webp:'image/webp',glb:'model/gltf-binary'};
+const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0],f=D+(u==='/'?'/index.html':u);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':mt[f.split('.').pop()]});r.end(fs.readFileSync(f))}).listen(0);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>m.type()==='error'&&console.log(m.text().slice(0,700)));
+await p.goto(`http://localhost:${srv.address().port}/`);await p.waitForFunction(()=>document.body.dataset.ready,null,{timeout:80000}); await p.waitForFunction(()=>window.corner.man.h,null,{timeout:30000}).catch(()=>console.log('no hero'));
+const st=()=>p.evaluate(()=>{const l=window.corner.lands[0],m=window.corner.man;return [l.state,l.hp,l.left,m.at?.map(v=>+v.toFixed(1)),+(m.z??0).toFixed(1),m.go.length,document.querySelector('#say').textContent].join(' | ')});
+let n=0; const s=async()=>{await p.screenshot({path:`/tmp/w/v6/s-${n++}.jpg`,type:'jpeg',quality:85,timeout:60000}); console.log(n-1,await st())};
+await s(); await p.evaluate(()=>document.querySelector('#signs .clear').click()); await p.waitForTimeout(2500); await s(); await p.waitForTimeout(6000); await s();
+for(let i=0;i<4;i++){await p.evaluate(()=>document.querySelector('#signs .hit')?.click());await p.waitForTimeout(400)} await p.waitForTimeout(2500); await s(); await p.waitForTimeout(9000); await s(); await p.waitForTimeout(9000); await s();
+await b.close();srv.close();
