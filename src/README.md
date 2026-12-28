@@ -639,6 +639,13 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## The first seconds (v154)
+
+- `index.html` has its own few lines of style and a `#door`: a dark ground at once, then the title's picture as soon as it is there, with one moving line. `boot.ts` takes it away when the game has drawn itself. On a slow line (1.6 Mbit, 150 ms) the first paint moved from 4 s of white to 0.5 s, the picture from 5.4 s to 2.7 s.
+- Tried and left out: asking for `main` before the language. The button came 0.3 s sooner, the picture 1.7 s later.
+- A new hero's number: one tap finishes the whole striking, not one step of it.
+- The first result says one thing, the chest. The clan's "You gave today" stands where the button stood.
+
 ## A lack is not orange (v153)
 
 - Raids: "more power needed" is a plain button, and hiring from the Market waits (plain) while a party stands at home with its haul.

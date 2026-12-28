@@ -1683,7 +1683,6 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     practice ? 'Practice run, no rewards.' : '',
     r.cut ? 'The page closed during this run. What the cleared rooms gave is yours.' : '',
     refund && !cross ? 'Your energy is back. One early fall a day is free.' : '',
-    tutorial && r.floorCleared ? `It retreats to room ${floorRooms(false)} of the Breach Deck. Beat it there and floor 2 opens.` : '',
     farGot?.star ? (farGot.shards === 2 ? 'Ten marks under one star: a Gear chest and 2 key shards.' : farGot.shards ? 'Ten marks under one star: a Gear chest and a key shard. Your keys are full now, so the rest became dust.' : 'Ten marks under one star: a Gear chest. Your keys are full, so the shards became dust.') : '', farGot?.all ? 'Sixty marks. The Rift is out of both sides of thirty worlds. A Hero chest is yours.' : '',
     lent ? `${shortName(h.name)} comes again tomorrow.` : '',
     !practice && delve && !side && r.floorCleared && depth === HEART_WORLD ? 'The Heartmother falls. There is one more chapter to read, and stars beyond this one.' : '',

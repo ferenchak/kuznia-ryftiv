@@ -6,6 +6,8 @@
 // - Phone, portrait tablet, small window: the full-viewport layout, unchanged.
 // ?stage=0 forces the full-viewport layout (handy for tests), ?stage=1 forces the stage.
 import { startLang } from './lang/lang';
+/** v154: the picture index.html shows while the code is on its way. */
+const shut = () => document.getElementById('door')?.remove();
 const STAGE_W = 1600, STAGE_H = 900;
 const q = new URLSearchParams(location.search);
 const force = q.get('stage');
@@ -40,7 +42,7 @@ if (inFrame || force === '0' || (force !== '1' && !wantStage(false))) {
     for (const k of ['phantom', 'solana']) if (!(k in w)) Object.defineProperty(w, k, { configurable: true, get: () => { try { return t[k]; } catch { return undefined; } } });
   } else if (force !== '0') watchLayout(() => wantStage(false), () => document);
   // the language first, so that nothing English flashes by; English itself costs nothing
-  void startLang().then(() => import('./main'));
+  void startLang().then(() => import('./main')).then(shut);
 } else {
   const css = document.createElement('style');
   css.textContent = `
@@ -60,7 +62,7 @@ if (inFrame || force === '0' || (force !== '1' && !wantStage(false))) {
   fr.src = location.pathname + location.search + location.hash;
   box.appendChild(fr);
   const app = document.getElementById('app'); app?.remove();
-  document.body.append(bd, box);
+  document.body.append(bd, box); shut();
   const fit = () => {
     const s = Math.min(innerWidth / STAGE_W, innerHeight / STAGE_H);
     const w = Math.round(STAGE_W * s), h = Math.round(STAGE_H * s);
