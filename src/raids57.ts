@@ -82,13 +82,14 @@ const oneLine = (h: Home): { text: string; gains: Gain[] } => { const top = Math
   return { text: `Back from ${h.x.name}${h.prize ? `. Today's prize: ${h.prize}` : ''}${h.scroll ? `. A recipe scroll: ${h.scroll}` : ''}`,
     gains: [{ icon: matImg(h.x.els[0]), n: h.ore.length, name: top ? `ore, best ${RARITY[top].toLowerCase()}` : 'ore' }, { icon: '<i class="coin"></i>', n: h.gold, name: 'gold' }, { icon: '<i class="dust"></i>', n: h.dust, name: 'dust' }, ...(h.relic ? [{ icon: relicImg(h.relic, 'mimg'), n: 1, name: 'relic' }] : [])] }; };
 function showHaul(h: Home) {
-  sfx('loot'); d.buzz([30, 30, 80]); const sum = new Map<string, number>(); for (const [el, r] of h.ore) sum.set(`${el}:${r}`, (sum.get(`${el}:${r}`) ?? 0) + 1);
-  const tiles = [...sum].sort((a, b) => +b[0].split(':')[1] - +a[0].split(':')[1]);
+  sfx('loot'); d.buzz([30, 30, 80]); const by = new Map<El, Rarity[]>(); for (const [el, r] of h.ore) by.set(el, [...(by.get(el) ?? []), r]);
+  // v144: as at the end of a run: what is rare first, one tile per ore with a dot for each piece, gold and dust last
+  const tiles = [...by].map(([el, rs]) => [el, rs.sort((a, b) => b - a)] as const).sort((a, b) => b[1][0] - a[1][0]);
   const m = cx().modal(`<div class="panel haul r57-haul"><h2>${h.won ? `${h.x.name} is yours today` : 'Home with what they could carry'}</h2>
     ${h.prize ? `<p class="r57-won"><img src="/img/${PRIZES[h.x.id].pic}.webp?v=1" alt=""><span><b>Today's prize</b>${h.prize}</span></p>` : ''}
-    <div class="haul-grid">${tiles.map(([k, n], i) => { const [el, r] = k.split(':') as [El, string]; return `<span class="htile r${r}" style="--i:${i};--rc:${RARITY_COLOR[+r]}">${matImg(el)}<small>${ELEMENTS[el].name} ×${n}</small><em data-of="ore">${RARITY[+r]}</em></span>`; }).join('')}
-    <span class="htile gold" role="img" aria-label="${fmtN(h.gold)} gold"><i class="coin big"></i><small class="n143">+${fmtN(h.gold)}</small></span><span class="htile" role="img" aria-label="${fmtN(h.dust)} dust"><i class="dust big"></i><small class="n143">+${fmtN(h.dust)}</small></span>${h.relic ? `<span class="htile relic t${h.relic.r}" style="--rc:${TIER_COLOR[h.relic.r]}">${relicImg(h.relic, 'mimg')}<small>${h.relic.name}</small><em>${h.relic.fresh ? 'New relic' : 'Relic'}</em></span>` : ''}</div>
-    ${h.chest ? '<p class="r57-line">The guardian left a chest. It waits in the Temple.</p>' : ''}<button class="btn primary big" data-ok>Take it home</button></div>`);
+    <div class="haul-grid">${h.chest ? '<span class="htile" style="--rc:#ffc247"><img class="mimg" src="/img/v44/chest-res-s.webp?v=1" alt=""><small>Supply chest</small></span>' : ''}${h.relic ? `<span class="htile relic t${h.relic.r}" style="--rc:${TIER_COLOR[h.relic.r]}">${relicImg(h.relic, 'mimg')}<small>${h.relic.name}</small><em>${h.relic.fresh ? 'New relic' : 'Relic'}</em></span>` : ''}${tiles.map(([el, rs]) => `<span class="htile ore r${rs[0]}" style="--rc:${RARITY_COLOR[rs[0]]}">${matImg(el)}<small>${ELEMENTS[el].name}${rs.length > 1 ? ` ×${rs.length}` : ''}</small><span class="pips" aria-hidden="true">${rs.map(x => `<i style="--pc:${RARITY_COLOR[x]}"></i>`).join('')}</span></span>`).join('')}
+    <span class="htile gold" role="img" aria-label="${fmtN(h.gold)} gold"><i class="coin big"></i><small class="n143">+${fmtN(h.gold)}</small></span><span class="htile" role="img" aria-label="${fmtN(h.dust)} dust"><i class="dust big"></i><small class="n143">+${fmtN(h.dust)}</small></span></div>
+    <button class="btn primary big" data-ok>Take it home</button></div>`);
   const ok = m.querySelector<HTMLButtonElement>('[data-ok]')!, shut = () => { cx().closeModal(m); cx().render(); }; ok.onclick = shut; ok.focus({ preventScroll: true }); m.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
 }
 /** Every raid that is home and has nothing to ask, in one go. */
