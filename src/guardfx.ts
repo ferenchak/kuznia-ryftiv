@@ -1,8 +1,8 @@
-// v43: what a guardian's blow does to the hall. The red marks on the floor stay the warning (rift.ts); this is the answer
-// that follows them, in the guardian's own colour: stone that breaks up, a wall of light that runs out, a storm it stands in.
+// v43: what a guardian's blow does to the hall. v124: the guardian's body and what gathers on it are the warning (foefx.ts); this is the answer
+// that follows, in the guardian's own colour: stone that breaks up, a wall of light that runs out, a storm it stands in.
 import type { At, PowerFx } from './powerfx';
 
-/** One colour a floor, the light its guardian carries. Never the red of a warning. */
+/** One colour a floor, the light its guardian carries. Never red: that is for ground that harms. */
 const HUES = [0x35d6ff, 0x7be04a, 0xff9a2c, 0x9a5cff, 0xb06bff, 0x2fe0c0, 0xffb52e, 0x5fd08a, 0x6f8cff, 0xd98cff];
 export const guardHue = (depth: number) => HUES[(depth - 1) % HUES.length];
 type Body = At & { dead?: boolean; dig?: number; d: { r: number; mini?: boolean } };

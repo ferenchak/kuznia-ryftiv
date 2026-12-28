@@ -6,7 +6,7 @@ import type { Power } from './data';
 import { HERO_K } from './ownmodels';
 import { handHTML } from './hand91';
 import { powerFx, castLook, zoneLook, lookOf, type Put } from './powerfx';
-import { guardFx } from './guardfx';
+import { guardFx, guardHue } from './guardfx';
 import { word } from './wordcache';
 import type { PowKind } from './powers3d';
 import { artsRun, type GlowPut } from './arts';
@@ -16,6 +16,7 @@ import { ARTS, SUPER_STEP, type ArtId } from './skills';
 import type { FoePose } from './room3d';
 import { livePowers } from './live54';
 import { flat54, K54 } from './lights54';
+import { foeFx, guardShot, SHOT_HUE, SHOT_OF, type FoeHaz, type FoeShot, type Spill, type Spilt } from './foefx';
 import { BY54, FIRST54, GROW54, pickPower, POWERS54, powersFromUrl, rollRarity, type Power as Power54, type R54 } from './powers54';
 import { S, save } from './state';
 import { ELEMENT_COL, ENEMIES, FAMILY, FLOOR_FOES, foesOf, preyOf, wavesOf, WEAK, type EDef, type Made } from './foes108';
@@ -111,23 +112,23 @@ for (const d of Object.values(ENEMIES)) d.r = Math.round(d.r * BODY);
 /** v108: what a step raises on each floor: ash in the cinder hall, bone dust in the crypt, spray where water stands. */
 const DUST: Record<string, string> = { citadel: '#cfc3ad', cinder: '#8f7468', crypt: '#d8d0b8', drowned: '#a9d6dc', glass: '#c9b9ea', engine: '#b3a48c' };
 const RANGED = new Set(['sling', 'serpent', 'archer']);
-// v16: how each foe attacks, Archero style: a tell (a pose and a mark on the floor, never under 0.45 s), the strike,
+// v16: how each foe attacks, Archero style: a tell (v124: a pose and what gathers on the body, foefx.ts; no mark on the floor), the strike,
 // then a short recovery when it stands open and takes 25% more damage. lunge: a short leap along a locked line;
 // shot / spread: aimed spit along a line that stops tracking at 60% of the tell; slam: a ring around itself;
 // charge: a long run along a lane; burst: shards out in a ring. Wisps, jellies and sappers keep their fuse. v38: triple:
-// three bolts along one line; mortar: two marks that fall where the hero is and is going; chant: mends its pack and drops
-// one mark; dive: up, then down on the marked spot.
-type FoeAtkKind = 'lunge' | 'shot' | 'spread' | 'slam' | 'charge' | 'burst' | 'triple' | 'mortar' | 'chant' | 'dive';
+// three bolts along one line; mortar: two stings that run under the floor to where the hero is and is going; chant: mends its pack
+// and drops a bell; dive: up, then down on one spot. v124: lob: a ball of acid thrown high that leaves a puddle; leap: the whole body comes down on the hero.
+type FoeAtkKind = 'lunge' | 'shot' | 'spread' | 'slam' | 'charge' | 'burst' | 'triple' | 'mortar' | 'chant' | 'dive' | 'lob' | 'leap';
 interface FoeAtk { type: FoeAtkKind; range: number; tell: number; cd: number; rec: number; len?: number; r?: number; spd?: number }
 const FOE_ATK: Record<string, FoeAtk> = {
   shard: { type: 'lunge', range: 130, tell: 0.5, cd: 2.4, rec: 0.45, len: 110 },
   hound: { type: 'lunge', range: 200, tell: 0.5, cd: 2.1, rec: 0.5, len: 190 },
   imp: { type: 'lunge', range: 180, tell: 0.45, cd: 2.0, rec: 0.4, len: 170 },
   spider: { type: 'lunge', range: 300, tell: 0.55, cd: 2.6, rec: 0.55, len: 270 },
-  sling: { type: 'shot', range: 520, tell: 0.55, cd: 2.4, rec: 0.4 },
+  sling: { type: 'lob', range: 460, tell: 0.6, cd: 2.6, rec: 0.4, r: 42 },
   serpent: { type: 'spread', range: 560, tell: 0.65, cd: 3.0, rec: 0.5 },
   husk: { type: 'slam', range: 115, tell: 0.65, cd: 2.6, rec: 0.6, r: 120 },
-  brute: { type: 'slam', range: 150, tell: 0.8, cd: 2.6, rec: 0.7, r: 150 },
+  brute: { type: 'leap', range: 250, tell: 0.8, cd: 2.8, rec: 0.75, r: 86 },
   geode: { type: 'burst', range: 380, tell: 0.6, cd: 3.4, rec: 0.5 },
   shield: { type: 'charge', range: 280, tell: 0.6, cd: 2.8, rec: 0.6, len: 200, spd: 400 },
   beetle: { type: 'charge', range: 520, tell: 0.7, cd: 3.2, rec: 0.7, len: 300, spd: 430 },
@@ -141,6 +142,8 @@ const FOE_ATK: Record<string, FoeAtk> = {
 };
 for (const a of Object.values(FOE_ATK)) { a.cd *= 0.82; // v37: they come again sooner
   if (a.type === 'lunge' || a.type === 'charge') { a.range *= 0.75; a.len = (a.len ?? 0) * 0.7; } if (a.type === 'slam') { a.range *= 0.6; a.r = (a.r ?? 0) * 0.6; } }
+/** v124: with no mark on the floor the first floors give a longer look at the body before the blow. */
+const patience = (depth: number) => depth <= 2 ? 1.15 : depth <= 5 ? 1.08 : 1;
 // Four guardians, one per floor in turn. Each has a fixed attack order with a one-second tell, and one more attack below half health.
 // The order of attacks belongs to the floor (STYLES in foeai.ts); the four bodies here take turns.
 interface Guardian { name: string; art: number; r: number; filter: string }
@@ -218,7 +221,7 @@ interface Enemy extends Mind { ph?: number; /** seconds to the next beat of a gu
   /** v108: when a power it fears last struck it */ weakAt?: number; k: string; d: EDef; x: number; y: number; hp: number; max: number; slow: number; stun: number; hitCd: number; t: number; poison: number; poisonT: number; intent?: string; intentT?: number; vx?: number; vy?: number; fuse?: number; dead?: boolean; hitFlash?: number; kbx?: number; kby?: number; kbT?: number; touch?: number; chargeT?: number; pop?: number; emerge?: number; hold?: number; g?: Guardian; seqI?: number; enr?: boolean; numFx?: Fx; numAt?: number; burn?: number; burnT?: number; chill?: number; stk?: number; detour?: number; dvx?: number; dvy?: number;
   /** v16 attack state: tell length, recovery left (open to +25% damage), time to the next attack, lunge already hit, spit recoil. */
   tellD?: number; /** v35: how long its fall takes, and the attack it last wound up with the seconds since. */ pop0?: number; lastAct?: string; since?: number; hx?: number; hy?: number; rec?: number; atkCd?: number; struck?: boolean; spit?: number; /** v54 (live54.ts) */ w54?: Float64Array; fz?: number; sd54?: number }
-interface Shot { near?: boolean; /** v37: a superpower's thing in flight */ pow?: PowKind; spun?: number; kind?: 'arrow' | 'bolt' | 'knife' | 'bullet' | 'orb' | 'flask'; /** height above the ground in game px (shots leave from the weapon hand) */ h?: number; h0?: number; life0?: number; land?: boolean; x: number; y: number; vx: number; vy: number; dmg: number; r: number; life: number; foe?: boolean; chain?: number; splash?: number; pierce?: number; hit?: Set<Enemy>; col: string; /** v54: walls it may still bounce off, ice, what a pass through a foe leaves of its harm */ bounce?: number; ice?: boolean; fade?: number; tint?: number }
+interface Shot { near?: boolean; /** v124: what a foe threw (foefx.ts), and its own number */ fs?: FoeShot; seed?: number; /** v37: a superpower's thing in flight */ pow?: PowKind; spun?: number; kind?: 'arrow' | 'bolt' | 'knife' | 'bullet' | 'orb' | 'flask'; /** height above the ground in game px (shots leave from the weapon hand) */ h?: number; h0?: number; life0?: number; land?: boolean; x: number; y: number; vx: number; vy: number; dmg: number; r: number; life: number; foe?: boolean; chain?: number; splash?: number; pierce?: number; hit?: Set<Enemy>; col: string; /** v54: walls it may still bounce off, ice, what a pass through a foe leaves of its harm */ bounce?: number; ice?: boolean; fade?: number; tint?: number }
 interface Drop { x: number; y: number; k: 'xp' | 'ore' | 'heal' | 'heart' | 'key' | 'gold'; v: number; t: number; g?: boolean; fl?: number; fx0?: number; fy0?: number;
   /** v36: seconds since it fell, where it sprang from, how high it is (game px) and which way it faces. */ a?: number; ox?: number; oy?: number; tx?: number; ty?: number; h?: number; sp?: number }
 interface Fx { x: number; y: number; r: number; t: number; life: number; col: string; ring?: boolean; text?: string; /** a label on an ink plate, with an optional tip line under it */ plate?: boolean; sub?: string; kind?: 'spawn' | 'muzzle' | 'slash' | 'spark' | 'dust' | 'bolt' | 'poof' | 'num' | 'shock' | 'beam' | 'spike' | 'crag'; x2?: number; y2?: number; h?: number; h2?: number; a?: number; arc?: number; vx?: number; vy?: number; num?: number; crit?: boolean; t1?: number }
@@ -344,7 +347,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         for (let a = 0; a < 16; a++) y.drawImage(im, pad + Math.round(Math.cos(a * Math.PI / 8) * r), pad + Math.round(Math.sin(a * Math.PI / 8) * r));
         y.globalCompositeOperation = 'source-in'; y.fillStyle = fill; y.fillRect(0, 0, t.width, t.height); x.drawImage(t, 0, 0); };
       ring(pad, '#0b0d14'); ring(inner, col); return (rims[key] = { c, pad }); };
-    const roleCol = (e: Enemy) => e.d.elite ? '#e0b866' : RANGED.has(e.k) ? '#ff6f91' : '#ffe9c4'; // brass, rose for those that shoot, bone; cyan belongs to the hero alone
+    const roleCol = (e: Enemy) => e.d.elite ? '#e0b866' : '#ffe9c4'; // brass and bone; cyan belongs to the hero alone, red to ground that burns
     // v13: the hero gets a light 2 px outline. A scratch canvas makes the silhouette each frame (the 3D rig changes every frame).
     const scratch = document.createElement('canvas'), sx = scratch.getContext('2d')!;
     function outlined(src: CanvasImageSource, x: number, y: number, w: number, hh: number) {
@@ -396,7 +399,8 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     let packT = 0, packA = 0, hurtT = 0; /** v108: where the last blow came from, and where the shot that is landing flew from */ let from108: number | undefined, shotFrom: number | undefined;
     let t = 0, kills = 0, ore = 0, bosses = 0, hearts = 0, gkeys = 0, level = 1, xp = 0, need = 9, paused = false, ended = false, surgeT = 0, shake = 0, stopT = 0, slowT = 0;
     const picks: string[] = [];
-    const enemies: Enemy[] = [], shots: Shot[] = [], drops: Drop[] = [], fxs: Fx[] = [], zones: Zone[] = [], allies: Ally[] = [], haz: { x: number; y: number; r: number; t: number; t0: number; dmg: number; k: 'fall' | 'crag' | 'blast'; own?: boolean }[] = [];
+    const enemies: Enemy[] = [], shots: Shot[] = [], drops: Drop[] = [], fxs: Fx[] = [], zones: Zone[] = [], allies: Ally[] = [], haz: { x: number; y: number; r: number; t: number; t0: number; dmg: number; k: 'fall' | 'crag' | 'blast' | FoeHaz; own?: boolean; /** where it set out from, how high */ sx?: number; sy?: number; sh?: number; seed?: number }[] = [], spills: Spill[] = [];
+    let burnT = 0; // to the next bite of the ground it stands on
     const ST: Step = { x: 0, y: 0, k: 1 }, RM: Room = { px: 0, py: 0, hvx: 0, hvy: 0, w: 0, top: 0, bottom: 0, mates: [], see: true };
     let rerolls = 0, eDmgCur = 1;
     const MAXE = EN ? (WIDE.matches ? 52 : 34) : 140; // Survival: what a phone can draw and an eye can read
@@ -565,7 +569,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       sideFloor();
       snap = { ore, hearts, gkeys, oreRooms }; landed = true; lastKill.x = lastKill.y = 0; soFar();
       lamps = spotsOf(rt === 'lamps' ? 'lamps' : 'circle'); layoutRoom(); r3?.setRoom(props, { chest: treasure, heroCap: heroH() * 0.8, hall: isBigRoom() }); r3?.theme(decade, rt === 'dark'); bossEl.classList.remove('rage'); r3?.bridge(bridgeHalf);
-      roomOpen = rest; clearT = rest ? 9 : -1; shots.length = 0; zones.length = 0; haz.length = 0; pend = null;
+      roomOpen = rest; clearT = rest ? 9 : -1; shots.length = 0; zones.length = 0; haz.length = 0; spills.length = 0; ffx.clear(); pend = null;
       P.x = WW / 2; P.y = WH - 140; P.vx = P.vy = 0; cam.y = WH - H; camSnap = true;
       supBtn.classList.toggle('nolabel', room > 1);
       // v18: at most 8 foes come in at once (a 22-foe wave merged into one mass on a phone); the rest follow as more waves
@@ -596,7 +600,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     // fly to the hero along arcs with a coin tick each, then the gate lights up.
     const POP = 0.42, LIFT = 0.24; // everything on the floor rises a hand's breadth before it flies
     function roomClear(label: string, gx: number, gy: number) {
-      roomOpen = true; clearT = 0; sfx('gate'); snd.music(false); rig?.cheer(); r3?.cheer(); haz.length = 0; clearSay = { text: label, t: 0 }; for (const f of fxs) if (f.kind === 'num') f.life = Math.min(f.life, f.t + 0.12);
+      roomOpen = true; clearT = 0; sfx('gate'); snd.music(false); rig?.cheer(); r3?.cheer(); haz.length = 0; for (const z of spills) z.t = Math.min(z.t, 0.4); clearSay = { text: label, t: 0 }; for (const f of fxs) if (f.kind === 'num') f.life = Math.min(f.life, f.t + 0.12);
       // Room gold grows over the first decade, then only a little (one more per decade), so a 50-room floor pays
       // about ten times a 10-room one for five times the rooms. The depth multiplier comes from main.ts.
       const base = 2 + Math.min(room, 10) + Math.floor(Math.max(0, room - 10) / 10);
@@ -884,33 +888,37 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       const hp = d.hp * Math.pow(1 + vt() / 40, 1.5) * depthHp * (EN ? rage.hp : 1) * (TW.foeHp ?? 1) * (o.tutorial ? 0.5 : 1);
       enemies.push({ k, d, x: x!, y: y!, hp, max: hp, slow: 0, stun: 0, hitCd: 0, t: rnd() * 6, poison: 0, poisonT: 0, fuse: 0, g, seqI: 0, intentT: g ? 2 : undefined });
     }
-    // Foe shots: one look (a red core with a white edge), never faster than 260 px/s, at most 6 alive on depth 1.
-    function foeShot(x: number, y: number, a: number, sp: number, dmg: number, r = 10) {
+    // Foe shots: v124, each kind throws a thing of its own (foefx.ts); never faster than 260 px/s, at most 6 alive on depth 1.
+    let voiceAt = -1;
+    function foeShot(x: number, y: number, a: number, sp: number, dmg: number, r = 10, fs?: FoeShot) {
       if (o.depth <= 1) { let n = 0; for (const s of shots) if (s.foe) n++; if (n >= 6) return; }
-      snd.spit(x); sp = Math.min(260, sp * (h.sp.passive.startsWith('Enemy shots') ? 0.85 : 1));
-      shots.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, life: 4, foe: true, dmg, col: '#ff4d6d' });
+      const k = fs ?? guardShot(o.depth); if (!fs && t - voiceAt > 0.09) { voiceAt = t; ffx.voice(k, x); } sp = Math.min(260, sp * (h.sp.passive.startsWith('Enemy shots') ? 0.85 : 1));
+      shots.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, life: 4, foe: true, dmg, col: hex6(SHOT_HUE[k]), fs: k, seed: rnd() });
     }
+    const hex6 = (n: number) => '#' + n.toString(16).padStart(6, '0');
+    /** Ground that goes on harming where a blow fell: the oldest gives way to the newest. */
+    const spill = (k: Spilt, x: number, y: number, r: number, sec: number, dmg: number) => { if (roomOpen) return; if (spills.length >= 8) spills.shift(); spills.push({ k, x: clamp(x, 50, WW - 50), y: clamp(y, ROOM_TOP + 20, WH - 50), r, t: sec, t0: sec, dmg, seed: rnd() }); };
     function shakeIt(n: number) { if (!reduced()) shake = Math.max(shake, n); }
     let heardAt = -9;
     /** v47: battle sounds never pile up: one at a time, 0.12 s apart */
     const blow = (c: 'thump' | 'go' | 'item' | 'hitGood') => { if (performance.now() - heardAt < 120) return; heardAt = performance.now(); sfx(c); };
     let lastHit = '', lastBy: number | undefined;
     /** Who did it and what helps, for the fall screen. */
-    const blame = (src?: Enemy, how = '') => src ? (src.g ? `${src.g.name} got you. ${/charge|bounce/.test(src.lastAct ?? '') || (src.chargeT ?? 0) > 0 ? 'Step sideways when its lane lights.' : 'Leave the red mark before it fills.'}`
+    const blame = (src?: Enemy, how = '') => src ? (src.g ? `${src.g.name} got you. ${/charge|bounce/.test(src.lastAct ?? '') || (src.chargeT ?? 0) > 0 ? 'Step sideways when it lowers itself to run.' : 'It draws back before every blow: step away then.'}`
       : `${FOE_NAME[src.k] ?? 'A foe'} got you. ${BURSTS.has(src.k) ? 'Step back when it flashes.' : RUNS.has(src.k) ? 'Step sideways when it runs at you.' : src.d.elite ? 'Strike it right after it swings.' : 'Keep a step away from the pack.'}`) : how;
-    function hurt(dmg: number, src?: Enemy, how = 'A shot got you. Keep moving sideways, or stand behind a pillar.') {
+    const guarded = () => P.shieldHits > 0 || P.shieldT > 0;
+    function hurt(dmg: number, src?: Enemy, how = 'A shot got you. Keep moving sideways, or stand behind a pillar.', /** the floor bites: it spends no block, and gives no moment of safety */ ground = false) {
       if (P.inv > 0 || ended) return;
       if (P.shieldHits > 0 || P.shieldT > 0) {
         if (P.shieldHits > 0) { P.shieldHits--; if (h.sp.kind === 'shield' && src) hit(src, P.atk * 1.5 * st.spMul()); }
         addFx(P.x, P.y, 44, '#3fd6f0', 0.25, true); P.inv = 0.2; snd.ward(); return;
       }
-      if (AR.block()) { P.inv = 0.25; return; }
-      if (LV.block(src)) { P.inv = 0.25; return; }
-      if (PAS.dodge && rnd() < PAS.dodge) { addFx(P.x, P.y - 50, 0, '#bfa6ff', 0.6, false, 'Dodge'); P.inv = 0.2; return; }
+      if (!ground && (AR.block() || LV.block(src))) { P.inv = 0.25; return; }
+      if (!ground && PAS.dodge && rnd() < PAS.dodge) { addFx(P.x, P.y - 50, 0, '#bfa6ff', 0.6, false, 'Dodge'); P.inv = 0.2; return; }
       let d = dmg * (1 - st.armor());
       if (src && PAS.reflect) hit(src, dmg * PAS.reflect, { noProc: true });
       if (P.buffK === 'guard' && P.buffT > 0) { d *= h.sp.v; if (src) hit(src, dmg * 0.5); }
-      P.hp -= d; blows++; from108 = src ? Math.atan2(src.y - P.y, src.x - P.x) : shotFrom; shotFrom = undefined; lastHit = blame(src, how); lastBy = src?.d.art; P.inv = 0.35; hurtT = 0.18; snd.wound(d / P.max); shakeIt(3); rig?.hit(); r3?.jolt(src ? P.x - src.x : -Math.cos(P.face), src ? P.y - src.y : -Math.sin(P.face));
+      P.hp -= d; blows++; from108 = src ? Math.atan2(src.y - P.y, src.x - P.x) : shotFrom; shotFrom = undefined; lastHit = blame(src, how); lastBy = src?.d.art; P.inv = ground ? 0.02 : 0.35; hurtT = 0.18; snd.wound(d / P.max); shakeIt(3); rig?.hit(); r3?.jolt(src ? P.x - src.x : -Math.cos(P.face), src ? P.y - src.y : -Math.sin(P.face));
       if (fxs.length < 150) fxs.push({ x: P.x, y: P.y - 70, r: 0, t: 0, life: 0.6, col: '#ff6b6b', text: `-${Math.round(d)}` });
       if (src) { const a = Math.atan2(P.y - src.y, P.x - src.x); P.x = clamp(P.x + Math.cos(a) * 14, 40, WW - 40); P.y = clamp(P.y + Math.sin(a) * 14, 40, WH - 40); }
       if (src && v('thorns')) hit(src, dmg * v('thorns'), { noProc: true });
@@ -1014,7 +1022,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         const wave = MELEE.has(h.cls) || life > 1, k: Shot['kind'] = wave ? undefined : h.cls === 'hunter' ? 'arrow' : h.cls === 'scout' ? 'bullet' : h.cls === 'medic' ? 'flask' : h.cls === 'oracle' ? 'orb' : 'bolt', sp2 = wave ? 720 : k === 'flask' ? 520 : 760;
         if (shots.length < 120) shots.push({ kind: k, ...(wave ? { pow: 'blade' as const } : {}), x: x + Math.cos(a) * 18, y: y + Math.sin(a) * 18, h: 42, h0: 42, life0: life, vx: Math.cos(a) * sp2, vy: Math.sin(a) * sp2, r: wave ? 22 : 10, life, dmg: P.atk * st.dmg() * mul, splash: k === 'flask' ? 60 : 0, hit: new Set(), col: wcol, tint, ...flight54() });
       },
-      turn: (r, dmg) => { let n = 0; for (const s of shots) if (s.foe && s.life > 0 && dist2(s, P) < r * r) { n++; s.foe = false; s.near = false; s.land = false; s.vx *= -1.9; s.vy *= -1.9; s.life = 1.2; s.dmg = dmg; s.hit = new Set(); s.col = '#b9f3ff'; } return n; },
+      turn: (r, dmg) => { let n = 0; for (const s of shots) if (s.foe && s.life > 0 && dist2(s, P) < r * r) { n++; s.foe = false; s.near = false; s.land = false; s.vx *= -1.9; s.vy *= -1.9; s.life = 1.2; s.dmg = dmg; s.hit = new Set(); s.col = '#b9f3ff'; s.fs = undefined; } return n; },
       heal: n => { P.hp = Math.min(P.max, P.hp + n); }, shake: shakeIt, stop: s => { if (!reduced()) stopT = Math.max(stopT, s); }, sound: k => blow(k), say: (text, col) => addFx(P.x, P.y - 118, 0, col, 1.1, false, text),
       wolf: (n, dmg) => { let i = 0; for (const a of allies) if (a.pack) { a.t = 1; a.dmg = dmg; i++; } for (; i < n; i++) allies.push({ pack: true, x: P.x + (i % 2 ? 60 : -60), y: P.y + 30, fx: 1, fy: 0, ph: i, age: 0, since: 9, t: 1, a: 2.4 + i * 2.1, dmg, cd: 0.3 + i * 0.2, kind: 'wolf' }); },
       ghost: (i, dx, dy, a) => !!r3?.ghost(i, dx, dy, a), heroPx: () => r3 ? r3.heroPx : 112,
@@ -1100,7 +1108,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     const ALLY_FIG: NonNullable<FoePose['fig']> = { x: 0, y: 0, dx: 0, dy: 1, r: 17, act: '', wind: 0, since: 9, charging: false, hit: 0, kx: 0, ky: 0, slump: 0, born: 1, gone: 0, dt: 0, still: false };
     const ALLY_POSE: FoePose = { art: 1, col: 'h188', x: 0, top: 0, w: 60, h: 60, lift: 0, flip: 1, rot: 0, sx: 1, sy: 1, alpha: 1, flash: 0, ring: '#3fe6ff', ringRx: 30, ringRy: 23, ringY: 0, phase: 0, stride: 0, crouch: 0, recoil: 0, breathe: 0, time: 0, fig: ALLY_FIG };
     function drawPowers() {
-      const real = r3 && r3!.hasPow; { const put: Put = real ? PUT : () => {}, gl = r3 ? GLOW : flatGlow; if (r3) { r3.lights.dim = haz.length ? 0.55 : 1; pfx.draw(put, gl); } AR.draw(gl, put); LV.draw(r3 ? r3.lights : flat, gl, put, !!real); } // the light needs no models, so it shows while they still load
+      const real = r3 && r3!.hasPow; { const put: Put = real ? PUT : () => {}, gl = r3 ? GLOW : flatGlow; if (r3) { r3.lights.dim = haz.length || spills.length || enemies.some(e => e.g && e.intent && !e.dead) ? 0.55 : 1; pfx.draw(put, gl); } AR.draw(gl, put); LV.draw(r3 ? r3.lights : flat, gl, put, !!real); } // the light needs no models, so it shows while they still load
       for (const al of allies) {
         const u = Math.min(1, al.age / 0.25, al.t / 0.3);
         if (real && (al.kind === 'bee' || al.kind === 'blade')) { const yaw = Math.atan2(al.fx, al.fy), w = reduced() ? 0 : t * (al.kind === 'bee' ? 9 : 5); if (al.kind === 'bee') PUT('bee', 0xffb02e, al.x, al.y, 62 + 6 * Math.sin(w), 40 * u, yaw, 0, 0.12 * Math.sin(w * 6)); else PUT('blade', lookOf(h.hid, h.sp.kind).hue, al.x, al.y, 50, 74 * u, yaw, Math.PI / 2 - (al.since < 0.25 ? 1.5 * (1 - al.since / 0.25) : 0), 0.2 * Math.sin(w)); continue; }
@@ -1125,6 +1133,8 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       const said = at === 'drag' ? 'Drag to run' : at === 'stop' ? 'Stop to strike' : at === 'up' ? 'To the gate' : '';
       if (said) hint.innerHTML = `${at === 'stop' ? '' : handHTML(at as 'drag' | 'up')}<span>${said}</span>`; hint.classList.toggle('gone', !said);
     }
+    // v124: what foes attack with. A foe's height comes from its figure, so light sits on its hands, jaws and horns.
+    const ffx = foeFx({ lights: () => r3 ? r3.lights : flat, put: () => in3d() ? PUT : null, calm: reduced, tall: e => r3?.hasFig((e as Enemy).d.art) ? r3.figTop((e as Enemy).d.art, e.d.r) + ((e as Enemy & { up?: number }).up ?? 0) : e.d.r * 2.6, hero: P, cue: (c, x, k, rate) => snd.foe(c, x, k, rate) });
     const gfx = guardFx(pfx, () => o.depth, reduced, () => pfx.list.length > 40), in3d = () => !!r3?.hasPow; // v43: a guardian's blows in the hall's light
     let shieldEnds = false;
     function useSuper() {
@@ -1447,13 +1457,21 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         if (z.boom) { for (const e of enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 < 100 * 100) hit(e, z.boom); addFx(z.x, z.y, 100, z.col ?? '#ff9a3c', 0.35, true); sparks(z.x, z.y, z.col ?? '#ff9a3c', 6); }
       }
 
-      // The guardians' marked spots: falling rock, crystal breaking up through the floor, a body coming up under it.
+      // What is on its way to a spot: falling rock, a ball of acid, a sting, a bell, crystal breaking up through the floor, a body coming up under it.
       for (let i = haz.length - 1; i >= 0; i--) {
         const z = haz[i]; z.t -= dtF; if (z.t > 0) continue; haz.splice(i, 1);
-        if (dist2(z, P) < (z.r + P.r * 0.35) ** 2 && z.dmg > 0) hurt(z.dmg, undefined, 'A marked spot got you. Leave the red mark before it fills.');
+        if (dist2(z, P) < (z.r + P.r * 0.35) ** 2 && z.dmg > 0) hurt(z.dmg, undefined, 'Something fell on you. Move when a shadow gathers under your feet.');
+        if (z.k === 'glob' || z.k === 'sting' || z.k === 'bell') { ffx.arrive(z); if (z.k === 'glob') spill('acid', z.x, z.y, z.r * 1.05, 2.2, z.dmg * 0.16); if (z.k === 'bell') shakeIt(2); continue; }
         if (z.k !== 'blast' && in3d()) gfx.crag(z.x, z.y, z.r, (z.x * 7 + z.y * 3) % 6.28);
         else if (z.k !== 'blast' && fxs.length < 170) fxs.push({ kind: 'crag', x: z.x, y: z.y, r: z.r, a: (z.x * 7 + z.y * 3) % 6.28, t: 0, life: z.k === 'crag' ? 0.75 : 0.55, col: '#a86bff' });
-        addFx(z.x, z.y, z.r * 1.15, z.k === 'blast' ? '#ff6b5b' : '#c79bff', 0.3, true); sparks(z.x, z.y, '#c79bff', 3, 110); snd.slam(z.x, z.k === 'fall' ? 0.8 : 0.55); if (z.k === 'fall') shakeIt(2);
+        addFx(z.x, z.y, z.r * 1.15, hex6(guardHue(o.depth)), 0.3, true); sparks(z.x, z.y, hex6(guardHue(o.depth)), 3, 110); snd.slam(z.x, z.k === 'fall' ? 0.8 : 0.55); if (z.k === 'fall') shakeIt(2);
+      }
+
+      // v124: ground that goes on harming. It bites twice a second and gives no moment of safety after the bite; a web only holds the feet.
+      ffx.tick(dt); burnT -= dt;
+      for (let i = spills.length - 1; i >= 0; i--) {
+        const z = spills[i]; z.t -= dtF; if (z.t <= 0) { spills.splice(i, 1); continue; } if (z.t < 0.4 || z.t0 - z.t < 0.15 || dist2(z, P) > (z.r + P.r * 0.2) ** 2) continue;
+        if (z.k === 'web') P.slowT = Math.max(P.slowT, 0.15); else if (burnT <= 0 && P.inv <= 0 && !guarded()) { burnT = 0.5; hurt(z.dmg, undefined, 'The ground burned you. Walk round what glows red on the floor.', true); }
       }
 
       // shots
@@ -1471,9 +1489,10 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         else if (s.h !== undefined && s.h0 !== undefined) s.h += (46 - s.h) * Math.min(1, dt * 4);
         // In the delve, pillars and cover blocks stop shots from both sides; a crystal in a crystal cave takes the hit.
         if (props.length) { let blocked: Prop | null = null; for (const q of props) if (q.block && dist2(s, q) < (q.r * 0.85) ** 2) { blocked = q; break; }
+          if (blocked && s.foe) ffx.burst(s);
           if (blocked && s.bounce && !s.foe) { if (blocked.hp) crystalHit(blocked, s.dmg); const l = Math.sqrt(dist2(s, blocked)) || 1, nx = (s.x - blocked.x) / l, ny = (s.y - blocked.y) / l; s.x = blocked.x + nx * blocked.r * 0.87; s.y = blocked.y + ny * blocked.r * 0.87; reflect(s, nx, ny); }
           else if (blocked) { s.life = 0; if (!s.foe && blocked.hp) crystalHit(blocked, s.dmg); else if (fxs.length < 140) fxs.push({ kind: 'dust', x: s.x, y: s.y, r: 8, t: 0, life: 0.3, col: '#8c93a3', vx: -s.vx * 0.1, vy: -s.vy * 0.1 }); if (s.land) { s.land = false; splash(s, null); } continue; } }
-        if (s.foe) { if (dist2(s, P) < (P.r + s.r) ** 2) { const had = P.hp; shotFrom = Math.atan2(-s.vy, -s.vx); hurt(s.dmg); shotFrom = undefined; if (law === 'salt' && P.hp < had) P.slowT = Math.max(P.slowT, 0.9); if (s.land) { s.land = false; addFx(s.x, s.y, s.splash!, s.col, 0.25, true); } if (!s.pierce) s.life = 0; s.near = false; } else { const q = dist2(s, P), R = P.r + s.r + 26; if (q < R * R) s.near = true; else if (s.near) { s.near = false; closeCall(); } } continue; }
+        if (s.foe) { if (dist2(s, P) < (P.r + s.r) ** 2) { if (s.fs) ffx.burst(s); const had = P.hp; shotFrom = Math.atan2(-s.vy, -s.vx); hurt(s.dmg); shotFrom = undefined; if (law === 'salt' && P.hp < had) P.slowT = Math.max(P.slowT, 0.9); if (s.land) { s.land = false; addFx(s.x, s.y, s.splash!, s.col, 0.25, true); } if (!s.pierce) s.life = 0; s.near = false; } else { const q = dist2(s, P), R = P.r + s.r + 26; if (q < R * R) s.near = true; else if (s.near) { s.near = false; closeCall(); } } continue; }
         for (const e of enemies) {
           if (e.dead || s.hit!.has(e) || dist2(s, e) > (s.r + e.d.r) ** 2) continue;
           s.hit!.add(e); hit(e, s.dmg, { fromX: s.x - s.vx * 0.05, fromY: s.y - s.vy * 0.05, col: s.col, el: s.ice ? 'ice' : undefined }); if (s.ice && !e.dead) LV.onIce(e);
@@ -1498,7 +1517,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         if ((e.burnT ?? 0) > 0) { e.burnT! -= dt; e.hp -= (e.burn ?? 0) * (!e.g && FAMILY[e.k] === 'fire' ? WEAK : 1) * dt; if (e.hp <= 0) { kill(e); continue; } }
         if ((e.chill ?? 0) > 0) e.chill! -= dt;
         if ((e.hold ?? 0) > 0) { e.hold! -= dt; continue; }
-        if (e.stun > 0) { e.stun -= dt; continue; }
+        if (e.stun > 0) { e.stun -= dt; if (!e.g) e.air = 0; continue; }
         const slowK = e.slow > 0 ? 0.4 : 1; e.slow -= dt;
         const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
         let spd = e.d.spd * (TW.foeSpd ?? 1) * slowK * (EN ? rage.spd : 1 + Math.min(0.6, vt() / 600));
@@ -1514,56 +1533,62 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         if (FA) {
           e.atkCd = (e.atkCd ?? 0.6 + rnd() * 1.4) - dt;
           if ((e.spit ?? 0) > 0) e.spit! -= dt;
-          if ((e.chargeT ?? 0) > 0) {
+          if (e.air) { // v124, a brute's jump: it comes down where the hero stood
+            e.air = Math.max(0, e.air - dt); const k = 1 - e.air / 0.5; e.x = e.sx! + (e.tx! - e.sx!) * k; e.y = e.sy! + (e.ty! - e.sy!) * k; spd = 0; e.touch = t + 0.2;
+            if (!e.air) { const hit = Math.hypot(P.x - e.x, P.y - e.y) < FA.r! + P.r * 0.4; if (hit) hurt(e.d.dmg * eDmg, e); ffx.land(e, FA.r!, hit); e.lastAct = 'slam'; e.since = 0; e.rec = FA.rec; e.awayT = FA.rec + backOf(e.k); if (d < 600) shakeIt(4); }
+          } else if ((e.chargeT ?? 0) > 0) {
             // The strike of a lunge or a charge: a fast run along the locked line; it hurts once on contact.
             e.chargeT! -= dt; ux = e.vx!; uy = e.vy!; spd = FA.spd ?? FA.len! / 0.24;
-            if (!e.struck && d < P.r + e.d.r + 10) { e.struck = true; hurt(e.d.dmg * eDmg * (FA.type === 'charge' ? 1.2 : 1), e); }
+            if (!e.struck && d < P.r + e.d.r + 10) { e.struck = true; const open = P.inv <= 0 && !guarded(); hurt(e.d.dmg * eDmg * (FA.type === 'charge' ? 1.2 : 1), e); if (e.k === 'shield' && open) { P.x = clamp(P.x + ux * 26, 40, WW - 40); P.y = clamp(P.y + uy * 26, ROOM_TOP + 10, WH - 40); } ffx.land(e, 0, true); }
             if (d < P.r + e.d.r + 48) e.near = true;
-            if (e.chargeT! <= 0) { if (FA.type === 'dive') { if (d < FA.r! + P.r * 0.4) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, FA.r!, '#ff9a3c', 0.4, true); sparks(e.x, e.y, '#c9bfae', 7, 130); shakeIt(3); } if (e.near && !e.struck) closeCall(); e.near = false; e.rec = FA.rec; e.awayT = FA.rec + backOf(e.k); }
+            if (e.k === 'imp' && (e.spit ?? 0) <= 0 && e.chargeT! < 0.12) { e.spit = 0.3; spill('fire', e.x, e.y + 8, 32, 2, e.d.dmg * eDmg * 0.16); }
+            if (e.chargeT! <= 0) { if (FA.type === 'dive') { if (d < FA.r! + P.r * 0.4) hurt(e.d.dmg * eDmg, e); shakeIt(3); } if (!e.struck || FA.type === 'dive') ffx.land(e, FA.r ?? 0, false); if (e.k === 'spider') spill('web', e.x, e.y + 8, 50, 3, 0); if (e.near && !e.struck) closeCall(); e.near = false; e.rec = FA.rec; e.awayT = FA.rec + backOf(e.k); }
           } else if ((e.rec ?? 0) > 0) { e.rec! -= dt; spd = 0; }
           else if (e.intent) {
             e.intentT! -= dt; spd = 0;
             // An aimed line follows the hero for the first 60% of the tell, then holds still: step aside to dodge.
-            if ((FA.type === 'shot' || FA.type === 'spread' || FA.type === 'triple') && e.intentT! > e.tellD! * 0.4) { e.vx = dx / d; e.vy = dy / d; }
+            if ((FA.type === 'lob' || FA.type === 'shot' || FA.type === 'spread' || FA.type === 'triple') && e.intentT! > e.tellD! * 0.4) { e.vx = dx / d; e.vy = dy / d; }
             if (FA.type === 'dive' && e.intentT! > e.tellD! * 0.35) { e.tx = clamp(P.x, 80, WW - 80); e.ty = clamp(P.y, ROOM_TOP + 60, WH - 70); e.vx = e.tx - e.x || 0.01; e.vy = e.ty - e.y; }
+            if (FA.type === 'leap' && e.intentT! > e.tellD! * 0.3) { const q = Math.min(1, 260 / d); e.tx = clamp(e.x + dx * q, 80, WW - 80); e.ty = clamp(e.y + dy * q, ROOM_TOP + 60, WH - 70); e.vx = dx / d; e.vy = dy / d; }
             if (e.intentT! <= 0) {
               const a = Math.atan2(e.vy!, e.vx!), dmg = e.d.dmg * eDmg;
-              e.intent = undefined; e.atkCd = FA.cd * (0.85 + rnd() * 0.3); e.rec = FA.rec; e.awayT = FA.rec + backOf(e.k); turns--;
+              e.intent = undefined; e.atkCd = FA.cd * (0.85 + rnd() * 0.3); e.rec = FA.rec; e.awayT = FA.rec + backOf(e.k); turns--; { const l = Math.hypot(e.vx!, e.vy!) || 1; e.vx! /= l; e.vy! /= l; } ffx.strike(e, FA.r);
               if (FA.type === 'lunge' || FA.type === 'charge') { e.chargeT = FA.len! / (FA.spd ?? FA.len! / 0.24); e.struck = false; e.rec = 0; }
-              else if (FA.type === 'shot') { foeShot(e.x, e.y, a, 240, dmg); e.spit = 0.16; }
-              else if (FA.type === 'triple') { for (let i = 0; i < 3; i++) foeShot(e.x - Math.cos(a) * i * 40, e.y - Math.sin(a) * i * 40, a, 255, dmg, 8); e.spit = 0.16; }
+              else if (FA.type === 'lob') { haz.push({ x: clamp(P.x + P.vx * 0.15, 70, WW - 70), y: clamp(P.y + P.vy * 0.15, ROOM_TOP + 40, WH - 60), r: FA.r!, t: 0.8, t0: 0.8, dmg, k: 'glob', sx: e.x, sy: e.y, sh: 40, seed: rnd() }); e.spit = 0.16; }
+              else if (FA.type === 'leap') { e.air = 0.5; e.sx = e.x; e.sy = e.y; e.rec = 0; }
+              else if (FA.type === 'triple') { for (let i = 0; i < 3; i++) foeShot(e.x - Math.cos(a) * i * 40, e.y - Math.sin(a) * i * 40, a, 255, dmg, 8, 'bolt'); e.spit = 0.16; }
               else if (FA.type === 'mortar' || FA.type === 'chant') {
-                const spot = (k: number, wait: number) => haz.push({ x: clamp(P.x + P.vx * k, 80, WW - 80), y: clamp(P.y + P.vy * k, ROOM_TOP + 60, WH - 70), r: 58, t: wait, t0: 0.8, dmg, k: 'fall' });
-                spot(0, 0.8); if (FA.type === 'mortar') spot(0.7, 1.05); e.spit = 0.16;
+                const spot = (k: number, wait: number) => haz.push({ x: clamp(P.x + P.vx * k, 80, WW - 80), y: clamp(P.y + P.vy * k, ROOM_TOP + 60, WH - 70), r: 58, t: wait, t0: wait, dmg, k: FA.type === 'chant' ? 'bell' : 'sting', sx: e.x, sy: e.y + e.d.r, seed: rnd() });
+                spot(0, FA.type === 'chant' ? 1 : 0.85); if (FA.type === 'mortar') spot(0.7, 1.1); e.spit = 0.16;
                 if (FA.type === 'chant') for (const q of enemies) if (q !== e && !q.dead && !q.g && q.hp < q.max && dist2(q, e) < 320 * 320) { q.hp = Math.min(q.max, q.hp + q.max * 0.25); addFx(q.x, q.y, q.d.r * 1.6, '#7dffb0', 0.5, true); sparks(q.x, q.y - 14, '#7dffb0', 4, 60); }
               }
               else if (FA.type === 'dive') { const L = Math.hypot(e.tx! - e.x, e.ty! - e.y) || 1; e.vx = (e.tx! - e.x) / L; e.vy = (e.ty! - e.y) / L; e.chargeT = L / FA.spd!; e.struck = true; e.rec = 0; }
-              else if (FA.type === 'spread') { for (const da of [-0.25, 0, 0.25]) foeShot(e.x, e.y, a + da, 210, dmg, 9); e.spit = 0.16; }
-              else if (FA.type === 'burst') { const n = e.k === 'stag' ? 8 : 6; for (let i = 0; i < n; i++) foeShot(e.x, e.y, a + i * Math.PI * 2 / n, 200, dmg * 0.7, 9); e.spit = 0.16; }
-              else if (FA.type === 'slam') { snd.slam(e.x, e.k === 'brute' ? 1 : 0.75); if (d < FA.r! + P.r * 0.5) hurt(dmg, e); addFx(e.x, e.y, FA.r!, '#ff9a3c', 0.4, true); sparks(e.x, e.y, '#ffb35a', 5, 80); if (e.k === 'brute' && d < 600) shakeIt(4); }
+              else if (FA.type === 'spread') { for (const da of [-0.25, 0, 0.25]) foeShot(e.x, e.y, a + da, 210, dmg, 9, 'fire'); e.spit = 0.16; }
+              else if (FA.type === 'burst') { const n = e.k === 'stag' ? 8 : 6; for (let i = 0; i < n; i++) foeShot(e.x, e.y, a + i * Math.PI * 2 / n, 200, dmg * 0.7, 9, SHOT_OF[e.k]); e.spit = 0.16; }
+              else if (FA.type === 'slam') { snd.slam(e.x, 0.75); if (d < FA.r! + P.r * 0.5) hurt(dmg, e); }
             }
           }
           else if (e.atkCd <= 0 && d < FA.range && (see || !RANGED.has(e.k)) && !(e.emerge ?? 0) && turns < maxTurns) {
             turns++;
-            snd.growl(e); e.intent = FA.type; e.intentT = e.tellD = FA.tell; e.vx = dx / d; e.vy = dy / d; spd = 0;
+            snd.growl(e); e.intent = FA.type === 'lob' ? 'shot' : FA.type; e.intentT = e.tellD = FA.tell * patience(o.depth); e.tx = P.x; e.ty = P.y; e.vx = dx / d; e.vy = dy / d; spd = 0;
           }
         }
-        if (e.k === 'jelly') { if (d < 70 && !e.fuse) e.fuse = 0.9; if (e.fuse) { e.fuse -= dt; spd *= 0.1; if (e.fuse <= 0) { if (d < 100) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, 100, '#5fe8ff', 0.45, true); snd.die(e); e.dead = true; continue; } } }
+        if (e.k === 'jelly') { if (d < 70 && !e.fuse) e.fuse = 0.9; if (e.fuse) { e.fuse -= dt; spd *= 0.1; if (e.fuse <= 0) { if (d < 100) hurt(e.d.dmg * eDmg, e); ffx.blast(e, 100); snd.die(e); e.dead = true; continue; } } }
         if (e.k === 'sapper') { // the keg: a hiss, then it goes up and takes its own side with it
           if (d < 78 && !e.fuse) e.fuse = 0.85;
-          if (e.fuse) { e.fuse -= dt; spd *= 0.15; if (e.fuse <= 0) { if (d < 100) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, 100, '#ff9a3c', 0.45, true); snd.slam(e.x); sparks(e.x, e.y, '#ffb35a', 9, 190); shakeIt(4); for (const q of enemies) if (q !== e && !q.dead && !q.g && dist2(q, e) < 110 * 110) q.hp = Math.max(1, q.hp - q.max * 0.35); e.dead = true; continue; } }
+          if (e.fuse) { e.fuse -= dt; spd *= 0.15; if (e.fuse <= 0) { if (d < 100) hurt(e.d.dmg * eDmg, e); ffx.blast(e, 100); spill('fire', e.x, e.y + 8, 58, 2.4, e.d.dmg * eDmg * 0.16); snd.slam(e.x); shakeIt(4); for (const q of enemies) if (q !== e && !q.dead && !q.g && dist2(q, e) < 110 * 110) q.hp = Math.max(1, q.hp - q.max * 0.35); e.dead = true; continue; } }
         }
-        if (e.k === 'wisp') { if (d < 70 && !e.fuse) e.fuse = 0.8; if (e.fuse) { e.fuse -= dt; spd *= 0.2; if (e.fuse <= 0) { if (d < 90) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, 90, '#3fd6f0', 0.4, true); snd.die(e); e.dead = true; continue; } } }
+        if (e.k === 'wisp') { if (d < 70 && !e.fuse) e.fuse = 0.8; if (e.fuse) { e.fuse -= dt; spd *= 0.2; if (e.fuse <= 0) { if (d < 90) hurt(e.d.dmg * eDmg, e); ffx.blast(e, 90); snd.die(e); e.dead = true; continue; } } }
         if (e.g) {
           // A guardian follows its floor's order of attacks (foeai.ts). Each is announced first and leaves it open for a
           // moment after. At half health it roars, uses its extra attack at once, then keeps it in the order.
-          const dmgBig = e.d.dmg * eDmg, dmg = dmgBig * 0.6, tellOf = (a: BossAtk) => TELL[a] * (e.d.mini ? 0.85 : 1), top = ROOM_TOP + (WIDE.matches ? 140 : 50);
+          const dmgBig = e.d.dmg * eDmg, dmg = dmgBig * 0.6, tellOf = (a: BossAtk) => TELL[a] * (e.d.mini ? 0.85 : 1) * patience(o.depth), top = ROOM_TOP + (WIDE.matches ? 140 : 50);
           const inRoom = (x: number, y: number): [number, number] => [clamp(x, 90, WW - 90), clamp(y, top, WH - 70)];
-          const blast = (r: number) => { snd.slam(e.x, 1.2); if (in3d()) gfx.slam(e, r); else { addFx(e.x, e.y, r, '#ff6b5b', 0.45, true); addFx(e.x, e.y, r * 0.6, '#ffd9a0', 0.3, true); } sparks(e.x, e.y, '#ffb35a', 9, 170); if (d < 700) shakeIt(e.d.mini ? 5 : 8); };
-          if (e.air) { // in the air: it comes down where the mark was
+          const blast = (r: number) => { snd.slam(e.x, 1.2); if (in3d()) gfx.slam(e, r); else { addFx(e.x, e.y, r, hex6(guardHue(o.depth)), 0.45, true); addFx(e.x, e.y, r * 0.6, '#ffd9a0', 0.3, true); } sparks(e.x, e.y, '#ffb35a', 9, 170); if (d < 700) shakeIt(e.d.mini ? 5 : 8); };
+          if (e.air) { // in the air: it comes down where its shadow gathers
             e.air = Math.max(0, e.air - dt); const k = 1 - e.air / 0.5; e.x = e.sx! + (e.tx! - e.sx!) * k; e.y = e.sy! + (e.ty! - e.sy!) * k; still = true; e.vx = e.tx! - e.sx! || 0.01; e.vy = e.ty! - e.sy!;
             if (!e.air) { if (Math.hypot(P.x - e.x, P.y - e.y) < 140 + P.r * 0.4) hurt(dmgBig, e); blast(150); e.lastAct = 'slam'; e.since = 0; e.rec = 0.7; if (e.enr) for (let i = 0; i < 6; i++) foeShot(e.x, e.y, i * Math.PI / 3 + e.t, 200, dmg, 11); }
-          } else if (e.dig) { // under the floor: it follows, then a mark shows where it comes up
+          } else if (e.dig) { // under the floor: it follows, then the plates shake where it comes up
             const was = e.dig; e.dig = Math.max(0, e.dig - dt); still = true; e.emerge = 0.9 * Math.min(1, (1.9 - e.dig) / 0.4);
             if (e.dig > 0.6 && e.dig < 1.5) { const q = 1 - Math.exp(-dt * 3.2), [hx, hy] = inRoom(P.x, P.y); e.x += (hx - e.x) * q; e.y += (hy - e.y) * q; if (Math.floor(was * 9) !== Math.floor(e.dig * 9)) puff(e.x, e.y, 0, -0.4); }
             if (was > 0.6 && e.dig <= 0.6) haz.push({ x: e.x, y: e.y, r: 135, t: 0.6, t0: 0.6, dmg: dmgBig, k: 'blast' });
@@ -1580,14 +1605,14 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
           } else if ((e.rec ?? 0) > 0) { e.rec! -= dt; still = true; }
           else if (e.intent) {
             const it = e.intent as BossAtk; e.intentT! -= dt; still = true; const early = e.intentT! > e.tellD! * 0.4;
-            // It aims while the mark is young, then the mark holds still: that is the moment to step aside.
+            // It aims early in the wind-up, then holds its line: that is the moment to step aside.
             if (early && (it === 'leap')) [e.tx, e.ty] = inRoom(P.x, P.y);
             if (early && (it === 'combo' || it === 'charge' || it === 'bounce' || it === 'fissure' || it === 'leap')) { e.vx = dx / d; e.vy = dy / d; }
             if (it === 'combo' && early && d > 95) { still = false; ux = e.vx!; uy = e.vy!; spd = 210; }
             if (e.intentT! <= 0) {
               const a0 = Math.atan2(e.vy!, e.vx!); e.intent = undefined; e.rec = 0.55; e.intentT = (e.enr ? 0.62 : 1.05) * (e.d.mini ? 1.15 : 1);
               if (it === 'slam') { if (d < 135) hurt(dmgBig, e); blast(150); }
-              else if (it === 'combo') { const cx = e.x + Math.cos(a0) * 75, cy = e.y + Math.sin(a0) * 75; if (Math.hypot(P.x - cx, P.y - cy) < 92 + P.r * 0.4) hurt(dmgBig * 0.45, e); fxs.push({ kind: 'slash', x: e.x, y: e.y, r: 135, a: a0, arc: 1.25, t: 0, life: 0.26, col: '#ff7a5b' }); shakeIt(3);
+              else if (it === 'combo') { const cx = e.x + Math.cos(a0) * 75, cy = e.y + Math.sin(a0) * 75; if (Math.hypot(P.x - cx, P.y - cy) < 92 + P.r * 0.4) hurt(dmgBig * 0.45, e); fxs.push({ kind: 'slash', x: e.x, y: e.y, r: 135, a: a0, arc: 1.25, t: 0, life: 0.26, col: hex6(guardHue(o.depth)) }); shakeIt(3);
                 if ((e.combo = (e.combo ?? 3) - 1) > 0) { e.intent = 'combo'; e.intentT = e.tellD = 0.42; e.rec = 0; } else e.rec = 0.7; }
               else if (it === 'leap') { e.air = 0.5; e.sx = e.x; e.sy = e.y; e.rec = 0; addFx(e.x, e.y, 80, '#c9bfae', 0.3, true); }
               else if (it === 'burrow') { e.dig = 1.9; e.rec = 0; addFx(e.x, e.y, 90, '#c9bfae', 0.4, true); }
@@ -1629,7 +1654,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         if ((e.chargeT ?? 0) > 0) { e.wx = ux * spd; e.wy = uy * spd; }
         else { const q = 1 - Math.exp(-dt * (spd === 0 ? 14 : e.dodgeT! > 0 ? 30 : e.g ? 5 : accOf(e.k))); e.wx = (e.wx ?? 0) + (ux * spd - (e.wx ?? 0)) * q; e.wy = (e.wy ?? 0) + (uy * spd - (e.wy ?? 0)) * q; }
         if (!e.air) { e.x += e.wx * dt; e.y += e.wy * dt; }
-        e.x = clamp(e.x, (bridgeHalf && !e.d.fly ? WW / 2 - bridgeHalf + 20 : 56), (bridgeHalf && !e.d.fly ? WW / 2 + bridgeHalf - 20 : WW - 56)); e.y = clamp(e.y, ROOM_TOP + (WIDE.matches ? 140 : 50), WH - 50); if (!e.d.fly && !e.d.boss && !e.d.mini) { for (const o of enemies) { if (o === e || o.dead || o.d.fly) continue; const sx = e.x - o.x, sy = e.y - o.y, sd = Math.hypot(sx, sy * 0.6), sm = (e.d.r + o.d.r) * 1.6; if (sd < sm && sd > 0.01) { e.x += sx / sd * (sm - sd); e.y += sy / sd * (sm - sd); } } } /* v18: foes keep apart while they move */ if (!e.d.fly) { const ox = e.x, oy = e.y; pushOut(e, e.d.r * 0.7); if (ox !== e.x || oy !== e.y) { e.x += -uy * spd * dt * 0.8; e.y += ux * spd * dt * 0.8; } }
+        e.x = clamp(e.x, (bridgeHalf && !e.d.fly ? WW / 2 - bridgeHalf + 20 : 56), (bridgeHalf && !e.d.fly ? WW / 2 + bridgeHalf - 20 : WW - 56)); e.y = clamp(e.y, ROOM_TOP + (WIDE.matches ? 140 : 50), WH - 50); if (!e.air && !e.d.fly && !e.d.boss && !e.d.mini) { for (const o of enemies) { if (o === e || o.dead || o.d.fly) continue; const sx = e.x - o.x, sy = e.y - o.y, sd = Math.hypot(sx, sy * 0.6), sm = (e.d.r + o.d.r) * 1.6; if (sd < sm && sd > 0.01) { e.x += sx / sd * (sm - sd); e.y += sy / sd * (sm - sd); } } } /* v18: foes keep apart while they move */ if (!e.d.fly && !e.air) { const ox = e.x, oy = e.y; pushOut(e, e.d.r * 0.7); if (ox !== e.x || oy !== e.y) { e.x += -uy * spd * dt * 0.8; e.y += ux * spd * dt * 0.8; } }
         if (!e.d.fly && spd > 20 && dt > 0) {
           e.stk = Math.hypot(e.x - x0, e.y - y0) < spd * dt * 0.3 ? (e.stk ?? 0) + dt : Math.max(0, (e.stk ?? 0) - dt);
           if (e.stk > 0.45 && !(e.detour! > 0)) { const side = (e.x < WW / 2 ? 1 : -1) * ((e.t * 7 | 0) % 3 === 0 ? -1 : 1); e.dvx = side; e.dvy = 0.25; e.detour = 0.9; e.stk = 0; }
@@ -1639,7 +1664,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         { const keep = P.r * 1.35 + e.d.r * 0.85, dd = Math.hypot(P.x - e.x, P.y - e.y) || 1; if (dd < keep && !e.air && !e.dig) { const k = (keep - dd) / dd; e.x -= (P.x - e.x) * k; e.y -= (P.y - e.y) * k; } }
       }
       // light separation so swarms do not stack into one dot
-      for (let i = 0; i < enemies.length; i += 2) { const a = enemies[i], b = enemies[(i + 7) % enemies.length]; if (!b || a === b || a.dead || b.dead) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, m = a.d.r + b.d.r; if (d < m) { const k = (m - d) / 2 / d; a.x -= dx * k; a.y -= dy * k; b.x += dx * k; b.y += dy * k; } }
+      for (let i = 0; i < enemies.length; i += 2) { const a = enemies[i], b = enemies[(i + 7) % enemies.length]; if (!b || a === b || a.dead || b.dead || a.air || b.air) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, m = a.d.r + b.d.r; if (d < m) { const k = (m - d) / 2 / d; a.x -= dx * k; a.y -= dy * k; b.x += dx * k; b.y += dy * k; } }
       // Foes left far behind come back around just off screen, so the field never fills with stragglers.
       const dying = enemies.reduce((n, e) => n + (e.dead ? 1 : 0), 0);
       for (const e of enemies) if (e.dead && (e.pop ?? 0) <= 0) e.pop = e.pop0 = r3?.hasFig(e.d.art) ? (reduced() ? 0.2 : e.d.boss ? 2.4 : e.d.mini ? 1.7 : dying > 12 ? 0.55 : e.d.elite ? 1.15 : 0.9) : 0.14; // v58: a jointed figure goes down, then burns away where it lies
@@ -1720,7 +1745,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     let gloom: HTMLCanvasElement | null = null, vig: CanvasGradient | null = null, low: CanvasGradient | null = null;
     function draw() {
       if (t - pxAt > 1 || pxAt < 0) { pxAt = t; const cw = cv.getBoundingClientRect().width; pxK = cw > 0 ? Math.max(1, Math.min(2, W / cw)) : 1; }
-      const vis = (x: number, y: number, m = 120) => x > cam.x - m && x < cam.x + VW + m && y > cam.y - m && y < cam.y + VH + m;
+      const vis = (x: number, y: number, m = 120) => x > cam.x - m && x < cam.x + VW + m && y > cam.y - m && y < cam.y + VH + m; seen = vis;
       ctx.save();
       // One camera offset for both layers: shake, the guardian's entrance nudge (a little toward it and back), the follow.
       let shx = 0, shy = 0;
@@ -1810,10 +1835,11 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(d.x, d.y + by - r); ctx.lineTo(d.x + r * 0.8, d.y + by); ctx.lineTo(d.x, d.y + by + r); ctx.lineTo(d.x - r * 0.8, d.y + by); ctx.closePath(); ctx.fill();
         ctx.strokeStyle = '#1b2330'; ctx.lineWidth = 2; ctx.stroke();
       }
-      // attack tells, drawn on the floor under everything that stands: the area fills up over the tell time
       if (traps.length) drawTraps(); if ((rt === 'circle' || rt === 'lamps') && !(roomOpen && clearT > 0.9)) drawLamps(); if (thief) drawThief();
-      if (haz.length || enemies.some(e => e.dig)) drawHaz();
-      for (const e of enemies) if (!e.dead && (e.intent || e.air) && vis(e.x, e.y, 520)) drawTell(e);
+      // v124: foes' attacks. Ground that burns, what falls, what gathers on a body, and what flies, each in its own shape.
+      if (r3) r3.lights.dim = 1;
+      if (!floorDone) for (const z of spills) if (vis(z.x, z.y, 160)) { at(z.x, z.y); ffx.spill(z); }
+      drawHaz(); if (r3) foeLights();
       // everything that stands on the ground, drawn back to front
       const list: [number, () => void][] = [];
       for (const q of props) if (!d3 && vis(q.x, q.y, 280)) list.push([q.y, () => {
@@ -1840,6 +1866,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       list.push([P.y, drawHero]);
       list.sort((a, b) => a[0] - b[0]);
       for (const [, f] of list) f();
+      if (!r3) foeLights();
       // allies
       drawPowers();
       for (const m of ((P as unknown as { motes?: { x: number; y: number }[] }).motes ?? [])) {
@@ -1852,12 +1879,8 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         const sh = s.h ?? 34, sy = s.y - sh;
         at(s.x, s.y, sh);
         const a = Math.atan2(s.vy, s.vx);
+        if (s.fs) { if (!r3) ffx.shot(s); continue; }
         if (s.foe && (s.kind || s.pow)) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G.shot, s.x, sy, s.r * 3, 0.75); ctx.restore(); } // a foe's shaped shot keeps its shape in a glow
-        else if (s.foe) {
-          // every foe shot looks the same: a red core with a white edge
-          ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G.shot, s.x, sy, s.r * 2.4, 0.6); ctx.restore();
-          ctx.fillStyle = '#ff4d6d'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(s.x, sy, s.r, 0, 7); ctx.fill(); ctx.stroke(); continue;
-        }
         // A trail that grows over the first tenth of a second, so a fresh shot doesn't draw a line back through the hero.
         const age = (s.life0 ?? 0.9) - s.life, tl = Math.min(1, age / 0.1);
         if (s.pow && d3 && r3!.hasPow) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const len = s.pow === 'mill' ? 130 : 110, g = ctx.createLinearGradient(s.x - Math.cos(a) * len * tl, sy - Math.sin(a) * len * tl, s.x, sy); g.addColorStop(0, s.col + '00'); g.addColorStop(1, s.col + 'aa'); ctx.strokeStyle = g; ctx.lineWidth = s.pow === 'mill' ? 34 : 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(s.x - Math.cos(a) * len * tl, sy - Math.sin(a) * len * tl); ctx.lineTo(s.x - Math.cos(a) * 26, sy - Math.sin(a) * 26); ctx.stroke(); ctx.restore(); continue; }
@@ -2004,7 +2027,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       for (const q of props) if (q.hp !== undefined && q.hp > 0 && q.hp < q.max! && vis(q.x, q.y)) { at(q.x, q.y, 70); ctx.fillStyle = '#141824'; ctx.fillRect(q.x - 22, q.y - 71, 44, 6); ctx.fillStyle = '#bfe9ff'; ctx.fillRect(q.x - 21, q.y - 70, 42 * q.hp / q.max!, 4); }
       ctx.restore();
       // v16 dark room: everything but a pool of light around the hero sinks into the dark. Foes keep a faint ring in
-      // their role colour and every tell is outlined on top, so nothing that can hurt the hero hides in it.
+      // their role colour, and whatever attacks lights its own way through (v124), so nothing that can hurt the hero hides in it.
       if (rt === 'dark' && !floorDone) {
         const c = scr(P.x, P.y + 28, 70), R = Math.min(W, H) * (d3 ? 0.36 : 0.3);
         ctx.save(); if (d3) ctx.setTransform(1, 0, 0, 1, 0, 0); else ctx.translate(shx - Math.round(cam.x), shy - Math.round(cam.y));
@@ -2013,12 +2036,15 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
           const q = 4, D = (gloom ??= document.createElement('canvas')), w = Math.ceil(W / q), h = Math.ceil(H / q); if (D.width !== w || D.height !== h) { D.width = w; D.height = h; }
           const n = D.getContext('2d')!; n.setTransform(1, 0, 0, 1, 0, 0); n.globalCompositeOperation = 'source-over'; n.clearRect(0, 0, w, h); n.scale(1 / q, 1 / q); n.fillStyle = g; n.fillRect(0, 0, W + q, H + q); n.globalCompositeOperation = 'destination-out';
           for (const e of enemies) { if (e.dead || !vis(e.x, e.y)) continue; const f = scr(e.x, e.y, e.d.r), r = Math.max(46, e.d.r * 2.1), l = n.createRadialGradient(f.x, f.y, r * .3, f.x, f.y, r); l.addColorStop(0, 'rgba(0,0,0,.72)'); l.addColorStop(1, 'rgba(0,0,0,0)'); n.fillStyle = l; n.fillRect(f.x - r, f.y - r, r * 2, r * 2); }
+          const lit = (x: number, y: number, up: number, r: number) => { if (!vis(x, y, 60)) return; const f = scr(x, y, up), l = n.createRadialGradient(f.x, f.y, r * .35, f.x, f.y, r); l.addColorStop(0, 'rgba(0,0,0,.95)'); l.addColorStop(1, 'rgba(0,0,0,0)'); n.fillStyle = l; n.fillRect(f.x - r, f.y - r, r * 2, r * 2); };
+          for (const s2 of shots) if (s2.foe) lit(s2.x, s2.y, 34, 46); for (const z of haz) if (z.t <= z.t0) { lit(z.x, z.y, 0, z.r * 1.2); if (z.k === 'glob') { const k = 1 - z.t / z.t0; lit(z.sx! + (z.x - z.sx!) * k, z.sy! + (z.y - z.sy!) * k, 40 + Math.sin(Math.PI * k) * 150, 56); } } for (const z of spills) lit(z.x, z.y, 0, z.r * 1.3);
+          for (const e of enemies) if (!e.dead && (e.intent || e.air || e.fuse || (e.chargeT ?? 0) > 0)) lit(e.x, e.y, e.d.r, Math.max(70, e.d.r * 3));
           ctx.drawImage(D, 0, 0, w * q, h * q);
         } else { ctx.fillStyle = g; ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); } ctx.restore();
         ctx.save(); if (!d3) ctx.translate(shx - Math.round(cam.x), shy - Math.round(cam.y));
         for (const e of enemies) { if (e.dead || !vis(e.x, e.y)) continue; at(e.x, e.y); ctx.strokeStyle = roleCol(e); ctx.globalAlpha = 0.75; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(e.x, e.y + e.d.r * 0.8, e.d.r, e.d.r * 0.38, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
-          if (e.intent) drawTell(e, true); }
-        for (const s2 of shots) if (s2.foe) { const sh = s2.h ?? 34; at(s2.x, s2.y, sh); ctx.fillStyle = '#ff4d6d'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s2.x, s2.y - sh, s2.r, 0, 7); ctx.fill(); ctx.stroke(); }
+        }
+        if (!d3) { for (const z of spills) ffx.spill(z); drawHaz(); foeLights(0); for (const s2 of shots) if (s2.fs) ffx.shot(s2); }
         ctx.restore();
       }
       if (d3) {
@@ -2153,7 +2179,6 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       contact(e.x, e.y + e.d.r * 0.8, e.d.r * (fly ? 0.75 : 1.1) * (fly ? 0.8 : 1), e.d.r * 0.36, fly ? 0.3 : 0.55);
       // Role reads from the solid rim colour on the sprite; elites also stand in a gold ring.
       if (!e.dead && e.d.elite) { ctx.strokeStyle = '#ffc247'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(e.x, e.y + e.d.r * 0.8, e.d.r * 1.1, e.d.r * 0.4, 0, 0, 7); ctx.stroke(); }
-      if (e.fuse && (e.k === 'wisp' || e.k === 'jelly' || e.k === 'sapper')) { ctx.strokeStyle = e.k === 'sapper' ? '#ff9a3c' : '#3fd6f0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, 90 * Math.max(0, 1 - e.fuse / 0.8), 0, 7); ctx.stroke(); }
       if (im.complete && im.naturalWidth) {
         // v12 gait: the step follows the distance walked, not the clock, so a foe that stops stands still,
         // and it faces the way it moves (turning smoothly), not always the hero.
@@ -2222,7 +2247,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       fig.since = g.since ?? 9; fig.charging = busy; fig.run = still ? 0 : g.rn ?? 0; fig.hit = e.dead ? Math.max(0, 1 - gone * 9) : Math.min(1, (e.hitFlash ?? 0) / 0.09); fig.kx = g.hx ?? 0; fig.ky = g.hy ?? 0; fig.slump = (e.rec ?? 0) > 0 && (g.since ?? 9) > 0.3 ? 1 : 0;
       fig.born = e.emerge ? (still ? 1 : Math.max(0, 1 - e.emerge / 0.9)) : 1; fig.gone = gone; fig.dt = frameDt; fig.still = still;
       pose.art = e.d.art; pose.col = e.d.elite || big ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; const lift = e.air ? (still ? 30 : 150) * Math.sin(Math.PI * (1 - e.air / 0.5)) : e.k === 'imp' ? hover : e.k === 'gargoyle' ? ((e.chargeT ?? 0) > 0 ? 34 * Math.min(1, e.chargeT! / 0.18) : hover * 0.7 + (e.intent && !still ? 34 * fig.wind : 0)) * ((e.rec ?? 0) > 0 ? 0.25 : 1) : 0; pose.lift = lift * Math.max(0, 1 - (gone / FLOOR_AT) ** 2);
-      pose.phase = g.gp ?? 0; pose.stride = run ? 1 : g.gs; pose.time = still ? 0 : e.t; pose.flash = e.dead ? Math.max(0, 0.8 - gone * 4) : fig.hit * (big ? 0.3 : 0.8); pose.burn = e.dead ? 1 : 0;
+      (e as Enemy & { up?: number }).up = pose.lift; pose.phase = g.gp ?? 0; pose.stride = run ? 1 : g.gs; pose.time = still ? 0 : e.t; pose.flash = e.dead ? Math.max(0, 0.8 - gone * 4) : fig.hit * (big ? 0.3 : 0.8); pose.burn = e.dead ? 1 : 0;
       const chill = !e.dead && (e.chill ?? 0) > 0;
       pose.ring = e.dead || e.emerge ? '' : chill ? '#bfe9ff' : (e.rec ?? 0) > 0 ? '#e6eefa' : roleCol(e); pose.ringRx = e.d.r * K * (chill ? 0.95 : 1.1); pose.ringRy = pose.ringRx * 0.78;
       pose.stun = froze && !e.dead ? (still ? 0.001 : 0.001 + e.t * 4) : 0; pose.fig = fig; r3!.foe(e, pose); pose.fig = undefined;
@@ -2231,7 +2256,6 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     function drawFoe3D(e: Enemy, im: HTMLImageElement, s: number, hover: number) {
       const fly = e.d.fly, K = r3!.foeK * (e.d.boss ? 0.82 : e.d.mini ? 0.86 : 1); // guardians are already large
       at(e.x, e.y);
-      if (e.fuse && (e.k === 'wisp' || e.k === 'jelly' || e.k === 'sapper')) { ctx.strokeStyle = e.k === 'sapper' ? '#ff9a3c' : '#3fd6f0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, 90 * Math.max(0, 1 - e.fuse / 0.8), 0, 7); ctx.stroke(); }
       let top = e.y - hover - e.d.r * 1.6 * K, bottom = e.y;
       if (r3!.hasFig(e.d.art)) { [top, bottom] = drawFig(e, hover, K); at(e.x, bottom, bottom - top); }
       else if (im.complete && im.naturalWidth) {
@@ -2295,59 +2319,25 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (!e.d.boss && !e.d.mini && e.hp < e.max && !e.dead) { const bw = Math.max(72, e.d.r * 2 * K * 0.8); ctx.fillStyle = '#141824'; ctx.fillRect(e.x - bw / 2 - 2, top - 16, bw + 4, 13); ctx.fillStyle = '#ff5d6c'; ctx.fillRect(e.x - bw / 2, top - 14, bw * Math.max(0, e.hp / e.max), 9); }
       if (!e.dead && (e.burnT ?? 0) > 0) { at(e.x, bottom, (bottom - top) * 0.4); ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G.fire, e.x, bottom - (bottom - top) * 0.4, e.d.r * 1.3 * K, 0.45); ctx.restore(); }
     }
-    // A tell on the floor: the danger area shows faintly at once and fills from the centre as the strike nears.
-    // v16 shapes: slam = a disc around the foe; lunge and charge = a lane along the locked line; shot = a thin aim line;
-    // spread = three aim lines; burst = six short spokes; the guardians' summon (violet), volley and ring as before.
-    // Every damaging tell is the same red; the colour never changes with the kind, so one rule reads them all.
-    function drawTell(e: Enemy, dark = false) {
-      const dur = e.tellD ?? 1, k = e.air ? 1 : Math.max(0, Math.min(1, 1 - (e.intentT ?? 0) / dur));
-      const big = e.d.boss || e.d.mini, FA = FOE_ATK[e.k];
-      const col = e.intent === 'summon' || e.intent === 'mortar' || e.intent === 'chant' ? '#b48cff' : '#ff4d6d';
-      const marks: { s: 0 | 1; a: number; len: number; wid: number; x?: number; y?: number }[] = [];
-      const a0 = e.vx !== undefined ? Math.atan2(e.vy!, e.vx) : 0;
-      if (e.intent === 'dive') marks.push({ s: 0, a: 0, len: FA!.r!, wid: FA!.r! * 0.9, x: e.tx, y: e.ty });
-      else if (e.air || e.intent === 'leap') marks.push({ s: 0, a: 0, len: 150, wid: 135, x: e.tx, y: e.ty });
-      else if (e.intent === 'combo') marks.push({ s: 0, a: 0, len: 105, wid: 95, x: e.x + Math.cos(a0) * 75, y: e.y + Math.sin(a0) * 75 });
-      else if (e.intent === 'fissure') for (const da of e.enr ? [-0.45, 0, 0.45] : [0]) marks.push({ s: 1, a: a0 + da, len: 610, wid: 74 });
-      else if (e.intent === 'bounce') marks.push({ s: 1, a: a0, len: 420, wid: e.d.r * 1.6 });
-      else if (e.intent === 'spiral' || e.intent === 'burrow' || e.intent === 'rain') marks.push({ s: 0, a: 0, len: e.d.r + 45, wid: (e.d.r + 45) * 0.9 });
-      else if (e.intent === 'slam') { const R = big ? (e.d.boss ? 165 : 150) : FA?.r ?? 140; marks.push({ s: 0, a: 0, len: R, wid: R * 0.9 }); }
-      else if (e.intent === 'summon') marks.push({ s: 0, a: 0, len: e.d.r + 70, wid: (e.d.r + 70) * 0.9 });
-      else if (e.intent === 'charge') marks.push({ s: 1, a: a0, len: big ? 312 : (FA?.len ?? 236) + e.d.r, wid: e.d.r * 1.6 });
-      else if (e.intent === 'lunge') marks.push({ s: 1, a: a0, len: (FA?.len ?? 150) + e.d.r, wid: e.d.r * 1.5 });
-      else if (e.intent === 'mortar' || e.intent === 'chant') marks.push({ s: 0, a: 0, len: e.d.r + 34, wid: (e.d.r + 34) * 0.9 });
-      else if (e.intent === 'shot' || e.intent === 'triple') marks.push({ s: 1, a: a0, len: 520, wid: 9 });
-      else if (e.intent === 'spread') for (const da of [-0.25, 0, 0.25]) marks.push({ s: 1, a: a0 + da, len: 480, wid: 9 });
-      else if (e.intent === 'burst') { const n = e.k === 'stag' ? 8 : 6; for (let i = 0; i < n; i++) marks.push({ s: 1, a: a0 + i * Math.PI * 2 / n, len: 240, wid: 14 }); }
-      else if (e.intent === 'volley') for (let i = 0; i < 5; i++) marks.push({ s: 1, a: a0 + (i - 2) * 0.22, len: 300, wid: 18 });
-      else if (e.intent === 'ring') for (let i = 0; i < 10; i++) marks.push({ s: 1, a: i * Math.PI / 5 + e.t, len: 260, wid: 18 });
-      if (r3 && !dark) {
-        // In 3D the tell is a decal on the plates, under every figure.
-        for (const m of marks) r3.tell(m.s, m.x ?? e.x, m.y ?? e.y, m.a, m.len, m.wid, k, col);
-        return;
+    /** is a spot on the screen (set by draw) */
+    let seen: (x: number, y: number, m?: number) => boolean = () => true;
+    /** v124: every foe's own light: a wind-up, a run, a jump's shadow, a fuse, its shots (foefx.ts). The body itself moves in foes3d.ts. */
+    function foeLights(dt = frameDt) {
+      for (const e of enemies) {
+        if (e.dead || (e.emerge ?? 0) > 0.3 || !seen(e.x, e.y, 200)) continue; at(e.x, e.y);
+        if (e.air) ffx.shadow(e.tx!, e.ty!, e.g ? 140 : FOE_ATK[e.k]?.r ?? 90, 1 - e.air / 0.5);
+        else if (e.fuse) ffx.fuse(e, clamp(1 - e.fuse / 0.88, 0, 1), e.k === 'wisp' ? 90 : 100);
+        else if ((e.chargeT ?? 0) > 0) { const FA = FOE_ATK[e.k], T = e.g ? 0.7 : FA?.type === 'dive' ? 0.4 : (FA?.len ?? 100) / (FA?.spd ?? (FA?.len ?? 100) / 0.24), k = clamp(1 - e.chargeT! / T, 0, 1); ffx.dash(e, k, dt); if (FA?.type === 'dive' && !e.g) ffx.shadow(e.tx!, e.ty!, FA.r!, k); }
+        else if (e.intent) { const k = clamp(1 - (e.intentT ?? 0) / (e.tellD ?? 1), 0, 1), l = Math.hypot(e.vx ?? 0, e.vy ?? 0) || 1; ffx.wind(e, e.intent, k, o.depth, (e.vx ?? 0) / l, (e.vy ?? 1) / l); if (e.intent === 'dive') ffx.shadow(e.tx!, e.ty!, FOE_ATK[e.k].r! * 0.7, k * 0.35); }
       }
-      // 2D (and the outline drawn over the dark of a dark room, so tells stay readable there).
-      at(e.x, e.y);
-      const rgb = col === '#b48cff' ? 'rgba(180,140,255,' : 'rgba(255,77,109,';
-      ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = rgb + '.9)';
-      for (const m of marks) {
-        const mx = m.x ?? e.x, my = m.y ?? e.y;
-        if (m.s === 0) { ctx.fillStyle = rgb + (dark ? '.08)' : '.14)'); ctx.beginPath(); ctx.ellipse(mx, my, m.len, m.wid, 0, 0, 7); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = rgb + '.32)'; ctx.beginPath(); ctx.ellipse(mx, my, m.len * k, m.wid * k, 0, 0, 7); ctx.fill(); }
-        else { ctx.save(); ctx.translate(e.x, e.y); ctx.scale(1, 0.8); ctx.rotate(m.a);
-          ctx.fillStyle = rgb + (dark ? '.08)' : '.14)'); ctx.fillRect(0, -m.wid / 2, m.len, m.wid); ctx.strokeRect(0, -m.wid / 2, m.len, m.wid); ctx.fillStyle = rgb + '.34)'; ctx.fillRect(0, -m.wid / 2, m.len * k, m.wid); ctx.restore(); }
-      }
-      ctx.restore();
+      if (r3) for (const s of shots) if (s.fs && seen(s.x, s.y, 60)) ffx.shot(s);
+      ffx.draw();
     }
-    /** The guardians' marked spots: the mark fills until it goes off; a falling rock comes into sight in its last moments. */
+    /** What is on its way to a spot, and a guardian digging under the plates. */
     function drawHaz() {
-      for (const e of enemies) if (e.dig && e.dig > 0.6 && e.dig < 1.6 && !e.dead) { const w = 1 + 0.12 * Math.sin(e.t * 22); if (r3) r3.tell(0, e.x, e.y, 0, 62 * w, 54 * w, 0.75, '#b48cff'); else { ctx.save(); ctx.strokeStyle = '#b48cff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(e.x, e.y, 62 * w, 54 * w, 0, 0, 7); ctx.stroke(); ctx.restore(); } } // the plates bulge where it digs
-      for (const z of haz) {
-        if (z.t > z.t0) continue; const k = 1 - z.t / z.t0;
-        if (r3) r3.tell(0, z.x, z.y, 0, z.r, z.r * 0.9, k, '#ff4d6d');
-        else { ctx.save(); ctx.fillStyle = `rgba(255,77,109,${0.12 + 0.25 * k})`; ctx.strokeStyle = '#ff4d6d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(z.x, z.y, z.r, z.r * 0.9, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
-        if (z.k === 'fall' && z.t < 0.3 && !reduced()) { const hh = z.t / 0.3 * 420; at(z.x, z.y, 60); shardShape(z.x, z.y - hh, z.r * 0.36, 74, Math.PI, '#a86bff'); }
-      }
+      const hue = guardHue(o.depth);
+      for (const e of enemies) if (e.dig && e.dig > 0.6 && e.dig < 1.6 && !e.dead) { at(e.x, e.y); ffx.mound(e, hue); }
+      for (const z of haz) if (seen(z.x, z.y, 200)) { at(z.x, z.y); ffx.haz(z, hue); }
     }
     /** One crystal standing on (x, y): dark ink edge, a lit and a shaded face, in the Rift's violet. rot PI: point down. */
     function shardShape(x: number, y: number, w: number, hgt: number, rot: number, col: string) {
@@ -2447,7 +2437,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       for (const [id, n] of powersFromUrl(location.search)) for (let i = 0; i < n; i++) applyCard(BY54[id]);
       (globalThis as { __run?: unknown }).__run = { hero: h, AR, LV, lv, r3: () => r3, take: (id: string) => applyCard(BY54[id]), sup: useSuper, get calls() { return calls; }, P, enemies, drops, props, traps, shots, fxs, spot: SPOT, get room() { return room; }, get rt() { return rt; }, get pend() { return pend; },
         // the balance autopilot (art-src/balance/autopilot.html) plays through these: one step of the clock, the stick, and what it must dodge
-        haz, get open() { return roomOpen; }, get kind() { return kindOf(room); }, get done() { return ended; }, get paused() { return paused; }, get level() { return level; }, joy(x: number, y: number) { jdx = x; jdy = y; }, tick(dt: number) { if (pendingOffer > 0) { pendingOffer--; offer(); } else if (!paused && !ended) update(dt); },
+        haz, spills, spill, get open() { return roomOpen; }, get kind() { return kindOf(room); }, get done() { return ended; }, get paused() { return paused; }, get level() { return level; }, joy(x: number, y: number) { jdx = x; jdy = y; }, tick(dt: number) { if (pendingOffer > 0) { pendingOffer--; offer(); } else if (!paused && !ended) update(dt); },
         // freeze: the simulation stops (the picture keeps drawing); adv(s): step the simulation s seconds at once.
         freeze: false, adv(sec: number) { for (let i = 0; i < sec * 60 && !ended; i++) { if (pendingOffer > 0) { pendingOffer = 0; over.hidden = true; paused = false; } update(1 / 60); } } };
     }
