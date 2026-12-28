@@ -22,4 +22,4 @@ test('one swap a day, and only a task not finished and not paid', () => {
   const m = src('main.ts'); assert.match(m, /d\.swap \|\| d\.paid \|\| \(d\.done\[t\.k\] \?\? 0\) >= t\.n \? undefined/); assert.match(m, /d\.swap = true; save\(\)/);
 });
 test('a start that spends shows its price', () => { // the rows of "Ready now" that spent gold went with v116; a run is what is left
-  assert.match(src('main.ts'), /id="hr-again">.{0,120}\$\{RUN_COST\} energy/); assert.match(src('goals114.ts'), /b\.free \? `<small>\$\{boltIcon\(14\)\}0<\/small>`/); });
+  assert.match(src('main.ts'), /id="hr-again">.{0,180}\$\{RUN_COST\} energy/); assert.match(src('goals114.ts'), /b\.free \? `<small>\$\{boltIcon\(14\)\}0<\/small>`/); });

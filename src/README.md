@@ -630,6 +630,12 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## Raids and the Deep run come home the same way (v146)
+
+- A raid's haul follows the end of a run: the guardian's chest and a relic first, one tile per ore with a dot for each piece, gold and dust last. The chest is a tile, not a sentence.
+- One press on Collect brings in every raid that has nothing to ask, on one sheet. The day's prize (`givePrize` now returns `Won`) lies among the tiles; a recipe from the road has its own. The page stays at the land they came from and offers the same squad; a gold dot on the map marks a land with its prize still open.
+- The Deep run says "New best: room 33", offers another go,; its two chests are one tile. With every prize of the week taken, one line stands where the row of prizes was.
+
 ## A whole haul on one screen (v143)
 
 - The result of a run was seen for the first time with real loot (the test address had made every run a practice one). A cleared floor brings up to twelve things; they now fit on a phone without scrolling.
