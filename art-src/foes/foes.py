@@ -1020,11 +1020,9 @@ def reliquary():                                 # the Reliquary Mother: a serpe
         on(f'c{i}'); k = (.86, .92, 1.0, 1.12, 1.2, 1.2, 1.14, 1.02, .88, .72, .56, .42, .30)[i]; r = .100 * k; y = i * .115
         el(SIN, (r * .92, .088, r * .80), (0, y, .105), n=12, r=6); [horn(((.36, .17, .13), (.27, .13, .10), (.44, .25, .19))[q_ % 3], [(math.cos(a_) * r * .86, y - .058, .105 + math.sin(a_) * r * .74), (math.cos(a_ + .22) * r * .99, y, .105 + math.sin(a_ + .22) * r * .87), (math.cos(a_ + .44) * r * .86, y + .058, .105 + math.sin(a_ + .44) * r * .74)], [.010 * k, .014 * k, .010 * k], 4) for q_, a_ in enumerate(-.35 + .43 * t_ for t_ in range(9))]   # the core: dried sinew twisted round it, dark between the bones
         lathe(JO, [(r * .42, -.050), (r * .66, -.040), (r * .40, -.012), (r * .40, .012), (r * .66, .040), (r * .42, .050)], (0, y, .115 + r * .62), (-90, 0, 0), 9, SKIN, 0)      # the body of the vertebra, waisted, darker
-        slab(IV_L, [(-r * .30, -.050), (r * .30, -.050), (r * .62, -.008), (r * .40, .040), (0, .066), (-r * .40, .040), (-r * .62, -.008)], .022 * k + .006, (0, y, .112 + r * 1.16), (-90 - 8, 0, 0), SKIN, .003)   # its roof, low under the blade
-        if i < 12 and i != 6:                    # the blade of the vertebra: flat, tall, laid back over the next link; the seventh was broken off long ago
-            w, H, B_ = .034 * k, r * (1.05 if i % 2 else .80), y + (.120 if i % 2 else .095); z0 = .118 + r * 1.18; bm = bmesh.new(); ring_ = [(0, y - .050, z0 + .004), (w, y - .010, z0), (w * .8, y + .045, z0), (0, B_, z0 + H), (-w * .8, y + .045, z0), (-w, y - .010, z0)]; vs = [bm.verts.new(p) for p in ring_]; top = bm.verts.new((0, y - .005, z0 + H * .55)); [bm.faces.new((vs[a], vs[(a + 1) % 6], top)) for a in range(6)]; bm.faces.new(vs[::-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); put(finish(bm, 'b', IV_L if i % 3 else (.70, .60, .45), **kw(SKIN, 0)))
-        if i == 6: rk(IV, (.05, .06, .04), (0, y, .118 + r * 1.22), (0, 0, 20))
-        for s in (1, -1): horn(IV, [(s * r * .45, y - .012, .118 + r * .95), (s * r * 1.05, y + .012, .122 + r * .94), (s * r * 1.62, y + .070, .118 + r * .80)], [.022 * k, .016 * k, .002], 5)
+        slab(IV_L, [(-r * .30, -.050), (r * .30, -.050), (r * .62, -.008), (r * .40, .040), (0, .066), (-r * .40, .040), (-r * .62, -.008)], .022 * k + .006, (0, y, .118 + r * 1.22), (-90 - 8, 0, 0), SKIN, .008)   # its roof: one clean shield a link
+        if i < 11: horn(IV, [(0, y - .020, .115 + r * 1.2), (0, y + .012, .125 + r * (1.95 if i % 2 else 1.7)), (0, y + .070, .125 + r * (2.35 if i % 2 else 1.95))], [.026 * k, .017 * k, .002], 5)
+        for s in (1, -1): horn(IV, [(s * r * .45, y - .012, .118 + r * .95), (s * r * 1.02, y + .004, .118 + r * .92), (s * r * 1.30, y + .030, .115 + r * .66)], [.022 * k, .017 * k, .007 * k], 5)
         if i < 11:                               # two pairs of thin ribs a link, long in the middle of the body and short toward the tail
             for dy, q, w in ((-.030, 1., .0125), (.026, .90, .0105)):
                 for s in (1, -1): horn(JO, [(s * r * .50, y + dy, .110 + r * .86), (s * r * 1.22 * q, y + dy + .006, .108 + r * .52), (s * r * 1.36 * q, y + dy + .012, .102 + r * .20)], [w * k * 1.2, w * k * 1.4, .004], 5) if (i, s, dy < 0) in ((3, 1, True), (4, -1, False), (5, 1, False), (7, -1, True), (8, 1, True), (9, -1, False)) else horn(IV if dy < 0 else IV_L, [(s * r * .50, y + dy, .110 + r * .86), (s * r * 1.22 * q, y + dy + .006, .108 + r * .52), (s * r * 1.40 * q, y + dy + .016, .100 - r * .06), (s * r * 1.12 * q, y + dy + .012, .050), (s * r * .62 * q, y + dy - .004, .024)], [w * k * 1.1, w * k * 1.25, w * k * 1.15, w * k * .85, .003], 5)
@@ -1032,14 +1030,14 @@ def reliquary():                                 # the Reliquary Mother: a serpe
         if i in (1, 2, 3):                       # the hood: long ribs spread like fingers, thin dark skin between them
             h = (.23, .32, .26)[i - 1]
             for s in (1, -1): [horn(IV_L, [(s * .04, y - .030 + d, .165), (s * h * .60, y - .045 + d * 1.4, .205), (s * h * (1.12 - d * 2), y + .030 + d * 2.2, .135)], [.021, .017, .002], 6) for d in (0, .055)]
-        if i == N - 1: [horn(IV_L, [(0, y + .02, .115), (x * .8, y + .10, .135), (x * 1.5, y + .19 + .06 * (x == 0), .105)], [.020, .013, .001], 5) for x in (-.05, 0, .05)]
+        if i == N - 1: [horn(IV_L, [(0, y + .03, .115), (x, y + .13, .14), (x * 1.5, y + .25, .10)], [.026, .017, .002], 5) for x in (-.045, 0, .045)]
     # the skull: a round brain case, a long narrow snout, sockets one looks into, open cheeks, a crest
     on('head'); el(IV, (.128, .125, .088), (0, .005, .205), n=14, r=8); el(SIN, (.110, .16, .055), (0, -.12, .165), n=10, r=6)
     horn(IV_L, [(0, -.04, .215), (0, -.17, .212), (0, -.31, .196), (0, -.385, .186), (0, -.415, .178)], [.088, .062, .056, .046, .016], 10); horn(IV, [(0, -.10, .175), (0, -.25, .172), (0, -.375, .168)], [.070, .064, .040], 9)
     horn(IV_L, [(0, .08, .285), (0, -.06, .300), (0, -.18, .276), (0, -.30, .250)], [.016, .022, .016, .005], 6)
     [el(SIN, (.013, .034, .012), (s * .024, -.372, .224), (28, 0, s * 14), n=7, r=4) for s in (1, -1)]
     for s in (1, -1):
-        el(SIN, (.036, .046, .030), (s * .092, -.124, .240), (0, s * 28, s * 16), n=10, r=6); el(EGG, (.027, .034, .020), (s * .094, -.126, .256), (0, s * 28, s * 16), m=FIX, n=9, r=5)
+        el(SIN, (.036, .046, .030), (s * .092, -.124, .240), (0, s * 28, s * 16), n=10, r=6); el(EGG, (.027, .034, .020), (s * .096, -.128, .262), (0, s * 28, s * 16), m=FIX, n=9, r=5)
         horn(IV_L, [(s * .050, -.205, .250), (s * .078, -.150, .292), (s * .118, -.085, .292), (s * .140, -.020, .255)], [.014, .024, .025, .012], 7)      # the brow over the socket
         horn(IV, [(s * .055, -.245, .212), (s * .120, -.190, .200), (s * .160, -.100, .200), (s * .148, .005, .195)], [.015, .015, .018, .020], 7)          # the arch of the cheek, dark behind it
         horn(IV, [(s * .110, .02, .205), (s * .185, .09, .215), (s * .235, .20, .175)], [.034, .024, .002], 6); horn(IV_L, [(s * .070, .06, .250), (s * .110, .16, .300), (s * .115, .28, .285)], [.026, .018, .002], 6)
@@ -1175,7 +1173,7 @@ def chitin(c):                                   # a hero's plate as the moth qu
     return ((g * np.array([1.75, .92, 1.10]) + np.array([.035, .006, .014])) * (1 - warm) + c * np.array([1.55, 1.28, .95]) * warm) * (1 - cold) * (1 - vio) + np.array([[.95, .20, .16]]) * cold * (.4 + g) + np.array([[.52, .07, .12]]) * vio
 
 def heartmoth():                                 # the Heartmother: a tall body that hangs in the air, four great wings, the Heart beating behind open ribs
-    d_ = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'queen-body.npz')); J = d_['j']; BODY = lambda p: np.asarray(p) * np.array([.70, .76, .78]) + np.array([0, -.035, -.262])      # v153: torso and arms are a slender hero's
+    d_ = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'queen-body.npz')); J = d_['j']; BODY = lambda p: np.asarray(p) * np.array([.70, .76, .78]) + np.array([0, -.035, -.262])      # v155: torso and arms are a slender hero's
     foe(27, 'heartmoth', 'flyer'); biped(.52, .15, .86, .055, .94, el_=(.09, -.06), hand=.03)
     for k, n in ((0, 'armL'), (1, 'foreL'), (3, 'armR'), (4, 'foreR')): F.bones[idx(n)] = (*F.bones[idx(n)][:2], tuple(BODY(J[k])))
     bone('tail', 'hips', (0, .05, .48)); bone('tail2', 'tail', (0, .13, .30))

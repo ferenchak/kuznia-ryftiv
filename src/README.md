@@ -828,3 +828,9 @@ Same bodies, bones and attacks as v133; better shapes and surfaces, no paid gene
 - Around it by hand: torn panels with gold braid, the stole, sleeves, mask, rose window, splinters. Keep splinters few and thin behind the cowl, or the window cannot be read from above.
 - `views.html` draws the abbot without the rows of scales of a beast's hide and with crystals in their own colour, because his sheet is baked from that page.
 - `foes.py` stops with an error and the old files stay: look at its output before judging a picture.
+
+## v155: the Heartmoth with a real moth's wings
+- `plate_body.py <hero.glb> queen-body.npz bend=55 low=1.02` gives her torso and arms (hero `nyx`); `low` is where the trunk is cut. A strap's own little bone (`Bone_…`) now goes with the limb it hangs on: before, a piece of forearm hung on the trunk and stretched when the arms rose. `graft()` leaves out a part whose bone is None.
+- `art-src/foes49/wings.py <sheet> <out>` paints the wings on her sheet by rule: bands by the way from root to edge, veins from the root, eyespots. Run it between `views.html` and `paint.py`. For a portrait: `portrait3d.cjs … whole`, then `CELL=1024 python3 wings.py` on both pictures, cut out the first square, `portrait3d.py`.
+- `APART` in `paint.py`: arms that hang before a wing keep their built colours, or the claws are printed on the wing behind them.
+- In the shader (`uDeep` .9) her sheet is not held to the built colour any more: that hold made the old wings one flat red.
