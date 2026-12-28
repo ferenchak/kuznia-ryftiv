@@ -290,6 +290,8 @@
  "Influence for your guild": "guildhall66",
  "A win brings {0} influence": "clanhall60",
  "relic": "raids57",
- "{0}. {1}%. {2} gold": "road",
- "{0}. {1} gold": "road"
+ "They have been waiting at the bend since morning. It is the squad you brought out of the dark. One of them has baked something, badly.": "road",
+ "The scribe is well": "road",
+ "The man by the fire is well again, with ink on both hands and a Guild crate beside him. He has been hoping to meet you.": "road",
+ "{0}. Costs {1} gold": "road"
 }

@@ -289,5 +289,9 @@
  "Listed for sale": "出售中",
  "Influence for your guild": "为你的公会带来影响力",
  "A win brings {0} influence": "获胜可得 {0} 影响力",
- "relic": "遗物"
+ "relic": "遗物",
+ "{0}. Costs {1} gold": "{0}。花费 {1} 金币",
+ "The scribe is well": "书记员康复了",
+ "The man by the fire is well again, with ink on both hands and a Guild crate beside him. He has been hoping to meet you.": "火边的那人已经康复，两手墨迹，身旁放着一只公会的箱子。他一直盼着遇见你。",
+ "They have been waiting at the bend since morning. It is the squad you brought out of the dark. One of them has baked something, badly.": "他们从早上就等在拐弯处。是你从黑暗里带出来的那支小队。其中一人烤了点东西，烤得很糟。"
 }

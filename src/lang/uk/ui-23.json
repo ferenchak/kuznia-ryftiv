@@ -289,5 +289,9 @@
  "Listed for sale": "Виставлено на продаж",
  "Influence for your guild": "Вплив для вашої гільдії",
  "A win brings {0} influence": "Перемога приносить {0} впливу",
- "relic": "реліквія"
+ "relic": "реліквія",
+ "{0}. Costs {1} gold": "{0}. Коштує {1} золота",
+ "The scribe is well": "Писар одужав",
+ "The man by the fire is well again, with ink on both hands and a Guild crate beside him. He has been hoping to meet you.": "Чоловік біля вогню вже одужав, обидві руки в чорнилі, поруч скриня Гільдії. Він сподівався вас зустріти.",
+ "They have been waiting at the bend since morning. It is the squad you brought out of the dark. One of them has baked something, badly.": "Вони чекають на повороті з самого ранку. Це загін, який ви вивели з темряви. Хтось із них щось спік, і то невдало."
 }

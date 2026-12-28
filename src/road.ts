@@ -32,7 +32,7 @@ export const RETURNS: (Encounter & { mark: string })[] = [
     { label: 'Take off the pack and hand it over', ok: { loot: -1, gold: 30 }, okText: '"There was a letter in it," she says. There still is. She reads it standing up, and pays you for the straps.' },
     { label: 'Say that you bought it', ok: { rare: 1 }, okText: '"From whom?" You say a name. She thanks you, and goes to look for a man who does not exist.' },
     { label: 'Hacker turns their lamp out, and you go', need: 'hacker', ok: { time: -0.1 }, okText: 'It is dark, and then you are not there. It is very neat work. Nobody talks on the way home.' } ] },
-  { id: 'r-squad', mark: 'squad', art: 'enc-squad', title: 'Four lanterns, waiting', text: 'They have been sitting at the bend since morning. It is the squad you brought out of the dark. One of them has baked something, badly.', choices: [
+  { id: 'r-squad', mark: 'squad', art: 'enc-squad', title: 'Four lanterns, waiting', text: 'They have been waiting at the bend since morning. It is the squad you brought out of the dark. One of them has baked something, badly.', choices: [
     { label: 'Eat it, and go on together', ok: { ally: true, loot: 1 }, okText: 'It is mostly soot. You have two pieces each.' },
     { label: 'Tell them that you are even', ok: { rare: 2 }, okText: '"No," says the one with the bandage, and shows you a seam that they have been guarding for you.' } ] },
   { id: 'r-blade', mark: 'blade', art: 'enc-smithy', title: 'A loaf on the anvil', text: 'The blade is gone from the cold smithy. On the anvil lies a loaf, still warm, and your crest is scratched beside it.', choices: [
@@ -41,7 +41,7 @@ export const RETURNS: (Encounter & { mark: string })[] = [
   { id: 'r-beast', mark: 'beast', art: 'enc-beast', title: 'The one that got away', text: 'It limps now. The crystal on its spine has grown over your arrow, and it stands across the road as if it had been told that you were coming.', choices: [
     { label: 'Finish it', power: 60, ok: { rare: 3 }, okText: 'It does not run this time. You think about that on the way home.', fail: { wound: true }, failText: 'It has learned more from the last time than you have.' },
     { label: 'Lower your weapons', ok: { rare: 1 }, okText: 'It looks at each of you in turn. Then it shakes itself, like a dog, and a piece of crystal falls off. The arrow is still in it.' } ] },
-  { id: 'r-scribe', mark: 'scribe', art: 'enc-stranger', title: 'The scribe walks', text: 'The man who had been lying by the fire is on his feet, with ink on both hands and a Guild mule. He has been hoping to meet you.', choices: [
+  { id: 'r-scribe', mark: 'scribe', art: 'enc-stranger', title: 'The scribe is well', text: 'The man by the fire is well again, with ink on both hands and a Guild crate beside him. He has been hoping to meet you.', choices: [
     { label: 'Ask what he is writing', ok: { scroll: true }, okText: '"Recipes. This one was going to be first on the next page. You can be first instead."' },
     { label: 'Ask him to write down who helped him', ok: { gold: 40 }, okText: 'He already has. It is in the margin of the Book, very small, where nobody looks: your name, and "gave me water".' } ] },
 ];
@@ -78,7 +78,7 @@ export function askRoad(ev: Encounter, d: Dep) {
     <div class="choices">${ev.choices.map((c, i) => {
       const noHero = c.need && !d.has(c.need), poor = !!c.cost && S.gold < c.cost, risk = c.power ? Math.round(ODDS(d.power, c.power) * 100) : 100, wins = winsOf(c.ok, !!d.quick), told = gainsOf(c.ok, !!d.quick).join(', ');
       const tag = c.need ? `<em style="--cc:${CLASSES[c.need].color}" class="need">${CLASSES[c.need].name}${noHero ? ', not in the squad' : ''}</em>` : c.power ? risk >= 100 ? '<em class="sure">Sure to work</em>' : `<em class="risk"><i style="--p:${risk}%"></i>${risk}%</em>` : c.cost ? poor ? `<em>${c.cost} gold, not enough</em>` : `<b class="rd-win less"><img src="/img/v44/r-gold.webp?v=1" alt="" width="22" height="22">−${c.cost}</b>` : '';
-      return `<button class="choice" data-ch="${i}" ${noHero || poor ? 'disabled' : ''}><span>${c.label}</span><span class="rd-row" ${told ? `role="img" aria-label="${told}${risk < 100 ? `. ${risk}%` : ''}${c.cost ? `. ${c.cost} gold` : ''}"` : ''}>${wins}${tag}</span></button>`; }).join('')}</div></div></div>`);
+      return `<button class="choice" data-ch="${i}" ${noHero || poor ? 'disabled' : ''}><span>${c.label}</span><span class="rd-row" ${told ? `role="img" aria-label="${told}${risk < 100 ? `. ${risk}%` : c.cost ? `. Costs ${c.cost} gold` : ''}"` : ''}>${wins}${tag}</span></button>`; }).join('')}</div></div></div>`);
   let settled = false;
   const shut = () => { d.closeModal(m); d.after(); };
   m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape' && (settled || d.quick)) shut(); });

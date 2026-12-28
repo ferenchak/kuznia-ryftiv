@@ -597,6 +597,12 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## Four more painted road events (v135)
+
+- `squad`, `storm`, `stranger` and `wounded` have their own pictures in `public/img/raids`. A return visit uses the picture of the first meeting, so its text must not contradict it (nobody "stands" who sits in the picture).
+- On a phone held sideways the picture is shown whole with the title and text under it, and the answers stand on the right.
+- What an answer costs is a coin with a minus, beside what it brings. "Not enough" stays in words.
+
 ## Clan, guild, raids, goals and gifts with less to read (v134)
 - A bar carries its own count under it ("197 of 1,000"), so no sentence repeats it. The clan's page has no rules in its boxes; they stand behind "?" (`howRows`).
 - Before the clan's cup the guild's one orange button is "Start a run" (its page and its map); from Friday it is the cup. The Centre has the same button until the day's influence is full.
