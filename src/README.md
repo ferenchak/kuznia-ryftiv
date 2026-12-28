@@ -639,6 +639,12 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## A lack is not orange (v153)
+
+- Raids: "more power needed" is a plain button, and hiring from the Market waits (plain) while a party stands at home with its haul.
+- The week's and the month's bars: one press on any prize that is ready takes all that are ready on that bar. A finished week says "All taken" where its button was.
+- The hero of the month's run has no "0" beside a bolt: a price of nothing is not written.
+
 ## The evening of a day (v152)
 
 - Used-up fights: the friendly fight stays, as a plain button. Orange means there is something to win.
