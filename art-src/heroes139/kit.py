@@ -573,4 +573,8 @@ def orysia():  # Danael's slim body: a new head made of the better half of the o
     exec(open(__file__.rsplit('/', 1)[0] + '/orysia.py').read(), globals())
 
 
+def lesya():  # Brunna's plate, Zinael's hooded head, a cape
+    exec(open(__file__.rsplit('/', 1)[0] + '/lesya.py').read(), globals())
+
+
 globals()[who]()

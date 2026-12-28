@@ -1,7 +1,7 @@
 // node calm.mjs hero.glb out.glb [keep=x,y0,y1] [keepz=z0,z1] [to=0.8] [head=1] [pale=0..1] [rough=0..1] [tone=steel] : Tripo bakes the violet rim light of the card into the picture, so one whole side of armour, leather and gloves comes out purple.
 // Those places take the warm dark tone of the rest. Neon (bright and deep, or lit in the glow map) stays, and so does violet cloth:
 // keep: every triangle nearer to the middle than x and between the heights y0 and y1 at rest (a tabard); keepz: the same along a weapon (a violet wrap).
-// The head is left alone (red hair) unless head=1. pale: colourless blown-out plates go back to steel (Danael's gauntlet). rough=0..1: no spot is smoother than this (her armour was a mirror).
+// The head is left alone (red hair) unless head=1. pale: colourless blown-out plates go back to steel (Danael's gauntlet). rough=0..1: no spot is smoother than this (her armour was a mirror). own=0.8: not the parts painted here, below and to the right of that line of the picture.
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
@@ -19,7 +19,7 @@ for (let t = 0; t < I.getCount(); t += 3) {
 }
 const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; let n = 0;
 for (let i = 0; i < w * h; i++) {
-  if (skip[i]) continue; const o = i * 3, r = data[o] / 255, g = data[o + 1] / 255, b = data[o + 2] / 255, v = Math.max(r, g, b), s = v ? 1 - Math.min(r, g, b) / v : 0;
+  if (skip[i] || (opt.own && (i / w > opt.own * h || i % w > opt.own * w))) continue; const o = i * 3, r = data[o] / 255, g = data[o + 1] / 255, b = data[o + 2] / 255, v = Math.max(r, g, b), s = v ? 1 - Math.min(r, g, b) / v : 0;
   const k = step(-0.02, 0.025, b - g) * step(-0.03, 0.02, r - g) * (1 - step(0.72, 0.85, v) * step(0.45, 0.6, s)) * (1 - step(20, 60, lit ? lit[i] : 0)); const q = pale * step(0.5, 0.7, v) * (1 - step(0.18, 0.32, s)) * (1 - k); if (q > 0.01) { const m = 1 + ((0.36 + (v - 0.5) * 0.45) / v - 1) * q; for (let j = 0; j < 3; j++) data[o + j] *= m; } if (k < 0.01) continue; n++;
   const l = (0.3 * r + 0.5 * g + 0.2 * b) * dark; (opt.tone === 'steel' ? [1.02, 0.97, 0.96] : [1.16, 0.97, 0.82]).forEach((c, j) => { data[o + j] += (Math.min(1, l * c) * 255 - data[o + j]) * k; });
 }

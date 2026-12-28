@@ -79,7 +79,6 @@ export const LOOKS: Record<string, Look> = {
   yevka: { head: [woman(0x4a2f24)] },
   taras: { head: [man()], hair: 0x351d12, props: () => [[hairCap(0.05, 21), 'hair', 'Head', 0, 0, 0], ...gorget()] },
   zoryana: { head: [helm(0xb8c4d8)], cloth: 0x6d2338, props: () => [[box(0.26, 0.6, 0.03), 'cloth', 'Hips', 0, -0.25, -0.24, 0.12], [ball(0.05), 'cyan', 'LeftShoulder', 0.17, 0.2, 0]] },
-  lesya: { head: [woman(0x4a2f24, 0.94)], cloth: 0x37264f, props: () => [...wrap(), [cyl(0.045, 0.045, 0.34, 10).rotateZ(1.1), 'bone', 'Spine', 0, 0.05, -0.32], [ring(0.047, 0.012).rotateY(Math.PI / 2).rotateZ(1.1 - Math.PI / 2), 'brass', 'Spine', 0, 0.05, -0.32]] },
   iryna: { head: [], cloth: 0x2c2147, props: () => [...empty(), [ball(0.13, 0.95, 1.15, 0.7), 'steel', 'Head', 0, 0.16, 0.085], ...eyes(0.18, 0.175), [shard(0.06, 0.3), 'crystal', 'Hips', 0.2, -0.1, 0.24]] },
   svit: { head: [], cloth: 0x45308a, props: () => [...empty(0.275), ...eyes(0.18, 0.165, 'cyan', 0.07, 0.036)] },
   fedir: { head: [{ from: 'scout', k: 0.95 }], cloth: 0x4a4029, props: () => [...wrap(), ...([[-0.12, 0.3], [-0.04, 0.1], [0.05, -0.12], [0.13, -0.3]] as const).map(([x, a]): Piece => [box(0.065, 0.8, 0.035), 'plank', 'Spine', x, 0.16, -0.36, 0, 0, a * 0.5]), [box(0.42, 0.05, 0.08), 'leather', 'Spine', 0, 0, -0.36]] },
