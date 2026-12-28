@@ -6,7 +6,7 @@
 .hr-super.nolabel > span:not(.h91) { display: none; }
 .s92 { position: relative; display: block; width: 104px; height: 104px; border-radius: 50%; background: radial-gradient(circle, #171b26 40%, #07090e 74%); background-clip: content-box; padding: 4px; box-sizing: border-box; filter: drop-shadow(0 5px 6px #000b); }
 .s92 > * { position: absolute; }
-.s92 .ic { inset: 16px; width: 72px; height: 72px; border-radius: 50%; object-fit: cover; transform: scale(1.06); filter: grayscale(.8) brightness(.7); }
+.s92 .ic { inset: 16px; width: 72px; height: 72px; border-radius: 50%; object-fit: cover; transform: scale(1.06); filter: grayscale(.9) brightness(.58); }
 .s92 svg, .s92 .rim { inset: 0; width: 100%; height: 100%; }
 .s92 .cd { fill: none; stroke: #f08f35; stroke-width: 4.4; stroke-dasharray: 113; transform: rotate(-90deg); transform-origin: 50% 50%; }
 .hr-super.ready .ic { filter: brightness(1.4) contrast(1.05) saturate(1.1); transition: filter .25s; }
