@@ -13,7 +13,7 @@ import { GUILD_NAMES } from './rivals';
 import { FIRST61, LAST61 } from './names61';
 import { guildCode } from './ledger';
 
-export interface DuelState { renown: number; best: number; wins: number; losses: number; streak: number; day: string; today: number; keyDay?: string; /** the highest rank whose gift has been paid */ paid?: number;
+export interface DuelState { renown: number; best: number; wins: number; losses: number; streak: number; /** v142: fights lost in a row */ low?: number; day: string; today: number; keyDay?: string; /** the highest rank whose gift has been paid */ paid?: number;
   /** a fight that has begun and has no result yet; day: when it began, paid: one of the five, wins: before it */ open?: { hid?: string; name?: string; m: number; day?: string; paid?: boolean; wins?: number };
   /** v59: the three squads that wait. w: how the squad's power is shared among its heroes */ fives?: { m: number; g: number; name: number; ids: string[]; w: number[]; /** v99: their style */ s?: Style; /** v111: the squad of a real base: the name the game gave it, its heroes and their powers */ real?: RealSquad }[]; seed?: number }
 /** One hero of a rival squad. */
@@ -72,9 +72,14 @@ export function reroll(total = 0) {
  *  the rival's rarity; where yours is the very same, theirs is another one of the trade. */
 export function rivalArm(q: Pick<Rival, 'def' | 'tier'>, yours: readonly (string | undefined)[] = []) { const l = ARSENAL[q.def.cls], r = Math.min(3, q.tier); return [l[r], ...l].find(n => !yours.includes(n)) ?? l[r]; }
 const LINE: Role[] = ['tank', 'support', 'damage'], nameText = (n: [number, number]) => `${FIRST61[n[0]]} ${LAST61[n[1]]}`;
+/** v142: fights lost in a row; a save from before has no count: one that lost nearly everything starts with two. */
+export const lostInRow = (d: Pick<DuelState, 'wins' | 'losses' | 'low'>) => d.low ?? (d.wins ? d.losses > d.wins * 3 ? 2 : 0 : d.losses);
+/** v142: what share of the full measure the rivals bring. A recruit has only the plain power of the trade while all five rivals have their own, so every place without a Marshal is worth
+ *  1.5% of the rival's power; and each fight lost in a row takes 4% off, three at the most; a win takes one of them back. The power on the card is the lowered one. */
+export const easeOf = (marshals: number, low: number) => (1 - 0.015 * Math.max(0, 5 - marshals)) * (1 - 0.04 * Math.min(3, Math.max(0, low)));
 /** The three squads, measured against yours: power in step with your total. */
 export function rivals(us: Entry[]): Squad[] {
-  const d = duelState(), n = us.length, total = us.reduce((a, e) => a + e.power, 0), guard = Math.round(us.reduce((a, e) => a + e.guard, 0) / Math.max(1, n)), mark = midMark(us); if (d.fives?.length !== 3 || d.fives.some(f => f.ids.length !== 5 || !f.s || !STYLES[f.s] || f.ids.some(id => !POWERS[id]) || (f.real && !goodReal(f.real)))) reroll(total);
+  const d = duelState(), n = us.length, total = us.reduce((a, e) => a + e.power, 0) * easeOf(us.filter(e => e.hid).length, lostInRow(d)), guard = Math.round(us.reduce((a, e) => a + e.guard, 0) / Math.max(1, n)), mark = midMark(us); if (d.fives?.length !== 3 || d.fives.some(f => f.ids.length !== 5 || !f.s || !STYLES[f.s] || f.ids.some(id => !POWERS[id]) || (f.real && !goodReal(f.real)))) reroll(total);
   return d.fives!.map(f => {
     // what the base brought itself, brought to the exact power of its band, so that no band can be shopped for a weaker one
     if (f.real) { const own = f.real.l.reduce((a, x) => a + x[1], 0), k = total * f.m / own, list = f.real.l.map(([hid, p]): Rival => { const def = HEROES.find(h => h.id === hid)!; return { hid, def, sp: POWERS[hid], tier: (isLegend(hid) ? 4 : Math.min(3, def.rarity)) as Tier, power: Math.max(8, Math.round(p * k)), guard, mark }; }).sort((a, b) => LINE.indexOf(ROLE[a.def.cls]) - LINE.indexOf(ROLE[b.def.cls]));
