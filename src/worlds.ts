@@ -73,6 +73,9 @@ export const systemIx = (d: number) => Math.min(SYSTEMS.length - 1, Math.floor((
 export const systemOf = (d: number) => SYSTEMS[systemIx(d)];
 /** Past the last world (Endless goes on) they come round again. */
 export const worldAt = (d: number) => WORLDS[(Math.max(1, Math.round(d)) - 1) % WORLDS.length];
+/** v122: each star grows its own crystal on the foes: violet, amber, ember, ice, moss light, white gold. 0 is the violet they are painted in. */
+const COATS = [0, 0xff9a1f, 0xff3a22, 0x3aa8ff, 0x6fe85a, 0xffd23a];
+export const coatAt = (d: number) => COATS[systemIx((Math.max(1, Math.round(d)) - 1) % WORLDS.length + 1)];
 /** The Keep level a world needs before the way there opens; only the first world of a system asks. */
 export const keepFor = (d: number) => (d > 1 && (d - 1) % PER_SYSTEM === 0 ? systemOf(d).keep : 1);
 /** Gold and dust a world pays, against the first: steep over the first ten, then gently, so the far stars pay more without printing gold. */

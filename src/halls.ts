@@ -5,13 +5,13 @@ const V = 1, DIR = '/img/v48/';
 export type HallName = 'citadel' | 'cinder' | 'crypt' | 'drowned' | 'glass' | 'engine';
 /** Where the doorway stands in every wall picture (parts of its width and height, from the bottom left). */
 export const DOOR = { x0: 0.389, x1: 0.612, spring: 0.41, top: 0.611 };
-export interface HallArt { crystal: 'violet' | 'ember' | 'ice'; accent: number; sky: number; /** How much light the deck's stone gives back: v98: lit stone is a middle grey in every hall, so a shadow on it can be seen; the figures are still lighter. */ deck: number }
+export interface HallArt { /** v122: what is brighter than this in the deck (veins, pale gold) steps halfway back to it */ calm?: string; crystal: 'violet' | 'ember' | 'ice'; accent: number; sky: number; /** How much light the deck's stone gives back: v98: lit stone is a middle grey in every hall, so a shadow on it can be seen; the figures are still lighter. */ deck: number }
 export const HALLS: Record<HallName, HallArt> = {
   citadel: { crystal: 'ice', accent: 0x3fe6ff, sky: 0x9fb0d0, deck: 0.58 },
   cinder: { crystal: 'ember', accent: 0xff8a3a, sky: 0xc0a898, deck: 1.6 },
   crypt: { crystal: 'violet', accent: 0x5fe0c8, sky: 0xb8b0a0, deck: 0.6 },
   drowned: { crystal: 'ice', accent: 0x4fd8ff, sky: 0x90b8c0, deck: 1.45 },
-  glass: { crystal: 'violet', accent: 0xb06bff, sky: 0xb0a0d8, deck: 1.05 },
+  glass: { crystal: 'violet', accent: 0xb06bff, sky: 0xb0a0d8, deck: 1.05, calm: '#5d4c6e' },
   engine: { crystal: 'ember', accent: 0xffb35a, sky: 0xa8b0bc, deck: 1.3 },
 };
 /** The hall of each world (worlds.ts). */
