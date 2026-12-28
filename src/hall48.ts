@@ -3,6 +3,7 @@
 // and lights it in the room's own colour. The gate's two leaves are cut from the same wall picture and slide into it.
 // Which floor has which hall, and where the pictures are: halls.ts.
 import * as THREE from 'three';
+import { floorOf, layFloor } from './floors122';
 import { DOOR, HALLS, files, pic, type HallArt, type HallName } from './halls';
 
 export { warmHall, type HallName } from './halls';
@@ -40,8 +41,8 @@ export interface PhotoHall {
   accent: { value: THREE.Color };
   /** The arch the rift stands in. */
   arch: { spring: number; top: number };
-  /** Another look at the same stone for the next room. */
-  turn(seed: number): void;
+  /** The floor of the next room (floors122.ts): the n-th since the run began; a guardian has the great seal. */
+  turn(n: number, boss: boolean): void;
   /** 0 shut .. 1 open. */
   gate(o: number): void;
   dispose(): void;
@@ -55,9 +56,14 @@ export function photoHall(scene: THREE.Scene, pics: HallPics, g: HallGeo): Photo
   const add = (geo: THREE.BufferGeometry, m: THREE.Material, cast = false) => { const q = new THREE.Mesh(geo, m); q.receiveShadow = true; q.castShadow = cast; scene.add(q); meshes.push(q); return q; };
   const accent = { value: new THREE.Color(pics.art.accent) }, uLock = { value: new THREE.Color(0xff5a2a) }, uGateK = { value: 0.8 };
 
+  // v122: the floor has a canvas of its own, laid anew for each room; the walls keep the photograph.
+  const runSeed = Math.floor(Math.random() * 1000); let laid = '';
+  const sheet = (w: number, h: number, space: THREE.ColorSpace) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = space; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.anisotropy = g.aniso; texs.push(t); return t; };
+  const rel = nDeck.image as HTMLCanvasElement, fDeck = sheet(pics.deck.naturalWidth, pics.deck.naturalHeight, THREE.SRGBColorSpace), fNorm = sheet(rel.width, rel.height, THREE.NoColorSpace);
+
   // ---------- the deck: one photograph ----------
   // Lit without a gloss: a shine over the whole deck washes the photograph's colours out.
-  const look = { map: tDeck, normalMap: nDeck, normalScale: new THREE.Vector2(RELIEF, RELIEF), vertexColors: true }, floor = new THREE.MeshLambertMaterial(look); mats.push(floor);
+  const look = { map: tDeck, normalMap: nDeck, normalScale: new THREE.Vector2(RELIEF, RELIEF), vertexColors: true }, floor = new THREE.MeshLambertMaterial({ ...look, map: fDeck, normalMap: fNorm }); mats.push(floor);
   const deck = new Sheet(), cx = (xL + xR) / 2, cz = zF + (zN - zF) * 0.55, NX = 10, NZ = 18;
   const shade = (x: number, z: number) => (0.90 + 0.34 * Math.exp(-(((x - cx) / 3.0) ** 2 + ((z - cz) / 6.5) ** 2))) * (0.62 + 0.38 * ss(0, 0.75, Math.min(x - xL, xR - x))) * (0.62 + 0.38 * ss(0, 1.1, z - zF));
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
@@ -128,7 +134,14 @@ export function photoHall(scene: THREE.Scene, pics: HallPics, g: HallGeo): Photo
   const shut = new THREE.Color(0xff5a2a);
   return {
     floor, wall, stone, accent, arch: { spring, top },
-    turn(seed) { const fx = seed & 1 ? -1 : 1, fy = seed & 2 ? -1 : 1; for (const t of [nDeck, tDeck]) { t.repeat.set(fx, fy); t.offset.set(fx < 0 ? 1 : 0, fy < 0 ? 1 : 0); } },
+    turn(n, boss) {
+      const kind = floorOf(n, boss, runSeed), k = `${kind}${n & 1}`, fx = n & 2 ? -1 : 1;
+      if (k !== laid) { // the canvases and their textures are made once and painted over at each door
+        laid = k; const rel = nDeck.image as HTMLCanvasElement;
+        for (const [t, im, r] of [[fDeck, pics.deck, false], [fNorm, rel, true]] as const) { layFloor((t.image as HTMLCanvasElement).getContext('2d')!, im, kind, n + runSeed, r); t.needsUpdate = true; }
+      }
+      for (const t of [fDeck, fNorm]) { t.repeat.set(fx, 1); t.offset.set(fx < 0 ? 1 : 0, 0); }
+    },
     gate(o) {
       const free = ss(0, 0.35, o), part = Math.max(0, Math.min(1, (o - 0.38) / 0.62)), e = part * part * (3 - 2 * part), jolt = part > 0 && part < 1 ? Math.sin(o * 90) * 0.005 : 0;
       uLock.value.copy(shut).lerp(accent.value, free); uGateK.value = 0.8 + 1.8 * free * (1 - part);

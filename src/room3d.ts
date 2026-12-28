@@ -304,7 +304,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   }
   const feet: [number, number, number, number][] = []; // where cover stands: its dark foot on the stone
   function setRoom(list: PropLike[], opt: { chest: boolean; heroCap: number; hall?: boolean; enter?: boolean }) {
-    life.room(opt.hall ?? false); if (opt.enter !== false) hall.turn(++roomN * 5 + 1); // a broken crystal lays the room out again: the floor stays as it was
+    life.room(opt.hall ?? false); if (opt.enter !== false) hall.turn(++roomN, opt.hall ?? false); // a broken crystal lays the room out again: the floor stays as it was
     for (const c of cutouts) c.visible = false; for (const c of casters) c.visible = false;
     let ci = 0; feet.length = 0;
     for (const q of list) {
