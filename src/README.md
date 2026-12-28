@@ -828,3 +828,9 @@ Same bodies, bones and attacks as v133; better shapes and surfaces, no paid gene
 - A run with more than six prizes lays them four in a row. The hero's reveal goes on with "Continue". A lost arena fight has no rank bar.
 - The forge on a sideways phone: from 821 px the strike stands beside the picture, below that it takes the middle of a dark screen; the forged piece stands left, its words and buttons right.
 - How a special room plays is told the first two times (`newTip`, `rift.ts`), then only its name.
+
+## v152: the Glass Abbot in a finished hero's coat
+- `art-src/foes/robe_body.py <hero.glb> robe-body.npz` cuts the cowl, coat and arms out of a hero model (`eos`): no legs, no crumbs, forearms bent forward, hands lengthened. Besides points, faces and colours it holds `k` (the kind of each face, so that hands are ice and buckles metal) and `tip` (where each finger ends and points: the talons are set there). `graft()` in `foes.py` takes both.
+- Around it by hand: torn panels with gold braid, the stole, sleeves, mask, rose window, splinters. Keep splinters few and thin behind the cowl, or the window cannot be read from above.
+- `views.html` draws the abbot without the rows of scales of a beast's hide and with crystals in their own colour, because his sheet is baked from that page.
+- `foes.py` stops with an error and the old files stay: look at its output before judging a picture.
