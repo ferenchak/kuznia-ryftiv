@@ -54,7 +54,7 @@ function panel(h: CHero, n: number, at: number): string {
   const toRift = '<button class="btn sm" data-sq="run">Start a run</button>';
   // what the next level changes, as numbers: power, and at a gold mark what the soldiers do
   const num1 = (k: number) => doesText(h.cls, k).match(/\d+%/)?.[0] ?? String(Math.round(t.step * Math.max(1, k)));
-  const gain = `<p class="sq-gain"><span><small>Power</small> ${lv * GUARD_POWER}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1l6 5-6 5"/></svg><b>${c.next * GUARD_POWER}</b></span>${lv && next === c.next ? `<span><small>${t.name}</small> ${num1(g)}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1l6 5-6 5"/></svg><b>${num1(g + 1)}</b></span>` : ''}</p>`;
+  const gain = `<p class="sq-gain"><span><small>Power</small> ${lv * GUARD_POWER}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1l6 5-6 5"/></svg><b>${c.next * GUARD_POWER}</b></span>${lv && next === c.next ? `<span>${num1(g)}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1l6 5-6 5"/></svg><b>${num1(g + 1)}</b></span>` : ''}</p>`;
   return `<div class="sq-who"><h2>${esc(h.name)}</h2><p>${roleOf(h.cls).name}, ${CLASSES[h.cls].name.toLowerCase()}, level ${h.lvl ?? 1}</p><b class="sq-pw"><span data-pw="${h.id}">${num(G.heroPower(h))}</span><small>Power</small></b></div>
     ${n > 2 && !inRow(h.cls, at) ? `<p class="sq-row off">${roleMark(h.cls)}${rowText(h.cls, at)}</p>` : ''}
     ${levelBox(h)}

@@ -111,3 +111,8 @@
 .sq-gain { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 0; } .sq-gain span { display: inline-flex; align-items: center; gap: 6px; font: 600 16px/1.2 var(--ui); color: #cfd5e2; font-variant-numeric: tabular-nums; } .sq-gain small { font: 500 14px/1.2 var(--ui); color: #aab3c4; } .sq-gain b { color: #7ee0a8; } .sq-gain svg { width: 10px; height: 10px; fill: none; stroke: #8d97ab; stroke-width: 2; }
 .ar-pick li:has(.sq-pwr) { grid-template-columns: 48px minmax(0, 1fr) auto auto; } .sq-pwr { font: 700 18px/1 var(--ui); color: #fff; font-variant-numeric: tabular-nums; } .ar-pick li .btn.sq-swap { width: 48px; min-width: 48px; padding: 0; display: grid; place-items: center; }
 .sq-bar .sq-lack { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; text-align: left; } .sq-bar .sq-lack .btn { width: auto; min-height: 44px; margin: 0; }
+.tn-gains .rl-img { width: 28px; height: 28px; object-fit: contain; }
+/* the haul of a raid: every tile and the button on one screen, also on short and sideways phones */
+.r57-haul .haul-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 14px; }
+@media (max-height: 700px) { .r57-haul.r57-haul { padding: 16px; } .r57-haul h2 { font-size: 24px; margin: 0 0 8px; } .r57-haul .htile { min-height: 0; padding: 6px 4px; } .r57-haul .htile > :first-child { max-width: 48px; max-height: 48px; } }
+@media (max-height: 500px) { .r57-haul .haul-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 6px 0 10px; } .r57-haul .htile > :first-child { max-width: 36px; max-height: 36px; } .r57-haul .r57-won { margin-bottom: 6px; } .r57-haul .r57-won img { width: 32px; height: 32px; } }

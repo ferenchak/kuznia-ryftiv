@@ -79,8 +79,8 @@ function payOut(r: QRaid): Home | null {
 }
 /** A single hero's haul fits into one line. */
 const oneLine = (h: Home): { text: string; gains: Gain[] } => { const top = Math.max(...h.ore.map(o => o[1])) as Rarity;
-  return { text: `Back from ${h.x.name}${h.prize ? `. Today's prize: ${h.prize}` : ''}${h.relic ? `. A relic: ${h.relic.name}` : ''}${h.scroll ? `. A recipe scroll: ${h.scroll}` : ''}`,
-    gains: [{ icon: matImg(h.x.els[0]), n: h.ore.length, name: top ? `ore, best ${RARITY[top].toLowerCase()}` : 'ore' }, { icon: '<i class="coin"></i>', n: h.gold, name: 'gold' }, { icon: '<i class="dust"></i>', n: h.dust, name: 'dust' }] }; };
+  return { text: `Back from ${h.x.name}${h.prize ? `. Today's prize: ${h.prize}` : ''}${h.scroll ? `. A recipe scroll: ${h.scroll}` : ''}`,
+    gains: [{ icon: matImg(h.x.els[0]), n: h.ore.length, name: top ? `ore, best ${RARITY[top].toLowerCase()}` : 'ore' }, { icon: '<i class="coin"></i>', n: h.gold, name: 'gold' }, { icon: '<i class="dust"></i>', n: h.dust, name: 'dust' }, ...(h.relic ? [{ icon: relicImg(h.relic, 'mimg'), n: 1, name: 'relic' }] : [])] }; };
 function showHaul(h: Home) {
   sfx('loot'); d.buzz([30, 30, 80]); const sum = new Map<string, number>(); for (const [el, r] of h.ore) sum.set(`${el}:${r}`, (sum.get(`${el}:${r}`) ?? 0) + 1);
   const tiles = [...sum].sort((a, b) => +b[0].split(':')[1] - +a[0].split(':')[1]);
@@ -96,9 +96,9 @@ export function collectAllRaids() {
   const lines = raids().filter(back).map(payOut).filter((h): h is Home => !!h).map(oneLine); if (lines.length) sfx('loot'); return lines;
 }
 /** What waits at the Raid Gate, on one tap: hauls first, then a question from the road or a guardian. False: nothing is home. */
-export function meetRaid(id?: string): boolean {
+export function meetRaid(id?: string, told = false): boolean {
   const list = raids().filter(r => back(r) && (!id || r.id === id)); if (!list.length) return false;
-  const plain = list.filter(r => !asks(r) && !fights(r)); for (const r of plain) { const h = payOut(r); if (h) { if (r.fight) showHaul(h); else { const t = oneLine(h); sfx('loot'); cx().toast(t.text, h.prize ? 'epic' : 'ok', { gains: t.gains }); } } }
+  const plain = list.filter(r => !asks(r) && !fights(r)); for (const r of plain) { const h = payOut(r); if (h) { if (r.fight || told) showHaul(h); else { const t = oneLine(h); sfx('loot'); cx().toast(t.text, h.prize ? 'epic' : 'ok', { gains: t.gains }); } } }
   if (plain.length) { cx().render(); return true; }
   const r = list[0]; if (asks(r)) question(r); else void fight(r); return true;
 }
@@ -106,7 +106,7 @@ function question(r: QRaid) {
   const crew = r.heroes.map(heroAt);
   askRoad(eventOf(r.ev!)!, { modal: cx().modal, closeModal: cx().closeModal, power: r.power, has: (c: HeroClass) => crew.some(h => h?.cls === c), quick: true, sound: win => sfx(win ? 'good' : 'bad'),
     done: a => { r.got = { ore: roadOre(a.eff), rare: a.eff.rare ?? 0, gold: a.eff.gold ?? 0, scroll: a.eff.scroll }; },
-    after: () => { if (r.got) meetRaid(r.id); cx().render(); } });
+    after: () => { if (r.got) meetRaid(r.id, true); cx().render(); } });
 }
 let clashing = false;
 async function fight(r: QRaid) {
