@@ -37,7 +37,7 @@ export interface FoeKit { has(art: number): boolean; top(art: number): number; m
   upload(arts: number[], gl: THREE.WebGLRenderer): Promise<void>;
   dispose(): void }
 
-const V = 23; // bump with every rebuild of the figures: the server lets browsers keep it for a year
+const V = 24; // bump with every rebuild of the figures: the server lets browsers keep it for a year
 /** The five painted views on one sheet of 3 x 2 squares: front, left, back / right, top. */
 const SKIN_GLSL = /* glsl */`uniform sampler2D uSheet; uniform vec4 uCoat, uBox; uniform float uHas, uLift, uDeep; varying vec4 vSee; varying float vTopW, vTopY; varying vec3 vRaw;
   const float uRelief = .008;
@@ -53,7 +53,7 @@ const smallSheets = () => Math.min(innerWidth, innerHeight) < 700;
 const sheetUrl = (art: number, small: boolean) => `/img/v49/foe-${art}${small && !((art >= 14 && art <= 17 || art >= 22 && art <= 27)) /* a guardian fills a third of a phone: the small sheet smeared on it */ ? '-s' : ''}.webp?v=${SKIN_V}`;
 const kept = new Map<string, Promise<HTMLImageElement>>();
 const keepPic = (u: string) => { let p = kept.get(u); if (!p) { p = new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.decoding = 'async'; i.onload = () => { i.decode().catch(() => { /* drawn later */ }).then(() => res(i)); }; i.onerror = rej; i.src = u; }); kept.set(u, p); p.catch(() => kept.delete(u)); } return p; };
-const SKIN_V = 6; // bump when a sheet changes
+const SKIN_V = 7; // bump when a sheet changes
 const c01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); };
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
@@ -164,7 +164,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
       sh.vertexShader = 'attribute vec4 aSee; attribute float aTop; varying vec4 vSee; varying float vTopW, vTopY; varying vec3 vRaw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSee = aSee; vTopW = aTop; vRaw = position; vTopY = uTop;');
       sh.fragmentShader = SKIN_GLSL + sh.fragmentShader.replace('diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));', `
           float pl; { vec3 pc = skin(pow(vC, vec3(2.2)), pl); { float vi = smoothstep(.06, .34, (min(pc.r, pc.b) - pc.g) / max(max(pc.r, pc.b), .02)) * uCoat.w; pc = mix(pc, uCoat.rgb * (pl * 1.5 + .02), vi); } pc = mix(pc, pc * (.55 + .75 * hu / max(max(hu.r, hu.g), max(hu.b, .05))), (gl + cr) * .55); pc = max(mix(vec3(dot(pc, vec3(.333))), pc, 1.3 + .2 * max(cr, gl)), 0.); cc = pow(pc, vec3(1.18)) * .74 * uLift * (1. - .24 * uDeep) * mix(mix(.62, .84, step(1.01, uLift)), 1.12, smoothstep(.0, .75, vRaw.y / vTopY));
-            if (uDeep > 0.) { float fw = 1. - smoothstep(.010, .030, pw), grain = fn(vec3(q2 * vec2(22., 130.), 2.)) - .5, pit = fn(vO * 46.) - .5, wear = smoothstep(.60, .80, fn(vO * 13. + 4.)); cc *= 1. + min(uDeep, 1.) * fw * (mt * (.34 * grain + .26 * scr - .05 * wear - .46 * seam + .22 * lip) + (1. - mt) * (1. - max(gl, cr)) * (.42 * pit + .22 * grain)); if (uDeep > 1.5) { float ck = abs(fn(vO * vec3(26., 20., 26.) + 3.) - .5), ck2 = abs(fn(vO * 9. + 11.) - .5); cc *= 1. - (1. - max(mt, max(gl, cr))) * (.62 * (1. - smoothstep(.0, .055, ck)) * smoothstep(.45, .6, fn(vO * 7.)) + .40 * (1. - smoothstep(.0, .03, ck2))); cc *= mix(vec3(1.), vec3(.78, .70, .56), (1. - mt) * smoothstep(.5, .75, fn(vO * 5. + 8.))); } /* old bone: cracks, and earth in it */ } } // brushed iron, pores of bone and hide: finer than a painted sheet can hold
+            if (uDeep > 0.) { float fw = 1. - smoothstep(.010, .030, pw), grain = fn(vec3(q2 * vec2(22., 130.), 2.)) - .5, pit = fn(vO * 46.) - .5, wear = smoothstep(.60, .80, fn(vO * 13. + 4.)); cc *= 1. + min(uDeep, 1.) * fw * (mt * (.34 * grain + .26 * scr - .05 * wear - .46 * seam + .22 * lip) + (1. - mt) * (1. - max(gl, cr)) * (.42 * pit + .22 * grain)); if (uDeep > 1.5 && fw > .01) { float ck = abs(fn(vO * vec3(26., 20., 26.) + 3.) - .5), ck2 = abs(fn(vO * 9. + 11.) - .5); cc *= 1. - fw * (1. - max(mt, max(gl, cr))) * (.62 * (1. - smoothstep(.0, .055, ck)) * smoothstep(.45, .6, fn(vO * 7.)) + .40 * (1. - smoothstep(.0, .03, ck2))); } /* old bone: cracks */ } } // brushed iron, pores of bone and hide: finer than a painted sheet can hold
           diffuseColor.rgb = cc * (1.0 - .45 * (gl + fx));`)
         .replace('rim * uRim * .85', 'rim * uRim * .46 * (1. - .45 * uDeep) + (vec3(.20, .18, .21) + uHue * .62) * step(1.01, uLift) * smoothstep(.55, .95, 1. - abs(dot(normalize(normal), normalize(vViewPosition)))) * smoothstep(.1, .7, vN0.y) * .55')
         .replace('+ mt * (.30 * dent', '- mt * .24 * min(uDeep, 1.) + mt * (.30 * dent * (1. - .85 * min(uDeep, 1.))') .replace('cr * (.22 + .30 * uGlow)', 'cr * (.34 + .34 * uGlow)')
@@ -172,7 +172,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
         .replace('float metalnessFactor = mt * .4;', 'float metalnessFactor = mt * .35;')
         .replace('float roughnessFactor = mix(.80, .60, mt);', 'float roughnessFactor = mix(.92, .62, mt) - .16 * smoothstep(.1, .45, pl) * mt;')
         .replace('#include <normal_fragment_maps>', '{ vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), a = cross(dy, normal), b = cross(normal, dx); float h = pl * uRelief, dt = dot(dx, a); vec3 g = sign(dt) * (dFdx(h) * a + dFdy(h) * b); normal = normalize(abs(dt) * normal - g); }'); };
-      const key = 'foe-skin133'; m.customProgramCacheKey = () => key; return m; }
+      const key = 'foe-skin134'; m.customProgramCacheKey = () => key; return m; }
     m.customProgramCacheKey = () => 'foe-fig'; return m;
   };
   // Where a pillar hides a foe, a faint warm shape shows through it, so the player still sees what the bolts fly at.
@@ -250,12 +250,12 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
     }
     /** The great moth hangs upright: four slow wings, the lower pair half a beat late; every act opens or shuts them round the heart. */
     function moth(p: FigPose, w: number, k: number) {
-      const a = s.stride, T0 = p.time + seed, f = T0 * (5.2 + 2.6 * a), wb = sin(f), shut = s.act === 'beat' || s.act === 'burrow' ? w : 0.35 * w, wide = s.act === 'charge' || s.act === 'leap' ? -0.7 * k : k, call = s.act === 'summon' || s.act === 'ring' || s.act === 'beat' || s.act === 'spiral' || s.act === 'rain' ? 1 : 0.45;
+      const a = s.stride, T0 = p.time + seed, f = T0 * (5.2 + 2.6 * a), wb = sin(f), shut = s.act === 'beat' || s.act === 'burrow' ? w : s.act === 'volley' ? 0.95 * k - 0.62 * w : 0.35 * w, fan = s.act === 'volley' ? w : 0, wide = s.act === 'charge' || s.act === 'leap' ? -0.7 * k : k, call = s.act === 'summon' || s.act === 'ring' || s.act === 'beat' || s.act === 'spiral' || s.act === 'rain' ? 1 : 0.45;
       const thud = s.act === 'beat' && k > 0 ? Math.pow(0.5 + 0.5 * cos(p.since < 0.05 || p.charging ? p.time * 12.57 : 0), 4) * k : 0; // the heart: two thuds a second
       for (const [q, m] of [['L', 1], ['R', -1]] as const) {
-        R('wing' + q, 0.10 * a, m * (-0.75 * shut + 0.22 * wide - 0.12 + 0.16 * thud), m * (0.06 + (0.30 + 0.12 * a) * wb * (1 - 0.7 * w) + 0.22 * w + 0.20 * wide)); R('tip' + q, 0, m * (-0.55 * shut + 0.15 * wide), m * (0.22 * sin(f - 0.9) * (1 - 0.6 * w) + 0.12 * wide));
+        R('wing' + q, 0.10 * a, m * (-0.75 * shut + 0.22 * wide - 0.12 + 0.16 * thud), m * (0.06 + (0.30 + 0.12 * a) * wb * (1 - 0.7 * w) + 0.22 * w + 0.42 * fan + 0.20 * wide)); R('tip' + q, 0, m * (-0.55 * shut + 0.15 * wide), m * (0.22 * sin(f - 0.9) * (1 - 0.6 * w) + 0.12 * wide));
         R('low' + q, 0.05, m * (-0.60 * shut + 0.20 * wide - 0.10), m * (-0.04 + 0.22 * sin(f - 1.3) * (1 - 0.6 * w) - 0.22 * w + 0.10 * wide));
-        R('arm' + q, -0.25 - (0.9 * w + 1.5 * k) * call - 0.08 * sin(T0 * 1.4 + m), 0, m * (0.28 + 0.75 * k * call + 0.2 * w)); R('fore' + q, -0.65 - 0.5 * w + 0.45 * k); R('leg' + q, 0.22 + 0.45 * a + 0.06 * sin(T0 * 1.7 + m) - 0.4 * w, 0, m * 0.05); R('shin' + q, 0.45 + 0.35 * w + 0.05 * sin(T0 * 1.7 + m - 1)); }
+        R('arm' + q, -0.25 - (0.9 * w + 1.5 * k) * call - 0.08 * sin(T0 * 1.4 + m), 0, m * (0.28 + 0.75 * k * call + 0.2 * w + 0.95 * fan)); R('fore' + q, -0.65 - 0.5 * w * (1 - fan) + 0.45 * k); /* the swarm: wings thrown back and high, arms open, then one clap forward that shakes it off */ R('leg' + q, 0.22 + 0.45 * a + 0.06 * sin(T0 * 1.7 + m) - 0.4 * w, 0, m * 0.05); R('shin' + q, 0.45 + 0.35 * w + 0.05 * sin(T0 * 1.7 + m - 1)); }
       O('hips', 0, 0.045 - 0.030 * cos(f - 0.5) + 0.05 * w - 0.03 * k, -0.06 * w + 0.05 * k); R('hips', -0.42 + 0.14 * a + 0.16 * w + (s.act === 'charge' || s.act === 'leap' ? 0.75 : 0.16) * k, 0.05 * sin(T0 * 0.8), 0.04 * sin(T0 * 0.6)); R('torso', -0.10 * w - 0.12 * k * call + 0.03 * wb, 0, 0); R('head', 0.28 - 0.12 * a + 0.05 * w - 0.35 * k, 0.16 * sin(T0 * 0.7) * (1 - w), 0.05 * sin(T0 * 0.9)); R('tail', -0.15 - 0.35 * a + 0.35 * w, 0.18 * sin(T0 * 1.6)); R('tail2', 0.10, 0.28 * sin(T0 * 1.6 - 0.9));
     }
     /** The Abbot: no feet, a robe that breathes, a rose window that turns behind the cowl, six splinters on an orbit. */
@@ -462,7 +462,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
          body.scale.set(scale * sq * co, scale * (2 - sq) * (2 - co), scale * sq * co); if (gone > 0 && !p.still) { const y = dying(gone, p.hx, p.hz); if (r.plan !== 'snake') root.position.y += y; }
         const ash = p.still ? gone : c01((gone - FLOOR_AT - 0.02) / (0.98 - FLOOR_AT));
         u.uDis.value = Math.max(ash > 0 ? 0.04 + ash * 0.96 : 0, p.born < 1 ? (1 - born) * 0.55 : 0); u.uEdge.value.setHex(gone > 0 ? 0xff8a3a : 0x3fe6d0);
-        u.uGlow.value = 0.85 + 0.12 * sin(p.time * 3 + seed) * (p.still ? 0 : 1) + 1.9 * w + 1.2 * k; if (gone > 0) u.uGlow.value *= 1 - 0.75 * ease(gone / FLOOR_AT); FLASH.setHex(p.burn > 0.5 ? 0xff9a4a : 0xffffff); u.uFlash.value.set(FLASH.r, FLASH.g, FLASH.b, p.flash * (art >= 14 && art <= 27 ? 0.08 : 1)); /* v129: a guardian is struck several times a second: a full flash made glass of it */
+        u.uGlow.value = 0.85 + 0.12 * sin(p.time * 3 + seed) * (p.still ? 0 : 1) + 1.9 * w + 1.2 * k; if (gone > 0) u.uGlow.value *= 1 - 0.75 * ease(gone / FLOOR_AT); FLASH.setHex(p.burn > 0.5 ? 0xff9a4a : 0xffffff); u.uFlash.value.set(FLASH.r, FLASH.g, FLASH.b, p.flash * (art >= 14 && art <= 27 && p.flash > 0.2 && !(p.gone > 0) ? 0.08 : 1)); /* v129: a guardian is struck several times a second: a full flash made glass of it */
         mesh.castShadow = gone < 0.75 && p.born > 0.3; xray.visible = gone <= 0 && p.born >= 1;
       },
       dispose() { sk.dispose(); mat.dispose(); group.removeFromParent(); },
