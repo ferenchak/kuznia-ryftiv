@@ -540,7 +540,7 @@ def vira():  # Brunna's body, a dark bob, white violet eyes, runed collar, the i
     def cord(pts, r, w):  # a cable with a gilded socket at both ends
         hose('cable', pts, r, c, w, 30, 8)
         for p, q in ((pts[0], pts[1]), (pts[-1], pts[-2])): p, q = np.array(p), np.array(q); d = (q - p) / np.linalg.norm(q - p); e = np.cross(d, [.3, .2, 1.]); e /= np.linalg.norm(e); turned('socket', [(r * 1.7, -.004), (r * 1.9, .016), (r * 1.5, .024), (r, .026)], (p, d, e, np.cross(d, e)), g, w or {n: float(q_) for n, i_ in GI.items() if (q_ := weights(p[None], np.ones(len(Q0), bool))[0, i_]) > .02}, 10)
-    y_, z_ = np.interp(np.linspace(0, 1, 9), [0, .2, .45, .7, 1], [-.046, -.052, -.078, -.112, -.128]), np.interp(np.linspace(0, 1, 9), [0, .2, .45, .7, 1], [.612, .585, .545, .535, .572]); x_ = nd.gaussian_filter1d(nd.maximum_filter1d(np.array([fx(a, b) for a, b in zip(y_, z_)]), 3), .8) + .008; x_[0] -= .012; x_[-1] -= .016; cord(list(zip(x_, y_, z_)), .0070, None)  # from the belt over the hip plate, lying on it
+    y_, z_ = np.interp(np.linspace(0, 1, 9), [0, .2, .45, .7, 1], [-.046, -.050, -.064, -.082, -.094]), np.interp(np.linspace(0, 1, 9), [0, .2, .45, .7, 1], [.612, .590, .562, .556, .578]); x_ = nd.gaussian_filter1d(nd.maximum_filter1d(np.array([fx(a, b) for a, b in zip(y_, z_)]), 3), .8) + .008; x_[0] -= .012; x_[-1] -= .016; cord(list(zip(x_, y_, z_)), .0070, None)  # from the belt over the hip plate, lying on it
     a, b = fx(.080, .755), fx(.108, .690); cord([(a - .006, .080, .755), (a + .014, .083, .750), (max(a, b) + .022, .094, .718), (b + .016, .106, .694), (b - .006, .108, .690)], .0055, G)
     finish((.96, .90), .90)
 
