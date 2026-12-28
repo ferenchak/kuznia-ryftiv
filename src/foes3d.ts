@@ -37,7 +37,7 @@ export interface FoeKit { has(art: number): boolean; top(art: number): number; m
   upload(arts: number[], gl: THREE.WebGLRenderer): Promise<void>;
   dispose(): void }
 
-const V = 15; // bump with every rebuild of the figures: the server lets browsers keep it for a year
+const V = 17; // bump with every rebuild of the figures: the server lets browsers keep it for a year
 /** The five painted views on one sheet of 3 x 2 squares: front, left, back / right, top. */
 const SKIN_GLSL = /* glsl */`uniform sampler2D uSheet; uniform vec4 uCoat, uBox; uniform float uHas, uLift, uDeep; varying vec4 vSee; varying float vTopW, vTopY; varying vec3 vRaw;
   const float uRelief = .008;
@@ -134,7 +134,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
     const box = skinAt.has(art) ? viewOf(geoOf(recs.get(art)!)) : null, uSheet = box ? sheetOf(art) : null;
     const m = new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0, envMapIntensity: 0.6 });
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, u); if (box) Object.assign(sh.uniforms, { uSheet, uCoat, uHas: uSheet!.has, uBox: { value: box }, uLift: { value: BIG(art) ? 1 : 1.32 }, uDeep: { value: art === 23 ? 1.35 : art >= 22 && art <= 27 ? 1 : 0 } });
+      Object.assign(sh.uniforms, u); if (box) Object.assign(sh.uniforms, { uSheet, uCoat, uHas: uSheet!.has, uBox: { value: box }, uLift: { value: BIG(art) ? 1 : 1.32 }, uDeep: { value: art === 23 || art === 22 ? 1.35 : art >= 22 && art <= 27 ? 1 : 0 } });
       sh.vertexShader = 'attribute vec3 aCol; attribute float aMat; uniform float uTop; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vN0 = normal; vC = aCol; vMt = aMat; vO = position; vH = .62 + .62 * smoothstep(.05, .75, position.y / uTop);');
       sh.fragmentShader = 'uniform vec3 uHue, uEdge; uniform float uGlow, uDis, uRim; uniform vec4 uFlash; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + NOISE + sh.fragmentShader
         .replace('#include <color_fragment>', `
@@ -227,7 +227,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
         case 'charge': // v124: down over the front knee, the whole body wound back on one side and rocking, then thrown forward behind the shield arm
           tx += 0.62 * w + 0.45 * k; armL += (art === 6 ? 0.55 : -0.75) * w - (art === 6 ? 1.5 : 0.7) * k; foreL += -0.6 * w + (art === 6 ? 0.4 * k : 0); armR += 1.5 * w + 0.6 * k; tw += (art === 6 ? -0.85 : 0.65) * w + (art === 6 ? 0.45 : 0) * k; hipsY -= 0.12 * w + 0.04 * k; hipsZ += -0.10 * w + 0.03 * w * sin(p.time * 16) + 0.08 * k; head += -0.60 * w - 0.4 * k; spread += 0.25 * w; break;
         case 'bellows': // v128: the furnace leans back and draws breath, then stands over its own belly and pours the fire out
-          tx += -0.42 * w + 0.30 * k + 0.035 * k * sin(p.time * 30); hipsY += 0.03 * w - 0.07 * k; hipsZ += -0.05 * w + 0.04 * k; armL += 0.55 * w + 0.75 * k; armR += 0.55 * w + 0.75 * k; sideL += 0.25 * w + 0.55 * k; sideR += 0.25 * w + 0.55 * k; foreL += -0.5 * w - 0.3 * k; foreR += -0.5 * w - 0.3 * k; head += 0.30 * w - 0.45 * k; break;
+          tx += -0.42 * w - 0.16 * k + 0.035 * k * sin(p.time * 30); hipsY += 0.03 * w - 0.07 * k; hipsZ += -0.05 * w + 0.04 * k; armL += 0.55 * w + 0.75 * k; armR += 0.55 * w + 0.75 * k; sideL += 0.25 * w + 0.55 * k; sideR += 0.25 * w + 0.55 * k; foreL += -0.5 * w - 0.3 * k; foreR += -0.5 * w - 0.3 * k; head += 0.30 * w + 0.10 * k; break;
         default: // lunge: coil back on the heels, then the whole body and both claws go forward
           tx += 0.55 * w + 0.35 * k; hipsY += -0.10 * w + 0.02 * k; hipsZ += -0.06 * w + 0.05 * k; armL += 0.9 * w - 1.9 * k; armR += 0.9 * w - 1.9 * k; foreL += -0.7 * w + 0.7 * k; foreR += -0.7 * w + 0.7 * k; head += -0.6 * w - 0.35 * k; spread += 0.35 * w; legK = 1 - 0.7 * k;
       }

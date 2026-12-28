@@ -35,8 +35,10 @@ void main(){
   vec2 p = vUv; float d = length(p), a = 0.0, heat = 0.0, cover = 0.35, k = vD.y; int kind = int(vD.x + 0.5); vec3 hot = vec3(1.0, 0.95, 0.82), base = vC.rgb;
   if (kind == 0) { a = exp(-d * d * 4.6) * ss(1.0, 0.6, d); heat = ss(0.30, 0.0, d) * 0.55; cover = 0.1; }
   else if (kind == 1) { // a tongue of flame: a drop worn away by noise that runs upwards
-    float y = p.y * 0.5 + 0.5, w = 0.62 * pow(max(0.0, 1.0 - y), 0.55) * ss(-0.02, 0.22, y); float n = n2(vec2(p.x * 2.6 + k * 17.0, y * 2.6 - uT * 2.4 + k * 31.0)) * 0.65 + n2(vec2(p.x * 6.0 + k * 7.0, y * 6.0 - uT * 4.4)) * 0.35;
-    float x = p.x + (n - 0.5) * 0.7 * y, f = 1.0 - abs(x) / max(w, 0.001); a = ss(0.0, 0.55, f + (n - 0.55) * 0.9) * ss(0.0, 0.12, y); heat = ss(0.25, 1.05, f * (1.15 - y) + n * 0.25); hot = mix(vC.rgb * 1.2 + vec3(0.10, 0.16, 0.0), vec3(1.0, 0.86, 0.50), ss(0.55, 1.0, heat)); heat = min(1.0, heat * 1.2); a = a * 0.8 + exp(-d * d * 5.0) * 0.18; cover = 0.62; }
+    // v128: torn by turbulence and run through the colours of a real fire: near white low down, then its own hue, then a dark red tip that lets go in shreds
+    float y = p.y * 0.5 + 0.5, w = 0.66 * pow(max(0.0, 1.0 - y), 0.5) * ss(-0.02, 0.24, y); vec2 q = vec2(p.x * 1.7, y * 1.9 - uT * 1.7) + vec2(k * 17.0, k * 31.0); q += (n2(q * 1.4 + 5.0) - 0.5) * vec2(1.3, 0.7); float n = n2(q * 1.6) * 0.52 + n2(q * 3.6 + vec2(0.0, -uT * 1.5)) * 0.31 + n2(q * 8.0 + vec2(0.0, -uT * 2.0)) * 0.17;
+    float x = p.x + (n - 0.5) * 0.9 * y, f = 1.0 - abs(x) / max(w, 0.001), dn = f * 1.2 + (n - 0.5) * (1.3 + 2.2 * y) - y * y * 0.35; a = ss(0.02, 0.60, dn) * ss(0.0, 0.14, y) * ss(1.0, 0.75, y); float ht = dn * (1.12 - 0.75 * y);
+    base = mix(vC.rgb * vec3(0.52, 0.22, 0.16), vC.rgb * vec3(1.15, 1.05, 0.9), ss(0.05, 0.62, ht)); hot = vec3(1.0, 0.88, 0.56); heat = ss(0.55, 1.25, ht); a = a * 0.92 + exp(-d * d * 5.0) * 0.14; cover = 0.60; }
   else if (kind == 2) { // a splinter of ice: two lit faces and a bright edge
     float w = 0.24 * (1.0 - abs(p.y - (p.y > 0.0 ? 0.0 : 0.0)) * (p.y > 0.0 ? 1.0 : 1.7)), e = w - abs(p.x); a = step(0.0, e) * (p.x > 0.03 * sin(p.y * 9.0) ? 0.45 : 0.85); a += ss(0.05, 0.0, abs(e)) * step(-0.05, e) * 0.8; heat = ss(0.06, 0.0, abs(e)) * 0.8 + 0.25; a += exp(-dot(p * vec2(2.6, 1.3), p * vec2(2.6, 1.3)) * 2.2) * 0.25; hot = mix(base, vec3(1.0), 0.45); cover = 0.85; }
   else if (kind == 3) { vec2 q = abs(p); float r = max(exp(-q.x * 26.0) * ss(1.0, 0.0, q.y), exp(-q.y * 26.0) * ss(1.0, 0.0, q.x)); a = r + exp(-d * d * 9.0) * 0.9; heat = ss(0.35, 1.0, a); cover = 0.05; }
