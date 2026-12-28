@@ -268,7 +268,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
     /** The Engine Knight: four iron legs at a trot, a rider's trunk above them, the key turning in its back and faster when it winds up. */
     function centaur(p: FigPose, w: number, k: number) {
       const a = s.stride, ph = p.phase, T0 = p.time * 1.9 + seed, rn = s.run * a, rear = s.act === 'slam' || s.act === 'roar' || s.act === 'fissure' || s.act === 'leap' || s.act === 'ring' ? 1 : 0, lance = s.act === 'charge' || s.act === 'bounce' || s.act === 'volley' ? 1 : 0, throwG = s.act === 'gears' || s.act === 'combo2' ? 1 : 0, cut = s.act === 'combo' ? 1 : 0;
-      s.spin = (s.spin + p.dt * (1.6 + 2.5 * a + 13 * w)) % (PI * 200); R('key', 0, s.spin, 0); const shake = w * 0.008 * sin(p.time * 52);
+      s.spin = (s.spin + (p.still ? 0 : p.dt) * (1.6 + 2.5 * a + 13 * w)) % (PI * 200); R('key', 0, s.spin, 0); const shake = w * 0.008 * sin(p.time * 52);
       O('body', shake, 0.028 * a * Math.abs(sin(ph)) + 0.006 * sin(T0) * (1 - a) - 0.05 * w * (1 - rear) + 0.06 * w * rear - 0.05 * k, -0.09 * w + 0.09 * k); R('body', -0.05 * a * cos(ph * 2) - (rear ? 0.62 : -0.07) * w + (rear ? 0.16 : 0.05) * k, 0, 0.03 * a * sin(ph)); R('chest', 0.05 * a * cos(ph * 2 + 0.5) + 0.05 * w, 0, 0);
       R('torso', 0.10 * a + 0.20 * rn + 0.02 * sin(T0) - (lance ? -0.38 : 0.20) * w + (rear ? 0.45 : 0.34) * k + rear * 0.30 * w + 0.22 * s.slump, throwG * (0.95 * w - 0.95 * k) + cut * (-0.85 * w + 0.95 * k), 0); R('head', -0.08 * a + 0.12 * w * (lance ? -1.4 : 1) - 0.25 * k + 0.2 * s.slump, 0.18 * sin(T0 * 0.4) * (1 - w) - throwG * 0.6 * w, 0);
       // the right arm carries the lance, the left one the gear

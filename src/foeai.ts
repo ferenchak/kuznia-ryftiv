@@ -109,7 +109,7 @@ export const STYLES: Style[] = [
   { seq: ['bellows', 'leap', 'combo', 'rain'], extra: 'fissure', gait: 'march' }, // The Slag Marshal
   { seq: ['coil', 'summon', 'burrow', 'volley'], extra: 'ring', gait: 'prowl' }, // The Reliquary Mother
   { seq: ['net', 'bounce', 'spiral', 'charge'], extra: 'fissure', gait: 'scuttle' }, // The Lamp-Eater
-  { seq: ['mirror', 'spiral', 'rain', 'combo'], extra: 'ring', gait: 'march' }, // The Glass Abbot
+  { seq: ['mirror', 'combo', 'spiral', 'charge'], extra: 'rain', gait: 'march' }, // The Glass Abbot
   { seq: ['gears', 'charge', 'combo', 'fissure'], extra: 'bounce', gait: 'stalk' }, // The Engine Knight (v98: every guardian opens with a move of its own)
   { seq: ['beat', 'ring', 'summon', 'volley'], extra: 'spiral', gait: 'prowl' }, // The Heartmother
 ];

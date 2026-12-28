@@ -224,7 +224,7 @@ function procLayout(rnd: () => number): LayoutItem[] {
 }
 interface Enemy extends Mind { ph?: number; /** seconds to the next beat of a guardian's second wind */ wind?: number; /** its lunge came close */ near?: boolean; /** seconds left on a harpoon's line, reeled towards the hero */ drag?: number; /** seconds left stitched to its neighbours */ link?: number;
   /** A guardian's moves: a leap (time left in the air, from, to), digging, turning, blows left in a combo, runs left, time spent running in. */
-  /** v127: an act that lasts (its name, seconds left, of how many, the angle it started at, the spot it runs round); a glass double's seconds left */ chan?: BossAtk; chanT?: number; chan0?: number; ca?: number; cx?: number; cy?: number; echo?: number;
+  /** v127: an act that lasts (its name, seconds left, of how many, the angle it started at, the spot it runs round); a glass double's seconds left */ chan?: BossAtk; chanT?: number; chan0?: number; ca?: number; cx?: number; cy?: number; echo?: number; /** it has just stepped among its doubles and will stand open after the throw */ open?: boolean;
   air?: number; sx?: number; sy?: number; tx?: number; ty?: number; dig?: number; spin?: number; spinA?: number; combo?: number; legs?: number; hasteT?: number;
   /** v108: when a power it fears last struck it */ weakAt?: number; k: string; d: EDef; x: number; y: number; hp: number; max: number; slow: number; stun: number; hitCd: number; t: number; poison: number; poisonT: number; intent?: string; intentT?: number; vx?: number; vy?: number; fuse?: number; dead?: boolean; hitFlash?: number; kbx?: number; kby?: number; kbT?: number; touch?: number; chargeT?: number; pop?: number; emerge?: number; hold?: number; g?: Guardian; seqI?: number; enr?: boolean; numFx?: Fx; numAt?: number; burn?: number; burnT?: number; chill?: number; stk?: number; detour?: number; dvx?: number; dvy?: number;
   /** v16 attack state: tell length, recovery left (open to +25% damage), time to the next attack, lunge already hit, spit recoil. */
@@ -325,7 +325,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     // art
     const load = (src: string) => { const i = new Image(); i.decoding = 'async'; i.src = src; return i; };
     const heroImg = load(o.hero.art);
-    const eImg = Array.from({ length: 38 }, (_, i) => i < 18 || i >= 30 ? load(o.enemyArt(i)) : new Image());
+    const eImg = Array.from({ length: 38 }, (_, i) => i < 18 || i > 21 && i < 28 || i >= 30 ? load(o.enemyArt(i)) : new Image());
     const pImg = Array.from({ length: 6 }, (_, i) => load(o.propArt ? o.propArt(i) : ''));
     // The animated 3D hero, when there is one.
     let rig: import('./hero3d').HeroRig | null = null, atkFlag = false, frameDt = 0;
@@ -1614,8 +1614,8 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
           } else if (e.chan) { // v127: an act that lasts: fire swept across the hall, a ring run round the hero, the pull of a heart
             const c = e.chan, was = e.chanT!, left = e.chanT = Math.max(0, was - dt), u = 1 - left / e.chan0!, each = (s: number) => Math.floor(was / s) !== Math.floor(left / s); still = true;
             if (c === 'bellows') { const a = e.ca! + 1.7 * u * (e.side ?? 1), off = Math.atan2(Math.sin(Math.atan2(dy, dx) - a), Math.cos(Math.atan2(dy, dx) - a)); e.vx = Math.cos(a); e.vy = Math.sin(a);
-              if (u > 0.06 && d < 345 && Math.abs(off) < 0.17 + 22 / d) hurt(dmg, e); if (each(0.26)) { const q = 130 + rnd() * 190; spill('fire', e.x + e.vx * q, e.y + e.vy * q, 40, 2, dmgBig * 0.16); snd.foe('foeFire', e.x, 1.3, 0.7); } }
-            else if (c === 'coil') { const s = e.side ?? 1, a = e.ca! + s * 7.4 * u, R0 = Math.hypot(e.sx! - e.cx!, e.sy! - e.cy!), k = clamp(u / 0.18, 0, 1), R = R0 + (168 - R0) * k * k * (3 - 2 * k), [nx, ny] = inRoom(e.cx! + Math.cos(a) * R, e.cy! + Math.sin(a) * R), l = Math.hypot(nx - e.x, ny - e.y); if (l > 0.01) { e.vx = (nx - e.x) / l; e.vy = (ny - e.y) / l; } e.x = nx; e.y = ny; if (u > 0.2 && each(0.25)) spill('acid', e.x, e.y + e.d.r * 0.4, 38, 1.7, dmgBig * 0.16); }
+              if (u > 0.06 && d < 345 && Math.abs(off) < 0.17 + 22 / d && los(e.x, e.y, P.x, P.y)) hurt(dmg, e); if (each(0.26)) { const q = 130 + rnd() * 190; spill('fire', e.x + e.vx * q, e.y + e.vy * q, 40, 2, dmgBig * 0.16); snd.foe('foeFire', e.x, 1.3, 0.7); } }
+            else if (c === 'coil') { const s = e.side ?? 1, R0 = Math.hypot(e.sx! - e.cx!, e.sy! - e.cy!), k0 = Math.max(0.18, Math.abs(R0 - 168) / 700 / e.chan0!), k = clamp(u / k0, 0, 1), a = e.ca! + s * 7.4 * (u < k0 ? u * u / 2 / k0 : u - k0 / 2) / (1 - k0 / 2), R = R0 + (168 - R0) * k * k * (3 - 2 * k), [nx, ny] = inRoom(e.cx! + Math.cos(a) * R, e.cy! + Math.sin(a) * R), l = Math.hypot(nx - e.x, ny - e.y); if (l > 0.01) { e.vx = (nx - e.x) / l; e.vy = (ny - e.y) / l; } e.x = nx; e.y = ny; if (u > k0 && each(0.25)) spill('acid', e.x, e.y + e.d.r * 0.4, 38, 1.7, dmgBig * 0.16); }
             else if (c === 'beat') { e.vx = dx / d; e.vy = dy / d; const now = Math.floor(u * 4), q = u * 4 - now; if (now !== Math.floor((1 - was / e.chan0!) * 4) && left > 0) ffx.throb(e, false); if (now > 0 && q < 0.42 && d > 80) { P.x = clamp(P.x - dx / d * 310 * dt, 40, WW - 40); P.y = clamp(P.y - dy / d * 310 * dt, ROOM_TOP + 20, WH - 40); pushOut(P, P.r); } }
             if (left <= 0) { e.chan = undefined; e.rec = 0.75; e.since = 0;
               if (c === 'coil') { e.rec = 0; e.intent = 'charge'; e.intentT = e.tellD = 0.5; e.legs = 0; e.vx = dx / d; e.vy = dy / d; snd.growl(e); } // the ring is shut: now through the middle of it
@@ -1650,15 +1650,18 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
               else if (it === 'fissure') { for (const da of e.enr ? [-0.45, 0, 0.45] : [0]) for (let i = 0; i < 9; i++) haz.push({ x: e.x + Math.cos(a0 + da) * (70 + i * 62), y: e.y + Math.sin(a0 + da) * (70 + i * 62), r: 44, t: 0.05 + i * 0.07, t0: 0.4, dmg: dmgBig * 0.8, k: 'crag' }); shakeIt(6); }
               else if (it === 'summon') { const kid = o.depth >= 3 ? 'hound' : 'shard'; for (let i = 0; i < (e.d.mini ? 3 : 4); i++) spawn(i < 2 ? kid : 'shard', e.x + (rnd() - 0.5) * 160, e.y + (rnd() - 0.5) * 160); if (in3d()) gfx.call(e); else addFx(e.x, e.y, 130, '#b48cff', 0.5, true); }
               else if (it === 'bellows') { e.side = rnd() < 0.5 ? 1 : -1; e.chan = it; e.chan0 = e.chanT = e.enr ? 1.9 : 1.7; e.ca = a0 - 0.85 * e.side; e.rec = 0; }
-              else if (it === 'coil') { [e.cx, e.cy] = [clamp(P.x, 250, Math.max(250, WW - 250)), clamp(P.y, top + 160, WH - 230)]; e.sx = e.x; e.sy = e.y; e.ca = Math.atan2(e.y - e.cy, e.x - e.cx); e.side = rnd() < 0.5 ? 1 : -1; e.chan = it; e.chan0 = e.chanT = 2.3; e.rec = 0; }
+              else if (it === 'coil') { [e.cx, e.cy] = [clamp(P.x, 250, Math.max(250, WW - 250)), clamp(P.y, top + 160, WH - 230)]; e.sx = e.x; e.sy = e.y; e.ca = Math.atan2(e.y - e.cy, e.x - e.cx); e.side = rnd() < 0.5 ? 1 : -1; e.chan = it; e.chan0 = e.chanT = 1.9 + Math.max(0.41, Math.abs(Math.hypot(e.x - e.cx, e.y - e.cy) - 168) / 700); /* from far away it takes longer to reach the ring, so it can be seen coming */ e.rec = 0; }
               else if (it === 'beat') { e.chan = it; e.chan0 = e.chanT = 2; e.rec = 0; }
               else if (it === 'net') { const n = e.enr ? 5 : 3; for (let i = 0; i < n; i++) { const a = i * 2.2 + e.t, q = i ? 105 : 0, [hx, hy] = inRoom(P.x + P.vx * 0.3 + Math.cos(a) * q, P.y + P.vy * 0.3 + Math.sin(a) * q); haz.push({ x: hx, y: hy, r: 62, t: 0.7 + i * 0.1, t0: 0.7 + i * 0.1, dmg: 0, k: 'net', sx: e.x, sy: e.y, sh: 90, seed: rnd() }); } snd.foe('foeWeb', e.x, 1.3, 0.7);
                 e.intent = 'leap'; e.intentT = e.tellD = 1.05; e.rec = 0; [e.tx, e.ty] = inRoom(P.x, P.y); } // and jumps on whoever is caught
-              else if (it === 'mirror') { ffx.shatter(e.x, e.y, 16); snd.burst(e.x, true); const n = (e.d.mini ? 3 : 4) + (e.enr ? 1 : 0), me = Math.floor(rnd() * n), b = rnd() * 6.28, T = 1.15; for (let i = 0; i < n; i++) { const a = b + i / n * 6.283, [hx, hy] = inRoom(P.x + Math.cos(a) * 235, P.y + Math.sin(a) * 235), l = Math.hypot(P.x - hx, P.y - hy) || 1, vx = (P.x - hx) / l, vy = (P.y - hy) / l; ffx.shatter(hx, hy, 6);
+              else if (it === 'mirror') { ffx.shatter(e.x, e.y, 16); snd.burst(e.x, true); const n = (e.d.mini ? 3 : 4) + (e.enr ? 1 : 0), me = Math.floor(rnd() * n), b = rnd() * 6.28, T = 1.15, put: { x: number; y: number }[] = [];
+                  // each stands clear of the hero and of the others: by a wall or in a corner the next free place round the hero is taken
+                  const spotFor = (i: number) => { let best = { x: P.x, y: P.y - 235 }, far = -1e9; for (let j = 0; j < 32; j++) { const a = b + i / n * 6.283 + (j % 16) * 0.393, R = j < 16 ? 235 : 330, [x, y] = inRoom(P.x + Math.cos(a) * R, P.y + Math.sin(a) * R), q = { x, y }; pushOut(q, e.d.r); const free = Math.min(Math.hypot(q.x - P.x, q.y - P.y) - 180, ...put.map(w => Math.hypot(q.x - w.x, q.y - w.y) - 110)); if (free > far) { best = q; far = free; } if (free >= 0) break; } put.push(best); return best; };
+                  for (let i = 0; i < n; i++) { const { x: hx, y: hy } = spotFor(i), l = Math.hypot(P.x - hx, P.y - hy) || 1, vx = (P.x - hx) / l, vy = (P.y - hy) / l; ffx.shatter(hx, hy, 6);
                   if (i === me) { e.x = hx; e.y = hy; e.vx = vx; e.vy = vy; e.wx = e.wy = 0; } else enemies.push({ k: 'echo', d: { ...e.d, boss: false, mini: false, elite: false }, x: hx, y: hy, hp: e.max * 0.004, max: e.max * 0.004, slow: 0, stun: 0, hitCd: 0, t: e.t + i, poison: 0, poisonT: 0, seqI: 0, echo: T, intent: 'volley', intentT: T, tellD: T, vx, vy }); }
-                e.intent = 'volley'; e.intentT = e.tellD = T; e.rec = 0; }
+                e.intent = 'volley'; e.intentT = e.tellD = T; e.rec = 0; e.open = true; }
               else if (it === 'gears') { const n = e.enr ? 3 : 2; for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * 0.75; saws.push({ x: e.x + Math.cos(a) * 60, y: e.y + Math.sin(a) * 60, vx: Math.cos(a) * 245, vy: Math.sin(a) * 245, r: 32, t: 5, turn: 0, dmg }); } ffx.clank(e.x, e.y); shakeIt(3); }
-              else if (it === 'volley') for (let i = 0; i < 5; i++) foeShot(e.x, e.y, a0 + (i - 2) * 0.22, 240, dmg, 12);
+              else if (it === 'volley') { for (let i = 0; i < 5; i++) foeShot(e.x, e.y, a0 + (i - 2) * 0.22, 240, dmg, 12); if (e.open) { e.open = undefined; e.rec = 1.9; } } // found among the glass: time for a sword to reach it
               else if (it === 'ring') for (let i = 0; i < 10; i++) foeShot(e.x, e.y, i * Math.PI / 5 + e.t, 200, dmg, 12);
               else if (it === 'roar') { blast(190); e.rec = 0.25; e.intentT = 0.3; }
             }
@@ -2383,7 +2386,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     function drawHaz() {
       const hue = guardHue(o.depth);
       for (const e of enemies) if (e.dig && e.dig > 0.6 && e.dig < 1.6 && !e.dead) { at(e.x, e.y); ffx.mound(e, hue); }
-      for (const z of saws) if (seen(z.x, z.y, 120)) { at(z.x, z.y); ffx.saw(z); }
+      for (const z of saws) if (seen(z.x, z.y, 120)) { at(z.x, z.y); ffx.saw(z, frameDt); }
       for (const z of haz) if (seen(z.x, z.y, 200)) { at(z.x, z.y); ffx.haz(z, hue); }
     }
     /** One crystal standing on (x, y): dark ink edge, a lit and a shaded face, in the Rift's violet. rot PI: point down. */
