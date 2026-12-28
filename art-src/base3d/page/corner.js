@@ -163,7 +163,7 @@ const closed = l => l.land >= 0 && lands[l.land].state !== 'open';
   const rings = Array.from({ length: 8 }, () => { const m = new T.Mesh(new T.RingGeometry(1.25, 1.5, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffb35c, transparent: true, opacity: .95, depthTest: false, depthWrite: false })); m.visible = false; m.renderOrder = 5; scene.add(m); return m; });
   const next = d => { for (let j = 0; j < d.heaps; j++) { const q = cover(d, j).userData; if (!q.off && !q.due) return j; } return -1; };
   function call(d, j) {      // one order after another; without him, or with less motion, the heap falls at once
-    const p = cover(d, j); if (!p?.visible || p.userData.off || p.userData.due) return; if (!man.h || calm) return breakHeap(d, j); p.userData.due = true; const a = p.userData.at, m = rings[j]; m.position.set(a[0], a[2] + .5, -a[1]); m.visible = true; man.go.push({ d, j, at: a }); mark();
+    const p = cover(d, j); if (!p?.visible || p.userData.off || p.userData.due) return; if (!man.h || !man.at || calm) return breakHeap(d, j); p.userData.due = true; const a = p.userData.at, m = rings[j]; m.position.set(a[0], a[2] + .5, -a[1]); m.visible = true; man.go.push({ d, j, at: a }); mark();
   }
   function enter(d) { if (!man.h) return; const g = cover(d, 'g').userData.at; if (!man.at || man.land !== d.i) man.at = [g[0], g[1]]; man.land = d.i; man.act = null; man.z = d.z; man.go = [{ d, at: [g[0] + (d.at[0] - g[0]) * .3, g[1] + (d.at[1] - g[1]) * .3] }]; if (calm) { man.at = [...man.go[0].at]; man.go = []; } man.h.root.visible = foot.visible = true; }
   function stride(dt) {
@@ -184,7 +184,7 @@ const closed = l => l.land >= 0 && lands[l.land].state !== 'open';
   function siege(d) {      // the first tap: he runs down the street and leaps on the gate; every tap after that is a blow
     choose(null, ''); const a = gateAt(d); if (d.state === 'shut') { d.state = 'siege'; d.hp = BLOWS; near(d); to.zoom = 2.3 * (H > W ? 1 : .85); to.x = 0; to.y = a[1] + 2.6; tell('Ворог тримає браму. Тисніть, поки Durgan не зібʼє замок.');
       if (man.h && !calm) { man.at = [a[0], a[1] + 9]; man.z = a[2]; man.land = d.i; man.act = null; man.go = [{ d: { z: a[2] }, at: [a[0], a[1] + 3.2] }, { leap: [a[0], a[1] - .5, a[2] + 4.55] }]; man.h.root.visible = foot.visible = true; } }
-    if (d.state !== 'siege' || (d.due = (d.due ?? 0) + 1) > BLOWS) return; if (man.h && !calm) man.go.push({ smite: () => blowOn(d) }); else blowOn(d); mark();
+    if (d.state !== 'siege' || (d.due = (d.due ?? 0) + 1) > BLOWS) return; if (man.h && man.at && !calm) man.go.push({ smite: () => blowOn(d) }); else blowOn(d); mark();
   }
   function blowOn(d) {
     const p = cover(d, 'g'), a = gateAt(d); d.hp--; dust(a[0], a[1] - 1.4, a[2] + 3.4, 2.2, 7); strikeAt(a[0], a[1] - 1.6, a[2] + 4.2); if (!d.hp) return gateOf(d);

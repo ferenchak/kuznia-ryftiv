@@ -14,3 +14,8 @@ R("  let size0; const man = { at: null,","""  const beams = [-2.45, 2.45].map(x 
 R("    burn(t); step();","    burn(t); light(t, Math.min(.05, dt / 1000)); step();")
 R("shine(flash, a[0], a[1] - 1.6, a[2] + 3, 15, 800);","shine(flash, a[0], a[1] - 1.6, a[2] + 3, 15, 800); if (!calm) { beamAt = [...a]; beamWon = 1; }")
 open(D+'corner.js','w').write(s)
+# the smith may finish loading in the middle of a siege: until he stands somewhere, a blow and a heap do not wait for him
+s=open(D+'corner.js').read()
+R("if (man.h && !calm) man.go.push({ smite:","if (man.h && man.at && !calm) man.go.push({ smite:")
+R("if (!man.h || calm) return breakHeap(d, j);","if (!man.h || !man.at || calm) return breakHeap(d, j);")
+open(D+'corner.js','w').write(s)
