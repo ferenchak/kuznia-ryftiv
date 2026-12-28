@@ -94,6 +94,6 @@ export const GEAR: Record<string, Gear> = {
   stepan: { weapon: 'stepan-mace', shield: 'stepan-shield', run: 1.25, runShield: 1 },
 }; // the maces, shields and the syringe of the others wait in git, commit 0dddc6a, until those heroes have bodies of their own
 /** Raise it when a file in public/models changes: the browsers keep them for long. */
-export const OWN_V = 18;
+export const OWN_V = 19;
 /** v78: the hero stands a little larger than the room's scale, so the eye finds him; what can hit him has not grown. */
 export const HERO_K = 1.15;

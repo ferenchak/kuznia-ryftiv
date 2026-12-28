@@ -839,3 +839,9 @@ Same bodies, bones and attacks as v133; better shapes and surfaces, no paid gene
 - `bash art-src/heroes139/kit.sh orysia` (`heroes139/orysia.py`), no model service, no credits: Danael's rigged body, own head and gauntlets, smoke pistol in the right hand, Oversmoke lantern in the left. An old sleeve must be shrunk inside a new gauntlet, or it comes through when the arm bends.
 - A card repainted by an image model comes back softer than the old one. `art-src/heroes154/sharp.py` bends the old sharp card onto the new pose (affine from matching points, then optical flow) and `hand.py` keeps the new picture only where something changed (her fist and pistol). Then `heroes124/cards.py`; `EDGE` there leaves air beside a weapon that would touch the border.
 - The Old Vixen's repainted card is held: her pose changed too much for this, and two thirds of the fine detail is lost.
+
+## v155: Lethiel, one head put on another body
+- `bash art-src/heroes139/kit.sh lesya` (`heroes139/lesya.py`), no credits: Brunna's plate with narrower shoulders, the hooded head of Zinael's body grafted on it (`/tmp/w/zina-p.glb`, with its own squares of the atlas at x >= 2052), a cape, the standing collar of the card, a satchel and two flasks made there.
+- `own=0.8` in `calm.mjs` and `finish.mjs` leaves alone what is painted below or to the right of that line of the atlas. Without it the violet cape turns to steel.
+- A cape follows the legs only a little (weight .22) and bulges back at the knee, or the raised heel goes through it.
+- Her card is still the old one, without the pen in her hand.
