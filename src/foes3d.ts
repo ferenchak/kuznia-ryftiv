@@ -37,7 +37,7 @@ export interface FoeKit { has(art: number): boolean; top(art: number): number; m
   upload(arts: number[], gl: THREE.WebGLRenderer): Promise<void>;
   dispose(): void }
 
-const V = 26; // bump with every rebuild of the figures: the server lets browsers keep it for a year
+const V = 27; // bump with every rebuild of the figures: the server lets browsers keep it for a year
 /** The five painted views on one sheet of 3 x 2 squares: front, left, back / right, top. */
 const SKIN_GLSL = /* glsl */`uniform sampler2D uSheet; uniform vec4 uCoat, uBox; uniform float uHas, uLift, uDeep; varying vec4 vSee; varying float vTopW, vTopY; varying vec3 vRaw;
   const float uRelief = .008;
@@ -53,7 +53,7 @@ const smallSheets = () => Math.min(innerWidth, innerHeight) < 700;
 const sheetUrl = (art: number, small: boolean) => `/img/v49/foe-${art}${small && !((art >= 14 && art <= 17 || art >= 22 && art <= 27)) /* a guardian fills a third of a phone: the small sheet smeared on it */ ? '-s' : ''}.webp?v=${SKIN_V}`;
 const kept = new Map<string, Promise<HTMLImageElement>>();
 const keepPic = (u: string) => { let p = kept.get(u); if (!p) { p = new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.decoding = 'async'; i.onload = () => { i.decode().catch(() => { /* drawn later */ }).then(() => res(i)); }; i.onerror = rej; i.src = u; }); kept.set(u, p); p.catch(() => kept.delete(u)); } return p; };
-const SKIN_V = 9; // bump when a sheet changes
+const SKIN_V = 10; // bump when a sheet changes
 const c01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); };
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
@@ -256,7 +256,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
       for (const [q, m] of [['L', 1], ['R', -1]] as const) {
         R('wing' + q, 0.10 * a, m * (-0.75 * shut + 0.22 * wide - 0.12 + 0.16 * thud), m * (0.06 + (0.30 + 0.12 * a) * wb * (1 - 0.7 * w) + 0.22 * w + 0.42 * fan + 0.20 * wide)); R('tip' + q, 0, m * (-0.55 * shut + 0.15 * wide), m * (0.22 * sin(f - 0.9) * (1 - 0.6 * w) + 0.12 * wide));
         R('low' + q, 0.05, m * (-0.60 * shut + 0.20 * wide - 0.10), m * (-0.04 + 0.22 * sin(f - 1.3) * (1 - 0.6 * w) - 0.22 * w + 0.10 * wide));
-        R('arm' + q, -0.25 - (0.9 * w + 1.5 * k) * call - 0.08 * sin(T0 * 1.4 + m), 0, m * (0.28 + 0.75 * k * call + 0.2 * w + 0.95 * fan)); R('fore' + q, -0.65 - 0.5 * w * (1 - fan) + 0.45 * k); /* the swarm: wings thrown back and high, arms open, then one clap forward that shakes it off */ R('leg' + q, 0.22 + 0.45 * a + 0.06 * sin(T0 * 1.7 + m) - 0.4 * w, 0, m * 0.05); R('shin' + q, 0.45 + 0.35 * w + 0.05 * sin(T0 * 1.7 + m - 1)); }
+        R('arm' + q, -0.25 - (0.9 * w + 1.5 * k) * call - 0.08 * sin(T0 * 1.4 + m), 0, m * (0.28 + 0.75 * k * call + 0.2 * w + 0.45 * fan)); R('fore' + q, -0.65 - 0.5 * w * (1 - fan) - 1.05 * fan + 0.45 * k); /* the swarm: wings thrown back and high, arms open, then one clap forward that shakes it off */ R('leg' + q, 0.22 + 0.45 * a + 0.06 * sin(T0 * 1.7 + m) - 0.4 * w, 0, m * 0.05); R('shin' + q, 0.45 + 0.35 * w + 0.05 * sin(T0 * 1.7 + m - 1)); }
       O('hips', 0, 0.045 - 0.030 * cos(f - 0.5) + 0.05 * w - 0.03 * k, -0.06 * w + 0.05 * k); R('hips', -0.42 + 0.14 * a + 0.16 * w + (s.act === 'charge' || s.act === 'leap' ? 0.75 : 0.16) * k, 0.05 * sin(T0 * 0.8), 0.04 * sin(T0 * 0.6)); R('torso', -0.10 * w - 0.12 * k * call + 0.03 * wb, 0, 0); R('head', 0.28 - 0.12 * a + 0.05 * w - 0.35 * k, 0.16 * sin(T0 * 0.7) * (1 - w), 0.05 * sin(T0 * 0.9)); R('tail', -0.15 - 0.35 * a + 0.35 * w, 0.18 * sin(T0 * 1.6)); R('tail2', 0.10, 0.28 * sin(T0 * 1.6 - 0.9));
     }
     /** The Abbot: no feet, a robe that breathes, a rose window that turns behind the cowl, six splinters on an orbit. */
