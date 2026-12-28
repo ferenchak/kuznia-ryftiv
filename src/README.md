@@ -606,6 +606,9 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **True size**: `attacks.html` shows a guardian at the size it has in a fight; before, they stood at half of it. `lightsOf(e)` in `foefx.ts` scales a guardian's effects to its body.
 - **Touch**: `crash()` is what one sees when a charge lands; `smash()` is what follows a slam. Contact with the serpent does not hurt while it runs the ring, nor for half a second after; gears do not cut for the first quarter of a second; the heartbeat never pulls a hero into contact.
 - **Surface**: `uDeep` in `foes3d.ts` adds what a painted sheet cannot hold: 1 for steel and hide, 1.35 for the furnace, 1.7 for old bone (pale, with cracks). Phones get the full sheets for guardians only.
+- **Paint keeps to its part**: where the sheet and the part's own colour disagree, the shader takes the light of the paint and the colour of the part. Gold trim no longer runs onto cloth, plate or bone.
+- **Glass doubles**: `uDis = -1` turns the abbot (art 25) to glass. His blending is always on, so no new program is built in a fight. They stand on an arc that leaves the side of the camera open.
+- **Weight**: `K54.crack` under every heavy blow; a charge that lands stops a step short; the serpent breaks the stones in its way (`crush`), with `rubble()`.
 - **Is a guardian fair?** `art-src/balance/autopilot.html?debug3d&room=20`, `pilot({ depth, cls, strong: 2.5, grace: .95 })`: `bossSecs` and `hurt` against the version before.
 - `tests/bosses128.test.mjs` holds these rules.
 
