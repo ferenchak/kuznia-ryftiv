@@ -203,4 +203,27 @@ def stepan(src):
     m.lathe([[.06, .755], [.06, .79], [0, .8]], steel, 12); m.save('stepan-mace', 200, metal=.25, rough=.7, meta={'tip': [0, 0, .75]})
 
 
-bohdan(); halyna(); vovk(); bila(); stepan(sys.argv[1])
+def marta():
+    """Stitch-9's long syringe. The card is turned so that the axis lies level; every ring of it takes its own strip of the picture, front and back alike.
+    st: x along the axis, top and bottom edge, in the turned picture; `take` is where the paint comes from when a glove covers the place."""
+    c = Image.new('RGBA', (900, 1180)); c.paste(Image.open(H + 'marta.webp').convert('RGBA')); im = c.rotate(-42.669, resample=Image.BICUBIC, center=(75, 640), translate=(-25, -440)).crop((0, 0, 860, 400)).resize((1720, 800), Image.LANCZOS)
+    m = Model(dict(all=(im, (40, 200, 1720, 460), (0, 0, 1680, 260))), (1680, 260)); m.fire = 1; Q = 1200.; zero = 570; n = 18; a = np.linspace(0, 2 * np.pi, n + 1)
+    def ring(x0, t0, b0, x1, t1, b1, take=None, r=(1, 1)):
+        g, uv = np.zeros((2, n + 1, 3)), np.zeros((2, n + 1, 2))
+        for k, (x, t, b, s) in enumerate(((x0, t0, b0, r[0]), (x1, t1, b1, r[1]))):
+            h = (b - t) / 2; g[k, :, 0] = np.sin(a) * h * s / Q; g[k, :, 1] = np.cos(a) * h * s / Q; g[k, :, 2] = (x - zero) / Q
+            px, pt, pb = (x, t, b) if take is None else take[k]; uv[k] = m.uv('all', np.full(n + 1, px), (pt + pb) / 2 - np.cos(a) * (pb - pt) / 2 * .93)
+        m.grid(g, uv, out=(0, 0, ((x0 + x1) / 2 - zero) / Q) if abs(x1 - x0) > 3 else None, flip=abs(x1 - x0) <= 3 and (b1 - t1) * r[1] < (b0 - t0) * r[0])
+    knob = [(46, 390, 398), (58, 356, 432), (80, 345, 446), (110, 343, 446), (140, 354, 434), (162, 364, 422)]
+    for p, q in zip(knob[:-1], knob[1:]): ring(*p, *q)
+    ring(164, 358, 422, 244, 355, 420); ring(244, 355, 420, 245, 366, 404)
+    ring(245, 364, 405, 470, 352, 398, r=(1.5, 1.5)); ring(470, 352, 398, 662, 352, 398, take=((262, 364, 404), (468, 353, 398)), r=(1.4, 1.4))
+    ring(662, 338, 404, 704, 322, 424); ring(704, 322, 424, 706, 292, 440); ring(706, 292, 440, 772, 292, 440); ring(772, 299, 434, 834, 299, 434); ring(834, 292, 436, 850, 292, 436); ring(850, 300, 428, 1118, 298, 428)
+    ring(1118, 298, 428, 1120, 284, 446); ring(1120, 284, 446, 1150, 284, 446); ring(1150, 290, 442, 1194, 290, 442); ring(1194, 284, 448, 1216, 288, 450); ring(1216, 288, 450, 1218, 340, 402)
+    ring(1218, 340, 402, 1392, 340, 402, take=((262, 364, 404), (468, 353, 398)), r=(1.05, 1.05)); ring(1392, 340, 402, 1394, 350, 452, r=(1.05, .9))
+    ring(1394, 350, 452, 1434, 350, 452, r=(.9, .9)); ring(1434, 354, 446, 1450, 354, 446, r=(.9, .9)); ring(1450, 360, 442, 1500, 384, 426, r=(.9, .9)); ring(1500, 388, 416, 1546, 390, 412); ring(1546, 396, 406, 1702, 399, 402)
+    # the hose of the card is left out: the front hand closes just there, and it came out between the fingers
+    m.save('marta-syringe', 60, meta={'tip': [0, 0, .94], 'sup': [0, 0, .62]})
+
+
+bohdan(); halyna(); marta(); vovk(); bila(); stepan(sys.argv[1])

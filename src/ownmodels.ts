@@ -68,11 +68,12 @@ export const OWN: Record<string, OwnModel> = {
   nyx: { weapon: 'nyx-staff', run: 1.2, eyes: { y: 0.07, z: 0.13, x: 0.035, r: 0.014, color: 0x7ff6ff } },
 };
 /** v128: heroes who still fight in the class body, with the weapon (and the shield) of their own card in its hands (art-src/heroes127/gear.py). */
-export interface Gear { weapon: string; shield?: string; /** their sizes in a run */ run: number; runShield?: number }
+export interface Gear { weapon: string; shield?: string; /** their sizes in a run */ run: number; runShield?: number; /** v129: carried across the body and struck from the hip, both hands on it (see OwnModel) */ two?: boolean }
 export const GEAR: Record<string, Gear> = {
   bohdan: { weapon: 'bohdan-mace', shield: 'bohdan-shield', run: 1.3, runShield: 1.05 },
   halyna: { weapon: 'halyna-mace', shield: 'halyna-shield', run: 1.3, runShield: 1 },
   bila: { weapon: 'bila-bow', run: 1.3 }, vovk: { weapon: 'vovk-bow', run: 1.35 },
+  marta: { weapon: 'marta-syringe', run: 1.25, two: true },
   stepan: { weapon: 'stepan-mace', shield: 'stepan-shield', run: 1.3, runShield: 1.15 },
 };
 /** Raise it when a file in public/models changes: the browsers keep them for long. */

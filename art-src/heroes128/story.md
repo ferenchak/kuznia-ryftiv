@@ -32,3 +32,5 @@ Lumiel, Old Alder and Skarn first as a trial for the owner: they have no battle 
 Two reference pictures: the old card (who the hero is) and the hero's own battle model in the standing pose from the "three" side
 (`grip.html?ids=<id>&m=stand&v=three`, how the weapon is held and how it is built). With the card alone the painter invents the weapon:
 Wren's crossbow came out with one limb. Say in words which hand is where, and which parts of the weapon must be seen.
+Canva gives about one picture an hour, shared by all threads. So two heroes go on one wide picture, side by side with a wide empty gap
+(16:9 comes out near 2720 x 1536, enough for two cards), and each half is then cut like a single card.
