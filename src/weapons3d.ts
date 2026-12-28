@@ -878,7 +878,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       if (opts.own?.two && wA) pose = { ...pose, ...mix(pose, { ...pose, m: [pose.m[0] - 0.5, 0.26, pose.m[2] - 0.32], d: [1, -0.4, pose.d[2]], wo: 1, sup: 1, op: [-0.1, -1, -0.7] }, wA) };
       if (!opts.own?.one && opts.own?.out) pose = { ...pose, m: [pose.m[0], pose.m[1] + opts.own.out, pose.m[2]] };
       else if (opts.own?.out) { const o = opts.own.out; pose = { ...pose, m: [pose.m[0] + o * 0.5, pose.m[1] + o, pose.m[2]], d: [pose.d[0], pose.d[1] + (kind === 'staff' ? 0 : o * 0.6), pose.d[2]] }; }
-      if (opts.own && opts.gear?.shield && wA) pose = { ...pose, m: [pose.m[0], pose.m[1] + (Math.max(pose.m[1], 0.8) - pose.m[1]) * wA, pose.m[2]], d: [pose.d[0], pose.d[1] + (Math.max(pose.d[1], 0.1) - pose.d[1]) * wA, pose.d[2]] }; // v138: a tall shield covers the other half of the body: the blow stays on its own side and never goes through the plate
+      if (opts.own && opts.gear?.shield && wA) pose = { ...pose, m: [pose.m[0], pose.m[1] + (Math.max(pose.m[1], 0.8) - pose.m[1]) * wA, pose.m[2]], d: [pose.d[0], pose.d[1] + (Math.max(pose.d[1], 0.1) - pose.d[1]) * wA, pose.d[2]] }; // v139: a tall shield covers the other half of the body: the blow stays on its own side and never goes through the plate
       if (opts.own?.edge) pose = { ...pose, up: null, m: [pose.m[0] - opts.own.edge * 0.45 * Math.max(0, Math.min(1, pose.d[0] * 8)), pose.m[1], pose.m[2]], d: [pose.d[0] + opts.own.edge * Math.max(0, Math.min(1, pose.d[0] * 8)), pose.d[1], pose.d[2]] };
       if (opts.own?.bend !== undefined && pose.bn) pose = { ...pose, bn: pose.bn * opts.own.bend };
       if (opts.own?.high) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] + opts.own.high * (1 - wA)] };

@@ -65,7 +65,7 @@ export const OWN: Record<string, OwnModel> = {
   ruzha: { weapon: 'ruzha-staff', run: 1.1, low: 0.16, strike: 0.15, fist: { r: [0.46, 0.86, 0.22, 0.6], l: [-0.13, 0.92, 0.38] } },
   yevka: { weapon: 'yevka-hammer', run: 1.12, fist: { r: [0.09, 0.98, 0.16, 0.6, 0, -1.1, 0.5] } },
   taras: { weapon: 'taras-hammer', run: 1.08, out: 0.18, fist: { r: [0.84, 0.31, -0.45, 0.6, 0, -0.35] } },
-  bohdan: { weapon: 'bohdan-mace', run: 1.3, one: true, out: 0.22, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v138: Gorhak's body with the helm, the paint and the finials of Belthar's card (art-src/heroes138/bohdan.py)
+  bohdan: { weapon: 'bohdan-mace', run: 1.3, one: true, out: 0.22, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v139: Gorhak's body with the helm, the paint and the finials of Belthar's card (art-src/heroes139/bohdan.py)
   vovk: { weapon: 'vovk-bow', run: 1.25, clear: 0.55, low: 0.12, draw: [0.2, 0.84], fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v137: Gorhak's own body from Tripo, the rig made here
   bila: { weapon: 'bila-bow', run: 1.3, clear: 0.5, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v137: Strixa's own body from Tripo, the rig made here (heroes130/rig.py)
   danka: { weapon: 'danka-harpoon', run: 1.2, one: true, prop: true, strike: 0.14, fist: { r: [0.7, 0.64, -0.32, 0.6], l: [-0.88, 0, 0.48] } },

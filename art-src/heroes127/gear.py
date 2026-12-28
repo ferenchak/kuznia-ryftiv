@@ -94,7 +94,7 @@ def three(L, M, R, u): return np.where(u < .5, L + (M - L) * u * 2, M + (R - M) 
 
 def bohdan():
     im = Image.open(H + 'bohdan.webp').convert('RGBA'); S = lambda p: [(t, 482 + x / 1.4, 180 + y / 1.4) for t, x, y in p]
-    # v138: the bell is a real one, so the plate behind it is bare: its outline on the card is filled with the dark panel of the arch
+    # v139: the bell is a real one, so the plate behind it is bare: its outline on the card is filled with the dark panel of the arch
     bell = Image.new('L', im.size, 0); d = ImageDraw.Draw(bell); d.polygon([(698, 438), (746, 438), (750, 490), (784, 512), (788, 560), (802, 610), (832, 660), (828, 690), (774, 692), (770, 710), (730, 710), (728, 694), (650, 688), (650, 664), (672, 610), (676, 520), (694, 500), (694, 470)], fill=255)
     grain = Image.effect_noise(im.size, 14).filter(ImageFilter.GaussianBlur(1)).convert('L'); g = np.asarray(grain).astype(float)[..., None] - 128; bare = im.copy(); bare.paste(Image.fromarray(np.clip(np.array([44, 39, 41]) + g * .5, 0, 255).astype(np.uint8)), (0, 0), bell.filter(ImageFilter.GaussianBlur(2)))
     m = Model(dict(face=(bare, (482, 220, 850, 1050), (0, 0, 454, 1024)), bell=(im, (650, 430, 830, 710), (454, 0, 360, 560))))

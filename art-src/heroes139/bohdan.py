@@ -1,4 +1,4 @@
-# python3 bohdan.py vovk-rig.glb card.webp out.glb : Belthar out of what is already paid for, no credits (v138).
+# python3 bohdan.py vovk-rig.glb card.webp out.glb : Belthar out of what is already paid for, no credits (v139).
 # The body and skeleton are Gorhak's own (heroes130/rig.py); off comes the head, on go a helm shaped after the card and the gold finials of the shoulders,
 # and the front of the armour takes its paint from the card, which stands in the same pose. Blender axes: x forward, y to the hero's left, z up, one unit high.
 import sys
