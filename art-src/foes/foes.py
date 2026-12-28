@@ -1173,7 +1173,7 @@ def chitin(c):                                   # a hero's plate as the moth qu
     return ((g * np.array([1.75, .92, 1.10]) + np.array([.035, .006, .014])) * (1 - warm) + c * np.array([1.55, 1.28, .95]) * warm) * (1 - cold) * (1 - vio) + np.array([[.95, .20, .16]]) * cold * (.4 + g) + np.array([[.52, .07, .12]]) * vio
 
 def heartmoth():                                 # the Heartmother: a tall body that hangs in the air, four great wings, the Heart beating behind open ribs
-    d_ = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'queen-body.npz')); J = d_['j']; BODY = lambda p: np.asarray(p) * np.array([.70, .76, .78]) + np.array([0, -.035, -.262])      # v155: torso and arms are a slender hero's
+    d_ = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'queen-body.npz')); J = d_['j']; BODY = lambda p: np.asarray(p) * np.array([.70, .76, .78]) + np.array([0, -.035, -.262])      # v156: torso and arms are a slender hero's
     foe(27, 'heartmoth', 'flyer'); biped(.52, .15, .86, .055, .94, el_=(.09, -.06), hand=.03)
     for k, n in ((0, 'armL'), (1, 'foreL'), (3, 'armR'), (4, 'foreR')): F.bones[idx(n)] = (*F.bones[idx(n)][:2], tuple(BODY(J[k])))
     bone('tail', 'hips', (0, .05, .48)); bone('tail2', 'tail', (0, .13, .30))

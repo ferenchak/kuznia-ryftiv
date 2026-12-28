@@ -88,7 +88,7 @@ def tint(art, im):
 OWN = {23: 1., 25: .85, 26: .95, 27: .9} # how much of its built colour a part keeps where the paint does not say otherwise
 lift_own = lambda new, col, k: new * (1 - k) + col[:, ::-1].astype(float) * k
 
-APART = {27: ('foreL', 'foreR')} # v155: parts that hang before another part keep the colours they were built in, or both would carry the same picture
+APART = {27: ('foreL', 'foreR')} # v156: parts that hang before another part keep the colours they were built in, or both would carry the same picture
 def skin(r, sheet):
     p, nrm, col, mat, tri = geo(r); cam = cams[str(r['art'])]; ref = cv2.imread(f"{HERE}/views/{r['art']}.jpg"); im = cv2.resize(sheet, (C * 3, C * 2), interpolation=cv2.INTER_AREA if sheet.shape[1] > C * 3 else cv2.INTER_CUBIC)
     if r['art'] in CALM: im = crisp(im)
