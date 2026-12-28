@@ -37,7 +37,7 @@ const ip = (x: Parameters<typeof itemPower>[0]) => itemPower(x), ipOf = (x?: Par
 import { payWith } from './calling';
 import { shardsText } from './keys62';
 import { hireSheet } from './hire';
-import { bindSquad, lookAtMarshal, squadHTML } from './squad59';
+import { bindSquad, lookAtMarshal, squadHTML, wayBack } from './squad59';
 import { openPost, postCard, postLine } from './posts';
 
 // Hero upgrades (upgrades.ts, the economy engineer's file) are optional at build time; if the file exports
@@ -235,7 +235,7 @@ function openLocked(hid: string) {
 
 addEventListener('rf-hero', e => openHero((e as CustomEvent<string>).detail, 'story')); // a name on the roll opens its card
 /** Opens the squad screen from anywhere. */
-export function toSquad() { F.seg = 'squad'; G.go('squad'); scrollTo({ top: 0 }); }
+export function toSquad(fromRing = false) { F.seg = 'squad'; G.go('squad'); wayBack(fromRing); if (fromRing) G.render(); scrollTo({ top: 0 }); }
 export function bindHeroes(app: HTMLElement) {
   bindSquad(app, { card: openHero, gear: id => { F.seg = 'gear'; G.S.flags.gearHero = id; sfx('tap'); G.render(); scrollTo({ top: 0 }); } });
   if (!app.querySelector('.hg16-head')) return;

@@ -48,26 +48,26 @@ export async function strikeSeal(h: Hero, lit = () => {}): Promise<void> {
   words();
   if (b && !still()) {
     const slot = H.panel.querySelector<HTMLElement>('.r53-num b')!, room = H.m.querySelector<HTMLElement>('.r53')!;
-    H.panel.classList.add('hid'); sfx('gate');
+    H.panel.classList.add('hid', 'named'); sfx('gate');
     img.animate([{ opacity: 0, filter: 'brightness(7) saturate(.2) blur(7px)', transform: 'translateY(-3%) scale(.94)' }, { opacity: 1, filter: 'brightness(4) saturate(.5) blur(2px)', offset: 0.35 }, {}], { duration: 1100, delay: 220, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' }); setTimeout(() => sfx('reveal'), 300);
-    await H.wait(1750); if (hall !== H) return; H.m.classList.add('strike'); await H.wait(620); if (hall !== H) return;
+    await H.wait(1250); if (hall !== H) return; H.panel.classList.add('say'); H.m.classList.add('strike'); await H.wait(520); if (hall !== H) return;
     // the number is written in the air before the hero's heart, figure by figure (v96: figures; it used to be a cipher nobody could read)
     const box = room.getBoundingClientRect(), r = fig.getBoundingClientRect(), size = Math.min(box.width * 0.6, box.height * 0.33, 300), cx = r.left - box.left + r.width / 2, cy = r.top - box.top + r.height * 0.4;
     const fs = Math.min(17, 58 / num(b.n).length), air = document.createElement('div'); air.className = 'r53-sign'; air.style.cssText = `left:${cx - size / 2}px;top:${cy - size / 2}px;width:${size}px;height:${size}px`;
     air.innerHTML = `<svg viewBox="4 2 40 40"><circle cx="24" cy="22" r="18.6" pathLength="1"/><text x="24" y="${22 + fs * 0.35}" font-size="${fs}" text-anchor="middle">${[...num(b.n)].map(c => `<tspan>${c}</tspan>`).join('')}</text></svg>`; room.append(air); sfx('dial');
     const lines = [...air.querySelectorAll<SVGElement>('circle, tspan')], T = 780 / lines.length;
     lines.forEach((l, i) => l.animate(i ? [{ fillOpacity: 0 }, { fillOpacity: 1 }] : [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: i ? 190 : 620, delay: i ? 120 + i * T : 0, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both' }));
-    H.m.classList.add('dusk'); await H.wait(1120); if (hall !== H) return;
+    H.m.classList.add('dusk'); await H.wait(980); if (hall !== H) return;
     // drawn back, then down like a hammer; everything holds still for a breath; then the light goes through the hero
     const blow = air.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.42)', offset: 0.62, easing: 'cubic-bezier(.8,0,1,1)' }, { transform: 'scale(.92)' }], { duration: 330, fill: 'forwards', easing: 'cubic-bezier(.2,0,.4,1)' }); await Promise.race([blow.finished.catch(() => {}), H.wait(340)]); if (hall !== H) return;
     sfx('hitGood'); sfx('thump'); buzz([50, 40, 90]); H.m.classList.remove('dusk'); H.m.classList.add('lit'); air.classList.add('hot');
     const wave = document.createElement('span'); wave.className = 'r53-wave'; wave.append(img.cloneNode() as HTMLElement); fig.append(wave);
     await H.wait(70); if (hall !== H) return; room.animate([0, -7, 5, -3, 1, 0].map(y => ({ transform: `translateY(${y}px)` })), { duration: 260 }); sparks(H.m.querySelector('canvas')!, cx, cy, size, lookCss(h).light);
-    sfx(b.t >= 3 ? 'legend' : 'epic'); await H.wait(760); if (hall !== H) return; wave.remove();
+    sfx(b.t >= 3 ? 'legend' : 'epic'); await H.wait(560); if (hall !== H) return; wave.remove();
     // the number cools and settles under the name
     H.panel.classList.remove('hid'); H.m.classList.add('done'); const s = slot.getBoundingClientRect(), a = air.getBoundingClientRect(); slot.style.opacity = '0';
     const land = air.animate([{ transform: 'scale(.92)' }, { transform: `translate(${s.left + s.width / 2 - a.left - a.width / 2}px, ${s.top + s.height / 2 - a.top - a.height / 2}px) scale(${s.width / size})`, opacity: 0.2 }], { duration: 460, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
-    [...H.panel.children].forEach((c, i) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 120 + i * 110, fill: 'backwards' })); await Promise.race([land.finished.catch(() => {}), H.wait(470)]); if (hall !== H) return; slot.style.opacity = ''; air.remove(); sfx('land');
+    [...H.panel.children].slice(1).forEach((c, i) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 120 + i * 110, fill: 'backwards' })); await Promise.race([land.finished.catch(() => {}), H.wait(470)]); if (hall !== H) return; slot.style.opacity = ''; air.remove(); sfx('land');
   } else { H.m.classList.add('strike', 'done'); sfx('epic'); }
   H.panel.inert = false; const on = H.panel.querySelector<HTMLButtonElement>('[data-on]')!; on.focus({ preventScroll: true });
   await new Promise<void>(ok => { const go = () => { H.m.removeEventListener('keydown', key); sfx('tap'); if (hall === H) endReveal(); ok(); }, key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.modal.m16:not(.closing)')) go(); }; on.onclick = go; H.m.addEventListener('keydown', key); });

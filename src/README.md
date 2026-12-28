@@ -602,6 +602,13 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - Five are painted (beast, bell, cavein, gears, smithy). `raidPic` in `cards.ts` lists them; until the others come, `WAITING` names the picture they borrow.
 - Raids on a short phone: the heroes stand above the prize, so they are seen over the send button. The kept picture of a run's best blow has no words over it (`rift.ts`, `snapDue`).
 
+## The end of a fight (v131)
+- A guardian's fall uses the superpower's darkness round the fallen one (`castOn`, `castMs` in `rift.ts`) and one gold wave; only when no other guardian stands.
+- The frame kept for the result has no bars, numbers or darkness (`snapDue`), and its subject stands above the title.
+- `wayBack()` in `squad59.ts`: the squad opened from the arena has a button back; it goes as soon as the player opens another tab.
+- The arena's result shows no win bonuses of later fights and no "nothing lost" line. On a sideways phone its two buttons stand side by side.
+- The hero from the chest is named as they land (`.named.say`), and the whole show is about a second shorter.
+
 ## The big moment of a fight (v130)
 - A superpower: 0.14 s of held breath, the hall sinks into the dark round the hero (`castAt`, `castR` in `rift.ts`) and one wave crosses the floor. No name in the air. Reduced motion keeps only the small ring.
 - `heroBar()` draws the hero's bar after foes and effects, longer and with a pale edge. A blow's red edge, shake and number grow with the share of health it took (`hurtK`).
