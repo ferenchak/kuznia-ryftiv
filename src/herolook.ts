@@ -87,9 +87,6 @@ export const LOOKS: Record<string, Look> = {
   myron: { head: [helm(0xe2c68a, 1.06)], props: () => [[box(0.34, 0.36, 0.18), 'dark', 'Spine', 0, 0.08, -0.32], [cyl(0.045, 0.045, 0.4, 10), 'cyan', 'Spine', -0.1, 0.16, -0.42], [cyl(0.045, 0.045, 0.4, 10), 'cyan', 'Spine', 0.1, 0.16, -0.42], [box(0.36, 0.04, 0.2), 'brass', 'Spine', 0, 0.25, -0.33], [cyl(0.008, 0.012, 0.5, 6), 'brass', 'Spine', 0.17, 0.5, -0.32], [ball(0.03), 'gold', 'Spine', 0.17, 0.76, -0.32]] },
   lesya: { head: [woman(0x4a2f24, 0.94)], cloth: 0x37264f, props: () => [...wrap(), [cyl(0.045, 0.045, 0.34, 10).rotateZ(1.1), 'bone', 'Spine', 0, 0.05, -0.32], [ring(0.047, 0.012).rotateY(Math.PI / 2).rotateZ(1.1 - Math.PI / 2), 'brass', 'Spine', 0, 0.05, -0.32]] },
   yarko: { head: [helm(0xa9b6cf)], props: () => [[ring(0.16, 0.035, 20), 'leather', 'Spine', 0, 0.02, -0.33], [ring(0.12, 0.028, 20), 'leather', 'Spine', 0.02, 0.02, -0.36], ...([-0.8, -0.3, 0.2] as const).map((a, i): Piece => [cone(0.03, 0.18, 4), 'steel', 'Spine', -0.14 + i * 0.1, 0.32, -0.3, 0, 0, a * 0.3])] },
-  bila: { head: [], props: () => [[ball(0.215, 1, 0.95, 0.95), 'fur', 'Head', 0, 0.2, 0], [ball(0.15, 1.15, 1, 0.5), 'bone', 'Head', 0, 0.2, 0.14], [cone(0.035, 0.12, 6).rotateX(2.6), 'dark', 'Head', 0, 0.15, 0.235], ...eyes(0.225, 0.215, 'gold', 0.075, 0.036), [ball(0.016), 'dark', 'Head', -0.075, 0.225, 0.235], [ball(0.016), 'dark', 'Head', 0.075, 0.225, 0.235],
-    [cone(0.05, 0.16, 5), 'bone', 'Head', -0.13, 0.42, 0.04, 0, 0, 0.45], [cone(0.05, 0.16, 5), 'bone', 'Head', 0.13, 0.42, 0.04, 0, 0, -0.45], ...feathers()] },
-  vovk: { head: [man()], hair: 0x3d2616, cloth: 0x59606e, props: () => [[hairCap(0.065, 11), 'hair', 'Head', 0, 0, 0], ...gorget(), ...mane('cloth')] },
   iryna: { head: [], cloth: 0x2c2147, props: () => [...empty(), [ball(0.13, 0.95, 1.15, 0.7), 'steel', 'Head', 0, 0.16, 0.085], ...eyes(0.18, 0.175), [shard(0.06, 0.3), 'crystal', 'Hips', 0.2, -0.1, 0.24]] },
   svit: { head: [], cloth: 0x45308a, props: () => [...empty(0.275), ...eyes(0.18, 0.165, 'cyan', 0.07, 0.036)] },
   stepan: { head: [{ from: 'smith', hair: 0xb9b4ab }], props: () => [[cyl(0.36, 0.36, 0.16, 28).rotateX(Math.PI / 2), 'stone', 'Spine', 0, -0.05, -0.42], [ring(0.36, 0.03, 30), 'dark', 'Spine', 0, -0.05, -0.42], [cyl(0.09, 0.09, 0.2, 12).rotateX(Math.PI / 2), 'steel', 'Spine', 0, -0.05, -0.43], [box(0.7, 0.05, 0.03), 'dark', 'Spine', 0, -0.05, -0.51], [box(0.05, 0.7, 0.03), 'dark', 'Spine', 0, -0.05, -0.51]] },
@@ -101,19 +98,6 @@ export const LOOKS: Record<string, Look> = {
   oles: { head: [man()], props: () => [...gorget(), [dome(0.215, 0.5).scale(1, 0.95, 1.08), 'dark', 'Head', 0, 0.215, -0.012], [ring(0.207, 0.014).scale(1, 1.08, 1).rotateX(Math.PI / 2), 'brass', 'Head', 0, 0.215, -0.008], [box(0.028, 0.05, 0.3), 'brass', 'Head', 0, 0.415, -0.02], ...goggles(0.225), ...drone(0.44, 0.62, -0.05)] },
   alder: { head: [], cloth: 0x3d3a1c, props: () => [...empty(), [ball(0.14, 0.95, 1.15, 0.75), 'wood', 'Head', 0, 0.16, 0.075], ...eyes(0.19, 0.175, 'gold', 0.055, 0.026), [cone(0.095, 0.3, 8).rotateX(Math.PI).scale(1, 1, 0.6), 'moss', 'Head', 0, -0.02, 0.17], [horn(0.3, 0.026, 0.9), 'wood', 'Head', 0.12, 0.33, -0.02, 0, 0, -0.35], [horn(0.18, 0.018, -0.9), 'wood', 'Head', 0.2, 0.47, -0.02, 0, 0, -0.35], [horn(0.3, 0.026, -0.9), 'wood', 'Head', -0.12, 0.33, -0.02, 0, 0, 0.35], [horn(0.18, 0.018, 0.9), 'wood', 'Head', -0.2, 0.47, -0.02, 0, 0, 0.35]] },
 };
-/** The owl's cloak: rows of feathers over the shoulders and down the back. */
-function feathers(): Piece[] {
-  const out: Piece[] = [], f = () => ball(0.07, 0.75, 1.9, 0.4, 8);
-  for (let r = 0; r < 5; r++) for (let i = -3 + (r % 2) * 0.5; i <= 3; i++) out.push([f(), 'fur', 'Spine', i * (0.1 - r * 0.006), 0.2 - r * 0.17, -0.27 - r * 0.02 + Math.abs(i) * 0.035, 0.2, i * -0.25, i * 0.12]);
-  for (const s of [-1, 1] as const) for (let i = 0; i < 7; i++) out.push([f(), 'fur', s < 0 ? 'RightShoulder' : 'LeftShoulder', s * (0.02 + i * 0.045), 0.2 - i * i * 0.004, -0.1, -0.5, 0, s * (0.2 + i * 0.12)]);
-  return out;
-}
-/** A wolf-fur collar round the neck and shoulders. */
-function mane(m: Mat): Piece[] {
-  const out: Piece[] = [];
-  for (let i = 0; i < 16; i++) { const a = Math.PI * (0.62 + i / 15 * 1.76); out.push([cone(0.075, 0.2, 5), m, 'Spine', Math.sin(a) * 0.27, 0.16, Math.cos(a) * 0.23 - 0.03, Math.cos(a) * 1.9, 0, -Math.sin(a) * 1.9]); }
-  return out;
-}
 
 // ---------- materials ----------
 const flat: Partial<Record<Mat, [color: number, metal: number, rough: number]>> = { brass: [0xb98d47, 0.85, 0.36], steel: [0x6a7484, 0.8, 0.42], dark: [0x2c313c, 0.6, 0.5], void: [0x05060a, 0, 1], skin: [0xb98470, 0, 0.7], plate: [0x353b47, 0.7, 0.45], leather: [0x402b1c, 0, 0.8], wood: [0x493222, 0, 0.85], plank: [0x6e5233, 0, 0.85], fur: [0xa7a49c, 0, 0.95], bone: [0x908268, 0, 0.7], fox: [0x90471f, 0, 0.9], stone: [0x383b42, 0.1, 0.85], moss: [0x446329, 0, 0.95], wax: [0xa79e8a, 0, 0.6] };
