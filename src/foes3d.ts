@@ -37,7 +37,7 @@ export interface FoeKit { has(art: number): boolean; top(art: number): number; m
   upload(arts: number[], gl: THREE.WebGLRenderer): Promise<void>;
   dispose(): void }
 
-const V = 21; // bump with every rebuild of the figures: the server lets browsers keep it for a year
+const V = 22; // bump with every rebuild of the figures: the server lets browsers keep it for a year
 /** The five painted views on one sheet of 3 x 2 squares: front, left, back / right, top. */
 const SKIN_GLSL = /* glsl */`uniform sampler2D uSheet; uniform vec4 uCoat, uBox; uniform float uHas, uLift, uDeep; varying vec4 vSee; varying float vTopW, vTopY; varying vec3 vRaw;
   const float uRelief = .008;
@@ -164,7 +164,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
       sh.vertexShader = 'attribute vec4 aSee; attribute float aTop; varying vec4 vSee; varying float vTopW, vTopY; varying vec3 vRaw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSee = aSee; vTopW = aTop; vRaw = position; vTopY = uTop;');
       sh.fragmentShader = SKIN_GLSL + sh.fragmentShader.replace('diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));', `
           float pl; { vec3 pc = skin(pow(vC, vec3(2.2)), pl); { float vi = smoothstep(.06, .34, (min(pc.r, pc.b) - pc.g) / max(max(pc.r, pc.b), .02)) * uCoat.w; pc = mix(pc, uCoat.rgb * (pl * 1.5 + .02), vi); } pc = mix(pc, pc * (.55 + .75 * hu / max(max(hu.r, hu.g), max(hu.b, .05))), (gl + cr) * .55); pc = max(mix(vec3(dot(pc, vec3(.333))), pc, 1.3 + .2 * max(cr, gl)), 0.); cc = pow(pc, vec3(1.18)) * .74 * uLift * (1. - .24 * uDeep) * mix(mix(.62, .84, step(1.01, uLift)), 1.12, smoothstep(.0, .75, vRaw.y / vTopY));
-            if (uDeep > 0.) { float fw = 1. - smoothstep(.010, .030, pw), grain = fn(vec3(q2 * vec2(22., 130.), 2.)) - .5, pit = fn(vO * 46.) - .5, wear = smoothstep(.60, .80, fn(vO * 13. + 4.)); cc *= 1. + min(uDeep, 1.) * fw * (mt * (.34 * grain + .26 * scr - .05 * wear) + (1. - mt) * (1. - max(gl, cr)) * (.42 * pit + .22 * grain)); } } // brushed iron, pores of bone and hide: finer than a painted sheet can hold
+            if (uDeep > 0.) { float fw = 1. - smoothstep(.010, .030, pw), grain = fn(vec3(q2 * vec2(22., 130.), 2.)) - .5, pit = fn(vO * 46.) - .5, wear = smoothstep(.60, .80, fn(vO * 13. + 4.)); cc *= 1. + min(uDeep, 1.) * fw * (mt * (.34 * grain + .26 * scr - .05 * wear - .46 * seam + .22 * lip) + (1. - mt) * (1. - max(gl, cr)) * (.42 * pit + .22 * grain)); if (uDeep > 1.5) { float ck = abs(fn(vO * vec3(26., 20., 26.) + 3.) - .5), ck2 = abs(fn(vO * 9. + 11.) - .5); cc *= 1. - (1. - max(mt, max(gl, cr))) * (.62 * (1. - smoothstep(.0, .055, ck)) * smoothstep(.45, .6, fn(vO * 7.)) + .40 * (1. - smoothstep(.0, .03, ck2))); cc *= mix(vec3(1.), vec3(.78, .70, .56), (1. - mt) * smoothstep(.5, .75, fn(vO * 5. + 8.))); } /* old bone: cracks, and earth in it */ } } // brushed iron, pores of bone and hide: finer than a painted sheet can hold
           diffuseColor.rgb = cc * (1.0 - .45 * (gl + fx));`)
         .replace('rim * uRim * .85', 'rim * uRim * .46 * (1. - .45 * uDeep) + (vec3(.20, .18, .21) + uHue * .62) * step(1.01, uLift) * smoothstep(.55, .95, 1. - abs(dot(normalize(normal), normalize(vViewPosition)))) * smoothstep(.1, .7, vN0.y) * .55')
         .replace('+ mt * (.30 * dent', '- mt * .24 * min(uDeep, 1.) + mt * (.30 * dent * (1. - .85 * min(uDeep, 1.))') .replace('cr * (.22 + .30 * uGlow)', 'cr * (.34 + .34 * uGlow)')
@@ -172,7 +172,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
         .replace('float metalnessFactor = mt * .4;', 'float metalnessFactor = mt * .35;')
         .replace('float roughnessFactor = mix(.80, .60, mt);', 'float roughnessFactor = mix(.92, .62, mt) - .16 * smoothstep(.1, .45, pl) * mt;')
         .replace('#include <normal_fragment_maps>', '{ vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), a = cross(dy, normal), b = cross(normal, dx); float h = pl * uRelief, dt = dot(dx, a); vec3 g = sign(dt) * (dFdx(h) * a + dFdy(h) * b); normal = normalize(abs(dt) * normal - g); }'); };
-      const key = 'foe-skin132'; m.customProgramCacheKey = () => key; return m; }
+      const key = 'foe-skin133'; m.customProgramCacheKey = () => key; return m; }
     m.customProgramCacheKey = () => 'foe-fig'; return m;
   };
   // Where a pillar hides a foe, a faint warm shape shows through it, so the player still sees what the bolts fly at.
