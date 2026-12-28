@@ -1,1610 +1,1610 @@
 {
- "v18/chest-closed.webp": [
-  "5690a4b6393b",
-  true
- ],
- "v18/chest-open.webp": [
-  "7b962e8eb9b5",
-  true
- ],
- "v20/temple-tall.webp": [
-  "715a0240b7a3",
-  true
- ],
- "v20/temple-wide.webp": [
-  "37a022c5bb4a",
-  true
- ],
- "v27/chest-steel.webp": [
-  "09154956979c",
-  true
- ],
- "v38/story/bottom-0-4k.webp": [
-  "0ba5d564b001",
-  true
- ],
- "v38/story/bottom-0-t.webp": [
-  "dc1034d47056",
-  true
- ],
- "v38/story/bottom-0-w.webp": [
-  "709fa52971a9",
-  true
- ],
- "v38/story/bottom-1-4k.webp": [
-  "d36d4be35e5d",
-  true
- ],
- "v38/story/bottom-1-t.webp": [
-  "f58c80c0e48a",
-  true
- ],
- "v38/story/bottom-1-w.webp": [
-  "c979888b1578",
-  true
- ],
- "v38/story/breach-0-4k.webp": [
-  "8f9afad3f543",
-  true
- ],
- "v38/story/breach-0-t.webp": [
-  "0306ac3fd293",
-  true
- ],
- "v38/story/breach-0-w.webp": [
-  "6fb40bcbaa2b",
-  true
- ],
- "v38/story/breach-1-4k.webp": [
-  "e9a7c7d037e4",
-  true
- ],
- "v38/story/breach-1-t.webp": [
-  "71ee8296effd",
-  true
- ],
- "v38/story/breach-1-w.webp": [
-  "26acdf4862ae",
-  true
- ],
- "v38/story/breach-2-4k.webp": [
-  "d48057eae67e",
-  true
- ],
- "v38/story/breach-2-t.webp": [
-  "2926548d31b7",
-  true
- ],
- "v38/story/breach-2-w.webp": [
-  "82a53830c265",
-  true
- ],
- "v38/story/edge-0-4k.webp": [
-  "944f37d89a83",
-  true
- ],
- "v38/story/edge-0-t.webp": [
-  "6c3fde1ee604",
-  true
- ],
- "v38/story/edge-0-w.webp": [
-  "601a6ba2b180",
-  true
- ],
- "v38/story/edge-1-4k.webp": [
-  "6eb7559abbf9",
-  true
- ],
- "v38/story/edge-1-t.webp": [
-  "d393824555f2",
-  true
- ],
- "v38/story/edge-1-w.webp": [
-  "3adfdfce06ae",
-  true
- ],
- "v38/story/edge-2-4k.webp": [
-  "3864813264f9",
-  true
- ],
- "v38/story/edge-2-t.webp": [
-  "b18c8905240a",
-  true
- ],
- "v38/story/edge-2-w.webp": [
-  "78568a25904b",
-  true
- ],
- "v38/story/edge-3-4k.webp": [
-  "bb8e06eb775a",
-  true
- ],
- "v38/story/edge-3-t.webp": [
-  "3c26947af0d5",
-  true
- ],
- "v38/story/edge-3-w.webp": [
-  "3b201027478f",
-  true
- ],
- "v38/story/firstcraft-0-4k.webp": [
-  "d9b44bd03b90",
-  true
- ],
- "v38/story/firstcraft-0-t.webp": [
-  "d498ce238d11",
-  true
- ],
- "v38/story/firstcraft-0-w.webp": [
-  "3b0b59af914f",
-  true
- ],
- "v38/story/firstcraft-1-4k.webp": [
-  "41fa9e8d7d0d",
-  true
- ],
- "v38/story/firstcraft-1-t.webp": [
-  "6f6c2d71ea4b",
-  true
- ],
- "v38/story/firstcraft-1-w.webp": [
-  "f88efe7a900b",
-  true
- ],
- "v38/story/firstraid-0-4k.webp": [
-  "89f5b049478c",
-  true
- ],
- "v38/story/firstraid-0-t.webp": [
-  "897f93abadbe",
-  true
- ],
- "v38/story/firstraid-0-w.webp": [
-  "41e4f37046f1",
-  true
- ],
- "v38/story/firstraid-1-4k.webp": [
-  "ea0d10118d0d",
-  true
- ],
- "v38/story/firstraid-1-t.webp": [
-  "c1b6f0bf9e45",
-  true
- ],
- "v38/story/firstraid-1-w.webp": [
-  "e87c9d0e164d",
-  true
- ],
- "v38/story/foundry-0-4k.webp": [
-  "660ebe30883f",
-  true
- ],
- "v38/story/foundry-0-t.webp": [
-  "d8593ce959d6",
-  true
- ],
- "v38/story/foundry-0-w.webp": [
-  "58260025a949",
-  true
- ],
- "v38/story/foundry-1-4k.webp": [
-  "34a2488c6295",
-  true
- ],
- "v38/story/foundry-1-t.webp": [
-  "a32de118e10b",
-  true
- ],
- "v38/story/foundry-1-w.webp": [
-  "db7ee5aaed9f",
-  true
- ],
- "v38/story/foundry-2-4k.webp": [
-  "10b4e7264d0d",
-  true
- ],
- "v38/story/foundry-2-t.webp": [
-  "5fb2cd9bcdc1",
-  true
- ],
- "v38/story/foundry-2-w.webp": [
-  "bb344241fe54",
-  true
- ],
- "v38/story/ground-0-4k.webp": [
-  "92c33a3e142f",
-  true
- ],
- "v38/story/ground-0-t.webp": [
-  "f655a38f29d3",
-  true
- ],
- "v38/story/ground-0-w.webp": [
-  "504750e223b8",
-  true
- ],
- "v38/story/ground-1-4k.webp": [
-  "1220a117ec61",
-  true
- ],
- "v38/story/ground-1-t.webp": [
-  "3579e0e23001",
-  true
- ],
- "v38/story/ground-1-w.webp": [
-  "3ab1ad6bfd0f",
-  true
- ],
- "v38/story/heart-0-4k.webp": [
-  "c946fae2cb83",
-  true
- ],
- "v38/story/heart-0-t.webp": [
-  "ab9b6699d491",
-  true
- ],
- "v38/story/heart-0-w.webp": [
-  "3343bab83934",
-  true
- ],
- "v38/story/heart-1-4k.webp": [
-  "fcc1091111c3",
-  true
- ],
- "v38/story/heart-1-t.webp": [
-  "bdce0372215f",
-  true
- ],
- "v38/story/heart-1-w.webp": [
-  "ee816e060aa1",
-  true
- ],
- "v38/story/lanterns-0-4k.webp": [
-  "92918a086480",
-  true
- ],
- "v38/story/lanterns-0-t.webp": [
-  "e7fb431cff4c",
-  true
- ],
- "v38/story/lanterns-0-w.webp": [
-  "073573654902",
-  true
- ],
- "v38/story/lanterns-1-4k.webp": [
-  "0364000ecf25",
-  true
- ],
- "v38/story/lanterns-1-t.webp": [
-  "41f11a9d17d5",
-  true
- ],
- "v38/story/lanterns-1-w.webp": [
-  "5f7724fa00d9",
-  true
- ],
- "v38/story/lanterns-2-4k.webp": [
-  "2ea55969f7bc",
-  true
- ],
- "v38/story/lanterns-2-t.webp": [
-  "f79e2273efac",
-  true
- ],
- "v38/story/lanterns-2-w.webp": [
-  "5eeb42b3e1e1",
-  true
- ],
- "v38/story/minisol-0-4k.webp": [
-  "44f0cfcd80d9",
-  true
- ],
- "v38/story/minisol-0-t.webp": [
-  "a01c95a16a71",
-  true
- ],
- "v38/story/minisol-0-w.webp": [
-  "c817298b1787",
-  true
- ],
- "v38/story/minisol-1-4k.webp": [
-  "488cb16755d9",
-  true
- ],
- "v38/story/minisol-1-t.webp": [
-  "cfeeeadd4139",
-  true
- ],
- "v38/story/minisol-1-w.webp": [
-  "3d60d06ee9da",
-  true
- ],
- "v38/story/minisol-2-4k.webp": [
-  "34daa5f9fc71",
-  true
- ],
- "v38/story/minisol-2-t.webp": [
-  "2a78b9bfdcf6",
-  true
- ],
- "v38/story/minisol-2-w.webp": [
-  "6e34428bd192",
-  true
- ],
- "v38/story/night-0-4k.webp": [
-  "0cfb295e9b39",
-  true
- ],
- "v38/story/night-0-t.webp": [
-  "a5848d1d6e16",
-  false
- ],
- "v38/story/night-0-w.webp": [
-  "33ef013ccc11",
-  true
- ],
- "v38/story/night-1-4k.webp": [
-  "d49996245918",
-  true
- ],
- "v38/story/night-1-t.webp": [
-  "1db012bec32a",
-  true
- ],
- "v38/story/night-1-w.webp": [
-  "29617b6491af",
-  true
- ],
- "v38/story/night-2-4k.webp": [
-  "75528f7eec72",
-  true
- ],
- "v38/story/night-2-t.webp": [
-  "f66f302564a9",
-  false
- ],
- "v38/story/night-2-w.webp": [
-  "8ae3f2b6141b",
-  false
- ],
- "v38/story/prism-0-4k.webp": [
-  "0bc29d8dd1c1",
-  true
- ],
- "v38/story/prism-0-t.webp": [
-  "cbf6d283fd97",
-  true
- ],
- "v38/story/prism-0-w.webp": [
-  "0ab5565073b9",
-  true
- ],
- "v38/story/prism-1-4k.webp": [
-  "d714316fbdf7",
-  true
- ],
- "v38/story/prism-1-t.webp": [
-  "306c2d042a2d",
-  true
- ],
- "v38/story/prism-1-w.webp": [
-  "f1725bb7ec57",
-  true
- ],
- "v38/story/skip-0-4k.webp": [
-  "8308d81235cf",
-  true
- ],
- "v38/story/skip-0-t.webp": [
-  "95ea79dede22",
-  true
- ],
- "v38/story/skip-0-w.webp": [
-  "bb7b41895ffa",
-  true
- ],
- "v38/story/skip-1-4k.webp": [
-  "4058fb03dbdd",
-  true
- ],
- "v38/story/skip-1-t.webp": [
-  "0a6f70090d76",
-  true
- ],
- "v38/story/skip-1-w.webp": [
-  "4a3cda42c3b2",
-  true
- ],
- "v38/story/skip-2-4k.webp": [
-  "f48e066d7db6",
-  true
- ],
- "v38/story/skip-2-t.webp": [
-  "333b3700e4cf",
-  true
- ],
- "v38/story/skip-2-w.webp": [
-  "4fc28b1d63c7",
-  true
- ],
- "v38/story/spire-0-4k.webp": [
-  "6715d199736d",
-  true
- ],
- "v38/story/spire-0-t.webp": [
-  "d97a47858e33",
-  true
- ],
- "v38/story/spire-0-w.webp": [
-  "f493716b78cb",
-  true
- ],
- "v38/story/spire-1-4k.webp": [
-  "2e6a2b834bd0",
-  true
- ],
- "v38/story/spire-1-t.webp": [
-  "55a452bb7ef4",
-  true
- ],
- "v38/story/spire-1-w.webp": [
-  "0f25a4ea89d7",
-  true
- ],
- "v38/story/tale1-0-4k.webp": [
-  "8e8c78985ddb",
-  true
- ],
- "v38/story/tale1-0-t.webp": [
-  "db7130f0225c",
-  true
- ],
- "v38/story/tale1-0-w.webp": [
-  "b4eefc22c582",
-  true
- ],
- "v38/story/tale2-0-4k.webp": [
-  "0cd7879d15c0",
-  true
- ],
- "v38/story/tale2-0-t.webp": [
-  "d08726536e2f",
-  true
- ],
- "v38/story/tale2-0-w.webp": [
-  "4632c4870084",
-  true
- ],
- "v38/story/tale3-0-4k.webp": [
-  "3d4f3f16335b",
-  true
- ],
- "v38/story/tale3-0-t.webp": [
-  "c760f2b815bf",
-  true
- ],
- "v38/story/tale3-0-w.webp": [
-  "f06e2a8014fb",
-  true
- ],
- "v38/story/well-0-4k.webp": [
-  "ad8d96d10849",
-  true
- ],
- "v38/story/well-0-t.webp": [
-  "dbc9c873eb5b",
-  true
- ],
- "v38/story/well-0-w.webp": [
-  "98db63b22fbd",
-  true
- ],
- "v38/story/well-1-4k.webp": [
-  "56361ed3c228",
-  true
- ],
- "v38/story/well-1-t.webp": [
-  "5b214f1f1324",
-  true
- ],
- "v38/story/well-1-w.webp": [
-  "db5e094b4e83",
-  true
- ],
- "v38/story/well-2-4k.webp": [
-  "bf1cc8840039",
-  true
- ],
- "v38/story/well-2-t.webp": [
-  "9108ea6954c1",
-  true
- ],
- "v38/story/well-2-w.webp": [
-  "2e44dc8cefa1",
-  true
- ],
- "v40/powers3.webp": [
-  "b38cb5e92bac",
-  true
- ],
- "v44/chest-gear-open.webp": [
-  "e55666495648",
-  true
- ],
- "v44/chest-gear.webp": [
-  "32419c5d0973",
-  true
- ],
- "v44/chest-hero-open.webp": [
-  "1f6ff5cab6a5",
-  true
- ],
- "v44/chest-hero.webp": [
-  "de122c7118ad",
-  true
- ],
- "v44/chest-res-open.webp": [
-  "8eab76a09dd9",
-  true
- ],
- "v44/chest-res.webp": [
-  "5c8052351d8c",
-  true
- ],
- "v44/forge/body.webp": [
-  "03664e03f465",
-  true
- ],
- "v44/forge/room.webp": [
-  "0185fd733e7b",
-  true
- ],
- "v44/forge/still.webp": [
-  "1a503e089baa",
-  false
- ],
- "v45/armory-s.webp": [
-  "6c8563242f3a",
-  false
- ],
- "v45/armory.webp": [
-  "854b1333019d",
-  true
- ],
- "v45/beacon-s.webp": [
-  "12d08935b0e9",
-  true
- ],
- "v45/beacon.webp": [
-  "d564a67ff442",
-  true
- ],
- "v45/folk.webp": [
-  "7b26f253401a",
-  true
- ],
- "v45/furnace-s.webp": [
-  "4aa6d7c8bc00",
-  true
- ],
- "v45/furnace.webp": [
-  "524aae31fb26",
-  true
- ],
- "v45/gate-s.webp": [
-  "531d3ac9a9cb",
-  true
- ],
- "v45/gate.webp": [
-  "c79eee198fb9",
-  true
- ],
- "v45/hall-s.webp": [
-  "375e8f35b58e",
-  true
- ],
- "v45/hall.webp": [
-  "26fde899cdc2",
-  true
- ],
- "v45/keep1-s.webp": [
-  "757ddd0b07b3",
-  true
- ],
- "v45/keep1.webp": [
-  "25d95f134d2b",
-  true
- ],
- "v45/keep2-s.webp": [
-  "6bd728941b2b",
-  true
- ],
- "v45/keep2.webp": [
-  "5cc3a68a4b9c",
-  true
- ],
- "v45/keep3-s.webp": [
-  "e44d749f22f7",
-  true
- ],
- "v45/keep3.webp": [
-  "534f8721b78d",
-  true
- ],
- "v45/land-far.webp": [
-  "a729953a2160",
-  true
- ],
- "v45/land-south.webp": [
-  "51ac1d45b13b",
-  true
- ],
- "v45/market-s.webp": [
-  "339847181acf",
-  true
- ],
- "v45/market.webp": [
-  "ae9778f3bdb3",
-  true
- ],
- "v45/relics-s.webp": [
-  "208160a78e21",
-  true
- ],
- "v45/relics.webp": [
-  "266c1aee017d",
-  true
- ],
- "v45/scaffold.webp": [
-  "7a99e880e26d",
-  true
- ],
- "v45/shrine-s.webp": [
-  "8b7c57ba02f4",
-  true
- ],
- "v45/shrine.webp": [
-  "d3ff36e2c91b",
-  true
- ],
- "v45/sluice-s.webp": [
-  "eda3a80fb3a8",
-  true
- ],
- "v45/sluice.webp": [
-  "f731130015c0",
-  true
- ],
- "v45/tap-s.webp": [
-  "508fa4f5d011",
-  true
- ],
- "v45/tap.webp": [
-  "a31f8e42c132",
-  true
- ],
- "v45/tower-s.webp": [
-  "57c476f2bcd8",
-  true
- ],
- "v45/tower.webp": [
-  "120e1f1433b5",
-  true
- ],
- "v45/town-tall.webp": [
-  "51e6839e2f28",
-  true
- ],
- "v45/town-wide.webp": [
-  "9a229c9d1769",
-  true
- ],
- "v45/vault-s.webp": [
-  "8186433e6477",
-  true
- ],
- "v45/vault.webp": [
-  "dc49ddea4afb",
-  true
- ],
- "v45/workshop-s.webp": [
-  "db258929196a",
-  true
- ],
- "v45/workshop.webp": [
-  "125afeb5e24e",
-  true
- ],
- "v47/altar-tall.webp": [
-  "43dcac64e02c",
-  true
- ],
- "v47/altar-wide.webp": [
-  "1c042d599c5f",
-  true
- ],
- "v47/chest-gear-open.webp": [
-  "5531c197f361",
-  true
- ],
- "v47/chest-gear.webp": [
-  "bcfc4a29bf54",
-  true
- ],
- "v47/chest-hero-open.webp": [
-  "cfd4398657cf",
-  true
- ],
- "v47/chest-hero.webp": [
-  "3a67a105ce05",
-  true
- ],
- "v47/chest-res-open.webp": [
-  "beb5f59224cb",
-  true
- ],
- "v47/chest-res.webp": [
-  "fdf2c7af5dcf",
-  true
- ],
- "v47/forge-tall.webp": [
-  "651ea28f638e",
-  true
- ],
- "v47/forge-wide.webp": [
-  "b229492b3d1f",
-  true
- ],
- "v47/guild-tall.webp": [
-  "f4adc4c79f60",
-  true
- ],
- "v47/guild-wide.webp": [
-  "6ea9116165dd",
-  true
- ],
- "v47/h/alder.webp": [
-  "eb3daa0da3f7",
-  true
- ],
- "v47/h/bila.webp": [
-  "e5b8939b3853",
-  true
- ],
- "v47/h/bohdan.webp": [
-  "3f2046d04fbb",
-  true
- ],
- "v47/h/bor.webp": [
-  "f7788bd2ae01",
-  true
- ],
- "v47/h/danka.webp": [
-  "fdf253aacd6a",
-  true
- ],
- "v47/h/eos.webp": [
-  "387d63bcf4e4",
-  true
- ],
- "v47/h/fedir.webp": [
-  "d4d76b9c3955",
-  true
- ],
- "v47/h/halyna.webp": [
-  "354012355d94",
-  true
- ],
- "v47/h/hnat.webp": [
-  "43ce5c63fa12",
-  true
- ],
- "v47/h/iryna.webp": [
-  "435ca04a96c6",
-  true
- ],
- "v47/h/ivo.webp": [
-  "d6a985405615",
-  true
- ],
- "v47/h/kael.webp": [
-  "a5dd03763b49",
-  true
- ],
- "v47/h/kit.webp": [
-  "7c642cf29cf5",
-  true
- ],
- "v47/h/lada.webp": [
-  "ea8a38cf0831",
-  true
- ],
- "v47/h/lesya.webp": [
-  "548ea2d45238",
-  true
- ],
- "v47/h/lira.webp": [
-  "d61c05e1a8c2",
-  true
- ],
- "v47/h/marta.webp": [
-  "1bddd00fb346",
-  true
- ],
- "v47/h/mia.webp": [
-  "43e29314ea30",
-  true
- ],
- "v47/h/mykyta.webp": [
-  "44d628955f7d",
-  true
- ],
- "v47/h/myron.webp": [
-  "46f691e607e5",
-  true
- ],
- "v47/h/nyx.webp": [
-  "909c4e733000",
-  true
- ],
- "v47/h/olena.webp": [
-  "0d6f960d6a17",
-  true
- ],
- "v47/h/oles.webp": [
-  "3406c014bbb8",
-  true
- ],
- "v47/h/orysia.webp": [
-  "db5d0a578751",
-  true
- ],
- "v47/h/ostap.webp": [
-  "d3b2c5405d5d",
-  true
- ],
- "v47/h/pylyp.webp": [
-  "9ace6bafd8dc",
-  true
- ],
- "v47/h/ruzha.webp": [
-  "2f0c7359cebf",
-  true
- ],
- "v47/h/sava.webp": [
-  "3de560e48751",
-  true
- ],
- "v47/h/stepan.webp": [
-  "21c11b98f6d1",
-  true
- ],
- "v47/h/svit.webp": [
-  "9a032006b815",
-  true
- ],
- "v47/h/taras.webp": [
-  "e28e550092c0",
-  true
- ],
- "v47/h/tor.webp": [
-  "5db33be598a5",
-  true
- ],
- "v47/h/vira.webp": [
-  "0ff62c390eed",
-  true
- ],
- "v47/h/vixen.webp": [
-  "bd5b464147b8",
-  true
- ],
- "v47/h/vovk.webp": [
-  "0b1f7ffa29a6",
-  true
- ],
- "v47/h/wren.webp": [
-  "0074e2fb9001",
-  true
- ],
- "v47/h/yarko.webp": [
-  "6bc419403582",
-  true
- ],
- "v47/h/yevka.webp": [
-  "10bfcc013763",
-  true
- ],
- "v47/h/zina.webp": [
-  "5bedb1f3c2e5",
-  true
- ],
- "v47/h/zoryana.webp": [
-  "507112464c20",
-  true
- ],
- "v47/heroes-tall.webp": [
-  "8182433a1264",
-  true
- ],
- "v47/heroes-wide.webp": [
-  "59f6d99badd2",
-  true
- ],
- "v47/map.webp": [
-  "6159dc3fd870",
-  true
- ],
- "v47/market-tall.webp": [
-  "7ba752c4923a",
-  true
- ],
- "v47/market-wide.webp": [
-  "6762aec8b9b8",
-  true
- ],
- "v47/rift-tall.webp": [
-  "755080f18d82",
-  true
- ],
- "v47/rift-wide.webp": [
-  "cc176e33f2c1",
-  true
- ],
- "v47/ring.webp": [
-  "525935cf9520",
-  true
- ],
- "v47/temple-tall.webp": [
-  "a3861df1eac2",
-  true
- ],
- "v47/temple-wide.webp": [
-  "4c5bdb39f5b8",
-  true
- ],
- "v48/cinder-deck.webp": [
-  "eeec37cabdee",
-  false
- ],
- "v48/cinder-wall.webp": [
-  "f2b9e7ab53dc",
-  false
- ],
- "v48/citadel-deck.webp": [
-  "4876597ed5f2",
-  false
- ],
- "v48/citadel-wall.webp": [
-  "933ec5ac0986",
-  false
- ],
- "v48/crypt-deck.webp": [
-  "c2bf91eaee3f",
-  false
- ],
- "v48/crypt-wall.webp": [
-  "778289be5d07",
-  false
- ],
- "v48/drowned-deck.webp": [
-  "b022d92982a1",
-  false
- ],
- "v48/drowned-wall.webp": [
-  "52a67ad8e5f1",
-  false
- ],
- "v48/engine-deck.webp": [
-  "54e557dd3234",
-  false
- ],
- "v48/engine-wall.webp": [
-  "53f2ca5042ee",
-  false
- ],
- "v48/glass-deck.webp": [
-  "962bb9c9fbb0",
-  false
- ],
- "v48/glass-wall.webp": [
-  "e412968c376b",
-  false
- ],
- "v49/foe-0.webp": [
-  "3e15126b6915",
-  true
- ],
- "v49/foe-1.webp": [
-  "423374c2289e",
-  true
- ],
- "v49/foe-10.webp": [
-  "30cd78c1d38b",
-  true
- ],
- "v49/foe-11.webp": [
-  "d6b958d9e024",
-  true
- ],
- "v49/foe-13.webp": [
-  "e64994387868",
-  true
- ],
- "v49/foe-14.webp": [
-  "fcedb63e0b7a",
-  true
- ],
- "v49/foe-15.webp": [
-  "d171747f4f2a",
-  true
- ],
- "v49/foe-16.webp": [
-  "4c2a590d888e",
-  true
- ],
- "v49/foe-17.webp": [
-  "37d86ae9068d",
-  true
- ],
- "v49/foe-2.webp": [
-  "8e12bec40eb0",
-  true
- ],
- "v49/foe-20.webp": [
-  "4c89dce3eddf",
-  true
- ],
- "v49/foe-21.webp": [
-  "01632d17d0c8",
-  true
- ],
- "v49/foe-22.webp": [
-  "11428c331faf",
-  true
- ],
- "v49/foe-24.webp": [
-  "b5250df5005a",
-  true
- ],
- "v49/foe-3.webp": [
-  "1f44a18c2828",
-  true
- ],
- "v49/foe-30.webp": [
-  "74acdad99ece",
-  true
- ],
- "v49/foe-31.webp": [
-  "74231a60c00a",
-  true
- ],
- "v49/foe-32.webp": [
-  "3de53a451721",
-  true
- ],
- "v49/foe-34.webp": [
-  "17d21fd37349",
-  true
- ],
- "v49/foe-35.webp": [
-  "68c72d20c249",
-  true
- ],
- "v49/foe-4.webp": [
-  "e497ff07ea95",
-  true
- ],
- "v49/foe-5.webp": [
-  "1bd9145a4ff8",
-  true
- ],
- "v49/foe-6.webp": [
-  "57209d0369a8",
-  true
- ],
- "v49/foe-8.webp": [
-  "cb6a6cdb80e1",
-  true
- ],
- "v50/world-1.webp": [
-  "5d771813f8ed",
-  false
- ],
- "v50/world-10.webp": [
-  "a7a8c99871a6",
-  false
- ],
- "v50/world-11.webp": [
-  "60243b3f9379",
-  false
- ],
- "v50/world-12.webp": [
-  "739b2887cc5d",
-  false
- ],
- "v50/world-13.webp": [
-  "ca8eae4b560e",
-  false
- ],
- "v50/world-14.webp": [
-  "593798d896e5",
-  false
- ],
- "v50/world-15.webp": [
-  "c680838467b1",
-  true
- ],
- "v50/world-16.webp": [
-  "de3ededbaf6b",
-  true
- ],
- "v50/world-17.webp": [
-  "fec9f82e9af4",
-  true
- ],
- "v50/world-18.webp": [
-  "47c23c8c223b",
-  false
- ],
- "v50/world-19.webp": [
-  "5c7da11fd772",
-  false
- ],
- "v50/world-2.webp": [
-  "db15af703c8e",
-  false
- ],
- "v50/world-20.webp": [
-  "5d9db4a461a5",
-  false
- ],
- "v50/world-21.webp": [
-  "32327fe65061",
-  false
- ],
- "v50/world-22.webp": [
-  "73b347e8361a",
-  false
- ],
- "v50/world-23.webp": [
-  "37eb83ff6108",
-  false
- ],
- "v50/world-24.webp": [
-  "27dd259f86fa",
-  false
- ],
- "v50/world-25.webp": [
-  "c214cc9a1fc5",
-  false
- ],
- "v50/world-26.webp": [
-  "28366ec97823",
-  true
- ],
- "v50/world-27.webp": [
-  "acb2e5029d17",
-  true
- ],
- "v50/world-28.webp": [
-  "f883b813ec74",
-  true
- ],
- "v50/world-29.webp": [
-  "b93b20b87444",
-  true
- ],
- "v50/world-3.webp": [
-  "858f572911a7",
-  false
- ],
- "v50/world-30.webp": [
-  "6e60a81a832e",
-  true
- ],
- "v50/world-4.webp": [
-  "602313afd72b",
-  true
- ],
- "v50/world-5.webp": [
-  "187ba2c7e385",
-  false
- ],
- "v50/world-6.webp": [
-  "654d98fb22f6",
-  false
- ],
- "v50/world-7.webp": [
-  "be178aeea156",
-  false
- ],
- "v50/world-8.webp": [
-  "60048a51a51f",
-  false
- ],
- "v50/world-9.webp": [
-  "bec25e9e9c5b",
-  false
- ],
- "v51/ember-1.webp": [
-  "18ab975815eb",
-  true
- ],
- "v51/ember-2.webp": [
-  "949348c6f6ac",
-  true
- ],
- "v51/ember-3.webp": [
-  "1d1c52e69a9b",
-  true
- ],
- "v51/ember-4.webp": [
-  "c475172b197b",
-  true
- ],
- "v51/ember-5.webp": [
-  "0f235a519d45",
-  true
- ],
- "v51/first-1.webp": [
-  "c4a3f39f0ba2",
-  true
- ],
- "v51/first-3.webp": [
-  "0d361290076c",
-  true
- ],
- "v51/lantern-1.webp": [
-  "0593aa867cd9",
-  true
- ],
- "v51/lantern-2.webp": [
-  "39bc865684fc",
-  true
- ],
- "v51/lantern-3.webp": [
-  "d98df812961b",
-  true
- ],
- "v51/lantern-4.webp": [
-  "4928a1c441cf",
-  true
- ],
- "v51/lantern-5.webp": [
-  "7708033e127c",
-  true
- ],
- "v51/reach-2.webp": [
-  "d238b2856837",
-  true
- ],
- "v51/reach-3.webp": [
-  "2afbdda22151",
-  true
- ],
- "v51/reach-5.webp": [
-  "be9887801f31",
-  true
- ],
- "v51/salt-1.webp": [
-  "ff92885f401e",
-  true
- ],
- "v51/salt-3.webp": [
-  "751545970701",
-  true
- ],
- "v51/salt-5.webp": [
-  "79b8238411ba",
-  true
- ],
- "v51/verge-3.webp": [
-  "ca21f8c7e6b9",
-  true
- ],
- "v51/verge-4.webp": [
-  "69f3bbf4794a",
-  true
- ],
- "v52/flame.webp": [
-  "4968c224d368",
-  true
- ],
- "v52/plate.webp": [
-  "f8e7c14ecefd",
-  true
- ],
- "v52/pyre-tall.webp": [
-  "21d505c6419a",
-  true
- ],
- "v52/pyre-wide.webp": [
-  "20d906f0f7f5",
-  true
- ],
- "v53/title-tall.webp": [
-  "983735d64645",
-  true
- ],
- "v53/title-wide.webp": [
-  "fdd253a62839",
-  true
- ],
- "v54/reel.webp": [
-  "d95d74f9d07d",
-  true
- ],
- "v55/arena-tall.webp": [
-  "61a86d464ec4",
-  false
- ],
- "v55/arena-wide.webp": [
-  "076daee5a622",
-  true
- ],
- "v55/orn-3.webp": [
-  "0e1955300286",
-  true
- ],
- "v55/plate-1.webp": [
-  "cb1f4eca4071",
-  true
- ],
- "v55/plate-2.webp": [
-  "ecd34a299973",
-  true
- ],
- "v55/plate-3.webp": [
-  "965bb6353dde",
-  true
- ],
- "v57/guard-crack.webp": [
-  "6e06d5de72c1",
-  true
- ],
- "v57/guard-hollow.webp": [
-  "b0834533155f",
-  true
- ],
- "v57/guard-lamp.webp": [
-  "52984232bb35",
-  true
- ],
- "v59/bg-0.webp": [
-  "c0e902aa7c63",
-  false
- ],
- "v59/bg-1.webp": [
-  "1de1a4713166",
-  false
- ],
- "v59/bg-2.webp": [
-  "0f49530b2132",
-  false
- ],
- "v59/bg-3.webp": [
-  "1869c2aa3a8a",
-  false
- ],
- "v59/bg-4.webp": [
-  "05be88fbd60d",
-  true
- ],
- "v59/field-wide.webp": [
-  "9b2294d330b8",
-  false
- ],
- "v59/field.webp": [
-  "920c7d582357",
-  false
- ],
- "v60/h/alder-sm.webp": [
-  "1a650176e146",
-  true
- ],
- "v60/h/alder.webp": [
-  "49fbfc178488",
-  true
- ],
- "v60/h/bila.webp": [
-  "80a663a61786",
-  true
- ],
- "v60/h/bohdan.webp": [
-  "faad6b147389",
-  true
- ],
- "v60/h/bor.webp": [
-  "64fb8a3ebd10",
-  true
- ],
- "v60/h/danka.webp": [
-  "c5244eb9607e",
-  true
- ],
- "v60/h/eos.webp": [
-  "ab9575f8dc79",
-  true
- ],
- "v60/h/fedir.webp": [
-  "1e4375e01b2f",
-  true
- ],
- "v60/h/halyna.webp": [
-  "726571527e4e",
-  true
- ],
- "v60/h/hnat.webp": [
-  "533b8e1c65ba",
-  true
- ],
- "v60/h/iryna.webp": [
-  "5c23393630db",
-  true
- ],
- "v60/h/ivo.webp": [
-  "972db0b8858a",
-  true
- ],
- "v60/h/kael.webp": [
-  "89a4ce99d21a",
-  true
- ],
- "v60/h/kit.webp": [
-  "2995b9897ec4",
-  true
- ],
- "v60/h/lada.webp": [
-  "5a6eaf8fbcbe",
-  true
- ],
- "v60/h/lesya.webp": [
-  "faff8a18059a",
-  true
- ],
- "v60/h/lira.webp": [
-  "dfeb4be740dd",
-  true
- ],
- "v60/h/marta.webp": [
-  "bb8e54f1c1df",
-  true
- ],
- "v60/h/mia.webp": [
-  "2741aa425262",
-  true
- ],
- "v60/h/mykyta.webp": [
-  "f7d9e4b93d0d",
-  true
- ],
- "v60/h/myron.webp": [
-  "2f67d272b703",
-  true
- ],
- "v60/h/nyx.webp": [
-  "1143f98d8ca1",
-  true
- ],
- "v60/h/olena.webp": [
-  "5beeb556d1e7",
-  true
- ],
- "v60/h/oles.webp": [
-  "da3b4c4b3aaf",
-  true
- ],
- "v60/h/orysia.webp": [
-  "68f4cbf7b515",
-  true
- ],
- "v60/h/ostap.webp": [
-  "c34a82c42b37",
-  true
- ],
- "v60/h/pylyp.webp": [
-  "25d35ac15273",
-  true
- ],
- "v60/h/ruzha.webp": [
-  "0d15e9ca18b5",
-  true
- ],
- "v60/h/sava.webp": [
-  "c49e4719e8a4",
-  true
- ],
- "v60/h/stepan.webp": [
-  "744c189d5cb9",
-  true
- ],
- "v60/h/svit.webp": [
-  "d5c2fdfb88c9",
-  true
- ],
- "v60/h/taras.webp": [
-  "c4c61f6a6311",
-  true
- ],
- "v60/h/tor.webp": [
-  "745004ab360d",
-  true
- ],
- "v60/h/vira.webp": [
-  "52bbdaa44580",
-  true
- ],
- "v60/h/vixen.webp": [
-  "5692c6ff5ff4",
-  true
- ],
- "v60/h/vovk.webp": [
-  "0e4fea854a7b",
-  true
- ],
- "v60/h/wren.webp": [
-  "769500bf6b87",
-  true
- ],
- "v60/h/yarko.webp": [
-  "6a9cc3bbbf29",
-  true
- ],
- "v60/h/yevka.webp": [
-  "d6a281537b09",
-  true
- ],
- "v60/h/zina.webp": [
-  "d16516294b0d",
-  true
- ],
- "v60/h/zoryana.webp": [
-  "b30f6e0bdae5",
-  true
- ],
- "v84/clan-s.webp": [
-  "505cc5200a6e",
-  false
- ],
- "v84/clan-w.webp": [
-  "9d3a5944ce0d",
-  true
- ],
- "v84/clan-ws.webp": [
-  "e29c32b65e24",
-  true
- ],
- "v84/clan.webp": [
-  "eb66d437f720",
-  true
- ],
- "v84/district-s.webp": [
-  "740d662dc551",
-  false
- ],
- "v84/district-w.webp": [
-  "bf9a77665e41",
-  true
- ],
- "v84/district-ws.webp": [
-  "32be356852b2",
-  true
- ],
- "v84/district.webp": [
-  "1bc02f964521",
-  true
- ],
- "v84/guild-s.webp": [
-  "827e39cc916f",
-  false
- ],
- "v84/guild-w.webp": [
-  "44923e452d41",
-  true
- ],
- "v84/guild.webp": [
-  "024fab996b2d",
-  true
- ]
+"v18/chest-closed.webp": [
+"5690a4b6393b",
+true
+],
+"v18/chest-open.webp": [
+"7b962e8eb9b5",
+true
+],
+"v20/temple-tall.webp": [
+"715a0240b7a3",
+true
+],
+"v20/temple-wide.webp": [
+"37a022c5bb4a",
+true
+],
+"v27/chest-steel.webp": [
+"09154956979c",
+true
+],
+"v38/story/bottom-0-4k.webp": [
+"0ba5d564b001",
+true
+],
+"v38/story/bottom-0-t.webp": [
+"dc1034d47056",
+true
+],
+"v38/story/bottom-0-w.webp": [
+"709fa52971a9",
+true
+],
+"v38/story/bottom-1-4k.webp": [
+"d36d4be35e5d",
+true
+],
+"v38/story/bottom-1-t.webp": [
+"f58c80c0e48a",
+true
+],
+"v38/story/bottom-1-w.webp": [
+"c979888b1578",
+true
+],
+"v38/story/breach-0-4k.webp": [
+"8f9afad3f543",
+true
+],
+"v38/story/breach-0-t.webp": [
+"0306ac3fd293",
+true
+],
+"v38/story/breach-0-w.webp": [
+"6fb40bcbaa2b",
+true
+],
+"v38/story/breach-1-4k.webp": [
+"e9a7c7d037e4",
+true
+],
+"v38/story/breach-1-t.webp": [
+"71ee8296effd",
+true
+],
+"v38/story/breach-1-w.webp": [
+"26acdf4862ae",
+true
+],
+"v38/story/breach-2-4k.webp": [
+"d48057eae67e",
+true
+],
+"v38/story/breach-2-t.webp": [
+"2926548d31b7",
+true
+],
+"v38/story/breach-2-w.webp": [
+"82a53830c265",
+true
+],
+"v38/story/edge-0-4k.webp": [
+"944f37d89a83",
+true
+],
+"v38/story/edge-0-t.webp": [
+"6c3fde1ee604",
+true
+],
+"v38/story/edge-0-w.webp": [
+"601a6ba2b180",
+true
+],
+"v38/story/edge-1-4k.webp": [
+"6eb7559abbf9",
+true
+],
+"v38/story/edge-1-t.webp": [
+"d393824555f2",
+true
+],
+"v38/story/edge-1-w.webp": [
+"3adfdfce06ae",
+true
+],
+"v38/story/edge-2-4k.webp": [
+"3864813264f9",
+true
+],
+"v38/story/edge-2-t.webp": [
+"b18c8905240a",
+true
+],
+"v38/story/edge-2-w.webp": [
+"78568a25904b",
+true
+],
+"v38/story/edge-3-4k.webp": [
+"bb8e06eb775a",
+true
+],
+"v38/story/edge-3-t.webp": [
+"3c26947af0d5",
+true
+],
+"v38/story/edge-3-w.webp": [
+"3b201027478f",
+true
+],
+"v38/story/firstcraft-0-4k.webp": [
+"d9b44bd03b90",
+true
+],
+"v38/story/firstcraft-0-t.webp": [
+"d498ce238d11",
+true
+],
+"v38/story/firstcraft-0-w.webp": [
+"3b0b59af914f",
+true
+],
+"v38/story/firstcraft-1-4k.webp": [
+"41fa9e8d7d0d",
+true
+],
+"v38/story/firstcraft-1-t.webp": [
+"6f6c2d71ea4b",
+true
+],
+"v38/story/firstcraft-1-w.webp": [
+"f88efe7a900b",
+true
+],
+"v38/story/firstraid-0-4k.webp": [
+"89f5b049478c",
+true
+],
+"v38/story/firstraid-0-t.webp": [
+"897f93abadbe",
+true
+],
+"v38/story/firstraid-0-w.webp": [
+"41e4f37046f1",
+true
+],
+"v38/story/firstraid-1-4k.webp": [
+"ea0d10118d0d",
+true
+],
+"v38/story/firstraid-1-t.webp": [
+"c1b6f0bf9e45",
+true
+],
+"v38/story/firstraid-1-w.webp": [
+"e87c9d0e164d",
+true
+],
+"v38/story/foundry-0-4k.webp": [
+"660ebe30883f",
+true
+],
+"v38/story/foundry-0-t.webp": [
+"d8593ce959d6",
+true
+],
+"v38/story/foundry-0-w.webp": [
+"58260025a949",
+true
+],
+"v38/story/foundry-1-4k.webp": [
+"34a2488c6295",
+true
+],
+"v38/story/foundry-1-t.webp": [
+"a32de118e10b",
+true
+],
+"v38/story/foundry-1-w.webp": [
+"db7ee5aaed9f",
+true
+],
+"v38/story/foundry-2-4k.webp": [
+"10b4e7264d0d",
+true
+],
+"v38/story/foundry-2-t.webp": [
+"5fb2cd9bcdc1",
+true
+],
+"v38/story/foundry-2-w.webp": [
+"bb344241fe54",
+true
+],
+"v38/story/ground-0-4k.webp": [
+"92c33a3e142f",
+true
+],
+"v38/story/ground-0-t.webp": [
+"f655a38f29d3",
+true
+],
+"v38/story/ground-0-w.webp": [
+"504750e223b8",
+true
+],
+"v38/story/ground-1-4k.webp": [
+"1220a117ec61",
+true
+],
+"v38/story/ground-1-t.webp": [
+"3579e0e23001",
+true
+],
+"v38/story/ground-1-w.webp": [
+"3ab1ad6bfd0f",
+true
+],
+"v38/story/heart-0-4k.webp": [
+"c946fae2cb83",
+true
+],
+"v38/story/heart-0-t.webp": [
+"ab9b6699d491",
+true
+],
+"v38/story/heart-0-w.webp": [
+"3343bab83934",
+true
+],
+"v38/story/heart-1-4k.webp": [
+"fcc1091111c3",
+true
+],
+"v38/story/heart-1-t.webp": [
+"bdce0372215f",
+true
+],
+"v38/story/heart-1-w.webp": [
+"ee816e060aa1",
+true
+],
+"v38/story/lanterns-0-4k.webp": [
+"92918a086480",
+true
+],
+"v38/story/lanterns-0-t.webp": [
+"e7fb431cff4c",
+true
+],
+"v38/story/lanterns-0-w.webp": [
+"073573654902",
+true
+],
+"v38/story/lanterns-1-4k.webp": [
+"0364000ecf25",
+true
+],
+"v38/story/lanterns-1-t.webp": [
+"41f11a9d17d5",
+true
+],
+"v38/story/lanterns-1-w.webp": [
+"5f7724fa00d9",
+true
+],
+"v38/story/lanterns-2-4k.webp": [
+"2ea55969f7bc",
+true
+],
+"v38/story/lanterns-2-t.webp": [
+"f79e2273efac",
+true
+],
+"v38/story/lanterns-2-w.webp": [
+"5eeb42b3e1e1",
+true
+],
+"v38/story/minisol-0-4k.webp": [
+"44f0cfcd80d9",
+true
+],
+"v38/story/minisol-0-t.webp": [
+"a01c95a16a71",
+true
+],
+"v38/story/minisol-0-w.webp": [
+"c817298b1787",
+true
+],
+"v38/story/minisol-1-4k.webp": [
+"488cb16755d9",
+true
+],
+"v38/story/minisol-1-t.webp": [
+"cfeeeadd4139",
+true
+],
+"v38/story/minisol-1-w.webp": [
+"3d60d06ee9da",
+true
+],
+"v38/story/minisol-2-4k.webp": [
+"34daa5f9fc71",
+true
+],
+"v38/story/minisol-2-t.webp": [
+"2a78b9bfdcf6",
+true
+],
+"v38/story/minisol-2-w.webp": [
+"6e34428bd192",
+true
+],
+"v38/story/night-0-4k.webp": [
+"0cfb295e9b39",
+true
+],
+"v38/story/night-0-t.webp": [
+"a5848d1d6e16",
+false
+],
+"v38/story/night-0-w.webp": [
+"33ef013ccc11",
+true
+],
+"v38/story/night-1-4k.webp": [
+"d49996245918",
+true
+],
+"v38/story/night-1-t.webp": [
+"1db012bec32a",
+true
+],
+"v38/story/night-1-w.webp": [
+"29617b6491af",
+true
+],
+"v38/story/night-2-4k.webp": [
+"75528f7eec72",
+true
+],
+"v38/story/night-2-t.webp": [
+"f66f302564a9",
+false
+],
+"v38/story/night-2-w.webp": [
+"8ae3f2b6141b",
+false
+],
+"v38/story/prism-0-4k.webp": [
+"0bc29d8dd1c1",
+true
+],
+"v38/story/prism-0-t.webp": [
+"cbf6d283fd97",
+true
+],
+"v38/story/prism-0-w.webp": [
+"0ab5565073b9",
+true
+],
+"v38/story/prism-1-4k.webp": [
+"d714316fbdf7",
+true
+],
+"v38/story/prism-1-t.webp": [
+"306c2d042a2d",
+true
+],
+"v38/story/prism-1-w.webp": [
+"f1725bb7ec57",
+true
+],
+"v38/story/skip-0-4k.webp": [
+"8308d81235cf",
+true
+],
+"v38/story/skip-0-t.webp": [
+"95ea79dede22",
+true
+],
+"v38/story/skip-0-w.webp": [
+"bb7b41895ffa",
+true
+],
+"v38/story/skip-1-4k.webp": [
+"4058fb03dbdd",
+true
+],
+"v38/story/skip-1-t.webp": [
+"0a6f70090d76",
+true
+],
+"v38/story/skip-1-w.webp": [
+"4a3cda42c3b2",
+true
+],
+"v38/story/skip-2-4k.webp": [
+"f48e066d7db6",
+true
+],
+"v38/story/skip-2-t.webp": [
+"333b3700e4cf",
+true
+],
+"v38/story/skip-2-w.webp": [
+"4fc28b1d63c7",
+true
+],
+"v38/story/spire-0-4k.webp": [
+"6715d199736d",
+true
+],
+"v38/story/spire-0-t.webp": [
+"d97a47858e33",
+true
+],
+"v38/story/spire-0-w.webp": [
+"f493716b78cb",
+true
+],
+"v38/story/spire-1-4k.webp": [
+"2e6a2b834bd0",
+true
+],
+"v38/story/spire-1-t.webp": [
+"55a452bb7ef4",
+true
+],
+"v38/story/spire-1-w.webp": [
+"0f25a4ea89d7",
+true
+],
+"v38/story/tale1-0-4k.webp": [
+"8e8c78985ddb",
+true
+],
+"v38/story/tale1-0-t.webp": [
+"db7130f0225c",
+true
+],
+"v38/story/tale1-0-w.webp": [
+"b4eefc22c582",
+true
+],
+"v38/story/tale2-0-4k.webp": [
+"0cd7879d15c0",
+true
+],
+"v38/story/tale2-0-t.webp": [
+"d08726536e2f",
+true
+],
+"v38/story/tale2-0-w.webp": [
+"4632c4870084",
+true
+],
+"v38/story/tale3-0-4k.webp": [
+"3d4f3f16335b",
+true
+],
+"v38/story/tale3-0-t.webp": [
+"c760f2b815bf",
+true
+],
+"v38/story/tale3-0-w.webp": [
+"f06e2a8014fb",
+true
+],
+"v38/story/well-0-4k.webp": [
+"ad8d96d10849",
+true
+],
+"v38/story/well-0-t.webp": [
+"dbc9c873eb5b",
+true
+],
+"v38/story/well-0-w.webp": [
+"98db63b22fbd",
+true
+],
+"v38/story/well-1-4k.webp": [
+"56361ed3c228",
+true
+],
+"v38/story/well-1-t.webp": [
+"5b214f1f1324",
+true
+],
+"v38/story/well-1-w.webp": [
+"db5e094b4e83",
+true
+],
+"v38/story/well-2-4k.webp": [
+"bf1cc8840039",
+true
+],
+"v38/story/well-2-t.webp": [
+"9108ea6954c1",
+true
+],
+"v38/story/well-2-w.webp": [
+"2e44dc8cefa1",
+true
+],
+"v40/powers3.webp": [
+"b38cb5e92bac",
+true
+],
+"v44/chest-gear-open.webp": [
+"e55666495648",
+true
+],
+"v44/chest-gear.webp": [
+"32419c5d0973",
+true
+],
+"v44/chest-hero-open.webp": [
+"1f6ff5cab6a5",
+true
+],
+"v44/chest-hero.webp": [
+"de122c7118ad",
+true
+],
+"v44/chest-res-open.webp": [
+"8eab76a09dd9",
+true
+],
+"v44/chest-res.webp": [
+"5c8052351d8c",
+true
+],
+"v44/forge/body.webp": [
+"03664e03f465",
+true
+],
+"v44/forge/room.webp": [
+"0185fd733e7b",
+true
+],
+"v44/forge/still.webp": [
+"1a503e089baa",
+false
+],
+"v45/armory-s.webp": [
+"6c8563242f3a",
+false
+],
+"v45/armory.webp": [
+"854b1333019d",
+true
+],
+"v45/beacon-s.webp": [
+"12d08935b0e9",
+true
+],
+"v45/beacon.webp": [
+"d564a67ff442",
+true
+],
+"v45/folk.webp": [
+"7b26f253401a",
+true
+],
+"v45/furnace-s.webp": [
+"4aa6d7c8bc00",
+true
+],
+"v45/furnace.webp": [
+"524aae31fb26",
+true
+],
+"v45/gate-s.webp": [
+"531d3ac9a9cb",
+true
+],
+"v45/gate.webp": [
+"c79eee198fb9",
+true
+],
+"v45/hall-s.webp": [
+"375e8f35b58e",
+true
+],
+"v45/hall.webp": [
+"26fde899cdc2",
+true
+],
+"v45/keep1-s.webp": [
+"757ddd0b07b3",
+true
+],
+"v45/keep1.webp": [
+"25d95f134d2b",
+true
+],
+"v45/keep2-s.webp": [
+"6bd728941b2b",
+true
+],
+"v45/keep2.webp": [
+"5cc3a68a4b9c",
+true
+],
+"v45/keep3-s.webp": [
+"e44d749f22f7",
+true
+],
+"v45/keep3.webp": [
+"534f8721b78d",
+true
+],
+"v45/land-far.webp": [
+"a729953a2160",
+true
+],
+"v45/land-south.webp": [
+"51ac1d45b13b",
+true
+],
+"v45/market-s.webp": [
+"339847181acf",
+true
+],
+"v45/market.webp": [
+"ae9778f3bdb3",
+true
+],
+"v45/relics-s.webp": [
+"208160a78e21",
+true
+],
+"v45/relics.webp": [
+"266c1aee017d",
+true
+],
+"v45/scaffold.webp": [
+"7a99e880e26d",
+true
+],
+"v45/shrine-s.webp": [
+"8b7c57ba02f4",
+true
+],
+"v45/shrine.webp": [
+"d3ff36e2c91b",
+true
+],
+"v45/sluice-s.webp": [
+"eda3a80fb3a8",
+true
+],
+"v45/sluice.webp": [
+"f731130015c0",
+true
+],
+"v45/tap-s.webp": [
+"508fa4f5d011",
+true
+],
+"v45/tap.webp": [
+"a31f8e42c132",
+true
+],
+"v45/tower-s.webp": [
+"57c476f2bcd8",
+true
+],
+"v45/tower.webp": [
+"120e1f1433b5",
+true
+],
+"v45/town-tall.webp": [
+"51e6839e2f28",
+true
+],
+"v45/town-wide.webp": [
+"9a229c9d1769",
+true
+],
+"v45/vault-s.webp": [
+"8186433e6477",
+true
+],
+"v45/vault.webp": [
+"dc49ddea4afb",
+true
+],
+"v45/workshop-s.webp": [
+"db258929196a",
+true
+],
+"v45/workshop.webp": [
+"125afeb5e24e",
+true
+],
+"v47/altar-tall.webp": [
+"43dcac64e02c",
+true
+],
+"v47/altar-wide.webp": [
+"1c042d599c5f",
+true
+],
+"v47/chest-gear-open.webp": [
+"5531c197f361",
+true
+],
+"v47/chest-gear.webp": [
+"bcfc4a29bf54",
+true
+],
+"v47/chest-hero-open.webp": [
+"cfd4398657cf",
+true
+],
+"v47/chest-hero.webp": [
+"3a67a105ce05",
+true
+],
+"v47/chest-res-open.webp": [
+"beb5f59224cb",
+true
+],
+"v47/chest-res.webp": [
+"fdf2c7af5dcf",
+true
+],
+"v47/forge-tall.webp": [
+"651ea28f638e",
+true
+],
+"v47/forge-wide.webp": [
+"b229492b3d1f",
+true
+],
+"v47/guild-tall.webp": [
+"f4adc4c79f60",
+true
+],
+"v47/guild-wide.webp": [
+"6ea9116165dd",
+true
+],
+"v47/h/alder.webp": [
+"eb3daa0da3f7",
+true
+],
+"v47/h/bila.webp": [
+"e5b8939b3853",
+true
+],
+"v47/h/bohdan.webp": [
+"3f2046d04fbb",
+true
+],
+"v47/h/bor.webp": [
+"f7788bd2ae01",
+true
+],
+"v47/h/danka.webp": [
+"fdf253aacd6a",
+true
+],
+"v47/h/eos.webp": [
+"387d63bcf4e4",
+true
+],
+"v47/h/fedir.webp": [
+"d4d76b9c3955",
+true
+],
+"v47/h/halyna.webp": [
+"354012355d94",
+true
+],
+"v47/h/hnat.webp": [
+"43ce5c63fa12",
+true
+],
+"v47/h/iryna.webp": [
+"435ca04a96c6",
+true
+],
+"v47/h/ivo.webp": [
+"d6a985405615",
+true
+],
+"v47/h/kael.webp": [
+"a5dd03763b49",
+true
+],
+"v47/h/kit.webp": [
+"7c642cf29cf5",
+true
+],
+"v47/h/lada.webp": [
+"ea8a38cf0831",
+true
+],
+"v47/h/lesya.webp": [
+"548ea2d45238",
+true
+],
+"v47/h/lira.webp": [
+"d61c05e1a8c2",
+true
+],
+"v47/h/marta.webp": [
+"1bddd00fb346",
+true
+],
+"v47/h/mia.webp": [
+"43e29314ea30",
+true
+],
+"v47/h/mykyta.webp": [
+"44d628955f7d",
+true
+],
+"v47/h/myron.webp": [
+"46f691e607e5",
+true
+],
+"v47/h/nyx.webp": [
+"909c4e733000",
+true
+],
+"v47/h/olena.webp": [
+"0d6f960d6a17",
+true
+],
+"v47/h/oles.webp": [
+"3406c014bbb8",
+true
+],
+"v47/h/orysia.webp": [
+"db5d0a578751",
+true
+],
+"v47/h/ostap.webp": [
+"d3b2c5405d5d",
+true
+],
+"v47/h/pylyp.webp": [
+"9ace6bafd8dc",
+true
+],
+"v47/h/ruzha.webp": [
+"2f0c7359cebf",
+true
+],
+"v47/h/sava.webp": [
+"3de560e48751",
+true
+],
+"v47/h/stepan.webp": [
+"21c11b98f6d1",
+true
+],
+"v47/h/svit.webp": [
+"9a032006b815",
+true
+],
+"v47/h/taras.webp": [
+"e28e550092c0",
+true
+],
+"v47/h/tor.webp": [
+"5db33be598a5",
+true
+],
+"v47/h/vira.webp": [
+"0ff62c390eed",
+true
+],
+"v47/h/vixen.webp": [
+"bd5b464147b8",
+true
+],
+"v47/h/vovk.webp": [
+"0b1f7ffa29a6",
+true
+],
+"v47/h/wren.webp": [
+"0074e2fb9001",
+true
+],
+"v47/h/yarko.webp": [
+"6bc419403582",
+true
+],
+"v47/h/yevka.webp": [
+"10bfcc013763",
+true
+],
+"v47/h/zina.webp": [
+"5bedb1f3c2e5",
+true
+],
+"v47/h/zoryana.webp": [
+"507112464c20",
+true
+],
+"v47/heroes-tall.webp": [
+"8182433a1264",
+true
+],
+"v47/heroes-wide.webp": [
+"59f6d99badd2",
+true
+],
+"v47/map.webp": [
+"6159dc3fd870",
+true
+],
+"v47/market-tall.webp": [
+"7ba752c4923a",
+true
+],
+"v47/market-wide.webp": [
+"6762aec8b9b8",
+true
+],
+"v47/rift-tall.webp": [
+"755080f18d82",
+true
+],
+"v47/rift-wide.webp": [
+"cc176e33f2c1",
+true
+],
+"v47/ring.webp": [
+"525935cf9520",
+true
+],
+"v47/temple-tall.webp": [
+"a3861df1eac2",
+true
+],
+"v47/temple-wide.webp": [
+"4c5bdb39f5b8",
+true
+],
+"v48/cinder-deck.webp": [
+"eeec37cabdee",
+false
+],
+"v48/cinder-wall.webp": [
+"f2b9e7ab53dc",
+false
+],
+"v48/citadel-deck.webp": [
+"4876597ed5f2",
+false
+],
+"v48/citadel-wall.webp": [
+"933ec5ac0986",
+false
+],
+"v48/crypt-deck.webp": [
+"c2bf91eaee3f",
+false
+],
+"v48/crypt-wall.webp": [
+"778289be5d07",
+false
+],
+"v48/drowned-deck.webp": [
+"b022d92982a1",
+false
+],
+"v48/drowned-wall.webp": [
+"52a67ad8e5f1",
+false
+],
+"v48/engine-deck.webp": [
+"54e557dd3234",
+false
+],
+"v48/engine-wall.webp": [
+"53f2ca5042ee",
+false
+],
+"v48/glass-deck.webp": [
+"962bb9c9fbb0",
+false
+],
+"v48/glass-wall.webp": [
+"e412968c376b",
+false
+],
+"v49/foe-0.webp": [
+"3e15126b6915",
+true
+],
+"v49/foe-1.webp": [
+"423374c2289e",
+true
+],
+"v49/foe-10.webp": [
+"30cd78c1d38b",
+true
+],
+"v49/foe-11.webp": [
+"d6b958d9e024",
+true
+],
+"v49/foe-13.webp": [
+"e64994387868",
+true
+],
+"v49/foe-14.webp": [
+"fcedb63e0b7a",
+true
+],
+"v49/foe-15.webp": [
+"d171747f4f2a",
+true
+],
+"v49/foe-16.webp": [
+"4c2a590d888e",
+true
+],
+"v49/foe-17.webp": [
+"37d86ae9068d",
+true
+],
+"v49/foe-2.webp": [
+"8e12bec40eb0",
+true
+],
+"v49/foe-20.webp": [
+"4c89dce3eddf",
+true
+],
+"v49/foe-21.webp": [
+"01632d17d0c8",
+true
+],
+"v49/foe-22.webp": [
+"11428c331faf",
+true
+],
+"v49/foe-24.webp": [
+"b5250df5005a",
+true
+],
+"v49/foe-3.webp": [
+"1f44a18c2828",
+true
+],
+"v49/foe-30.webp": [
+"74acdad99ece",
+true
+],
+"v49/foe-31.webp": [
+"74231a60c00a",
+true
+],
+"v49/foe-32.webp": [
+"3de53a451721",
+true
+],
+"v49/foe-34.webp": [
+"17d21fd37349",
+true
+],
+"v49/foe-35.webp": [
+"68c72d20c249",
+true
+],
+"v49/foe-4.webp": [
+"e497ff07ea95",
+true
+],
+"v49/foe-5.webp": [
+"1bd9145a4ff8",
+true
+],
+"v49/foe-6.webp": [
+"57209d0369a8",
+true
+],
+"v49/foe-8.webp": [
+"cb6a6cdb80e1",
+true
+],
+"v50/world-1.webp": [
+"5d771813f8ed",
+false
+],
+"v50/world-10.webp": [
+"a7a8c99871a6",
+false
+],
+"v50/world-11.webp": [
+"60243b3f9379",
+false
+],
+"v50/world-12.webp": [
+"739b2887cc5d",
+false
+],
+"v50/world-13.webp": [
+"ca8eae4b560e",
+false
+],
+"v50/world-14.webp": [
+"593798d896e5",
+false
+],
+"v50/world-15.webp": [
+"c680838467b1",
+true
+],
+"v50/world-16.webp": [
+"de3ededbaf6b",
+true
+],
+"v50/world-17.webp": [
+"fec9f82e9af4",
+true
+],
+"v50/world-18.webp": [
+"47c23c8c223b",
+false
+],
+"v50/world-19.webp": [
+"5c7da11fd772",
+false
+],
+"v50/world-2.webp": [
+"db15af703c8e",
+false
+],
+"v50/world-20.webp": [
+"5d9db4a461a5",
+false
+],
+"v50/world-21.webp": [
+"32327fe65061",
+false
+],
+"v50/world-22.webp": [
+"73b347e8361a",
+false
+],
+"v50/world-23.webp": [
+"37eb83ff6108",
+false
+],
+"v50/world-24.webp": [
+"27dd259f86fa",
+false
+],
+"v50/world-25.webp": [
+"c214cc9a1fc5",
+false
+],
+"v50/world-26.webp": [
+"28366ec97823",
+true
+],
+"v50/world-27.webp": [
+"acb2e5029d17",
+true
+],
+"v50/world-28.webp": [
+"f883b813ec74",
+true
+],
+"v50/world-29.webp": [
+"b93b20b87444",
+true
+],
+"v50/world-3.webp": [
+"858f572911a7",
+false
+],
+"v50/world-30.webp": [
+"6e60a81a832e",
+true
+],
+"v50/world-4.webp": [
+"602313afd72b",
+true
+],
+"v50/world-5.webp": [
+"187ba2c7e385",
+false
+],
+"v50/world-6.webp": [
+"654d98fb22f6",
+false
+],
+"v50/world-7.webp": [
+"be178aeea156",
+false
+],
+"v50/world-8.webp": [
+"60048a51a51f",
+false
+],
+"v50/world-9.webp": [
+"bec25e9e9c5b",
+false
+],
+"v51/ember-1.webp": [
+"18ab975815eb",
+true
+],
+"v51/ember-2.webp": [
+"949348c6f6ac",
+true
+],
+"v51/ember-3.webp": [
+"1d1c52e69a9b",
+true
+],
+"v51/ember-4.webp": [
+"c475172b197b",
+true
+],
+"v51/ember-5.webp": [
+"0f235a519d45",
+true
+],
+"v51/first-1.webp": [
+"c4a3f39f0ba2",
+true
+],
+"v51/first-3.webp": [
+"0d361290076c",
+true
+],
+"v51/lantern-1.webp": [
+"0593aa867cd9",
+true
+],
+"v51/lantern-2.webp": [
+"39bc865684fc",
+true
+],
+"v51/lantern-3.webp": [
+"d98df812961b",
+true
+],
+"v51/lantern-4.webp": [
+"4928a1c441cf",
+true
+],
+"v51/lantern-5.webp": [
+"7708033e127c",
+true
+],
+"v51/reach-2.webp": [
+"d238b2856837",
+true
+],
+"v51/reach-3.webp": [
+"2afbdda22151",
+true
+],
+"v51/reach-5.webp": [
+"be9887801f31",
+true
+],
+"v51/salt-1.webp": [
+"ff92885f401e",
+true
+],
+"v51/salt-3.webp": [
+"751545970701",
+true
+],
+"v51/salt-5.webp": [
+"79b8238411ba",
+true
+],
+"v51/verge-3.webp": [
+"ca21f8c7e6b9",
+true
+],
+"v51/verge-4.webp": [
+"69f3bbf4794a",
+true
+],
+"v52/flame.webp": [
+"4968c224d368",
+true
+],
+"v52/plate.webp": [
+"f8e7c14ecefd",
+true
+],
+"v52/pyre-tall.webp": [
+"21d505c6419a",
+true
+],
+"v52/pyre-wide.webp": [
+"20d906f0f7f5",
+true
+],
+"v53/title-tall.webp": [
+"983735d64645",
+true
+],
+"v53/title-wide.webp": [
+"fdd253a62839",
+true
+],
+"v54/reel.webp": [
+"d95d74f9d07d",
+true
+],
+"v55/arena-tall.webp": [
+"61a86d464ec4",
+false
+],
+"v55/arena-wide.webp": [
+"076daee5a622",
+true
+],
+"v55/orn-3.webp": [
+"0e1955300286",
+true
+],
+"v55/plate-1.webp": [
+"cb1f4eca4071",
+true
+],
+"v55/plate-2.webp": [
+"ecd34a299973",
+true
+],
+"v55/plate-3.webp": [
+"965bb6353dde",
+true
+],
+"v57/guard-crack.webp": [
+"6e06d5de72c1",
+true
+],
+"v57/guard-hollow.webp": [
+"b0834533155f",
+true
+],
+"v57/guard-lamp.webp": [
+"52984232bb35",
+true
+],
+"v59/bg-0.webp": [
+"c0e902aa7c63",
+false
+],
+"v59/bg-1.webp": [
+"1de1a4713166",
+false
+],
+"v59/bg-2.webp": [
+"0f49530b2132",
+false
+],
+"v59/bg-3.webp": [
+"1869c2aa3a8a",
+false
+],
+"v59/bg-4.webp": [
+"05be88fbd60d",
+true
+],
+"v59/field-wide.webp": [
+"9b2294d330b8",
+false
+],
+"v59/field.webp": [
+"920c7d582357",
+false
+],
+"v60/h/alder-sm.webp": [
+"1a650176e146",
+true
+],
+"v60/h/alder.webp": [
+"49fbfc178488",
+true
+],
+"v60/h/bila.webp": [
+"80a663a61786",
+true
+],
+"v60/h/bohdan.webp": [
+"faad6b147389",
+true
+],
+"v60/h/bor.webp": [
+"64fb8a3ebd10",
+true
+],
+"v60/h/danka.webp": [
+"c5244eb9607e",
+true
+],
+"v60/h/eos.webp": [
+"ab9575f8dc79",
+true
+],
+"v60/h/fedir.webp": [
+"1e4375e01b2f",
+true
+],
+"v60/h/halyna.webp": [
+"726571527e4e",
+true
+],
+"v60/h/hnat.webp": [
+"533b8e1c65ba",
+true
+],
+"v60/h/iryna.webp": [
+"5c23393630db",
+true
+],
+"v60/h/ivo.webp": [
+"972db0b8858a",
+true
+],
+"v60/h/kael.webp": [
+"89a4ce99d21a",
+true
+],
+"v60/h/kit.webp": [
+"2995b9897ec4",
+true
+],
+"v60/h/lada.webp": [
+"5a6eaf8fbcbe",
+true
+],
+"v60/h/lesya.webp": [
+"faff8a18059a",
+true
+],
+"v60/h/lira.webp": [
+"dfeb4be740dd",
+true
+],
+"v60/h/marta.webp": [
+"bb8e54f1c1df",
+true
+],
+"v60/h/mia.webp": [
+"2741aa425262",
+true
+],
+"v60/h/mykyta.webp": [
+"f7d9e4b93d0d",
+true
+],
+"v60/h/myron.webp": [
+"2f67d272b703",
+true
+],
+"v60/h/nyx.webp": [
+"1143f98d8ca1",
+true
+],
+"v60/h/olena.webp": [
+"5beeb556d1e7",
+true
+],
+"v60/h/oles.webp": [
+"da3b4c4b3aaf",
+true
+],
+"v60/h/orysia.webp": [
+"68f4cbf7b515",
+true
+],
+"v60/h/ostap.webp": [
+"c34a82c42b37",
+true
+],
+"v60/h/pylyp.webp": [
+"25d35ac15273",
+true
+],
+"v60/h/ruzha.webp": [
+"0d15e9ca18b5",
+true
+],
+"v60/h/sava.webp": [
+"c49e4719e8a4",
+true
+],
+"v60/h/stepan.webp": [
+"744c189d5cb9",
+true
+],
+"v60/h/svit.webp": [
+"d5c2fdfb88c9",
+true
+],
+"v60/h/taras.webp": [
+"c4c61f6a6311",
+true
+],
+"v60/h/tor.webp": [
+"745004ab360d",
+true
+],
+"v60/h/vira.webp": [
+"52bbdaa44580",
+true
+],
+"v60/h/vixen.webp": [
+"5692c6ff5ff4",
+true
+],
+"v60/h/vovk.webp": [
+"0e4fea854a7b",
+true
+],
+"v60/h/wren.webp": [
+"769500bf6b87",
+true
+],
+"v60/h/yarko.webp": [
+"6a9cc3bbbf29",
+true
+],
+"v60/h/yevka.webp": [
+"d6a281537b09",
+true
+],
+"v60/h/zina.webp": [
+"d16516294b0d",
+true
+],
+"v60/h/zoryana.webp": [
+"b30f6e0bdae5",
+true
+],
+"v84/clan-s.webp": [
+"505cc5200a6e",
+false
+],
+"v84/clan-w.webp": [
+"9d3a5944ce0d",
+true
+],
+"v84/clan-ws.webp": [
+"e29c32b65e24",
+true
+],
+"v84/clan.webp": [
+"eb66d437f720",
+true
+],
+"v84/district-s.webp": [
+"740d662dc551",
+false
+],
+"v84/district-w.webp": [
+"bf9a77665e41",
+true
+],
+"v84/district-ws.webp": [
+"32be356852b2",
+true
+],
+"v84/district.webp": [
+"1bc02f964521",
+true
+],
+"v84/guild-s.webp": [
+"827e39cc916f",
+false
+],
+"v84/guild-w.webp": [
+"44923e452d41",
+true
+],
+"v84/guild.webp": [
+"024fab996b2d",
+true
+]
 }
