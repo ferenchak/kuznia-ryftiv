@@ -563,7 +563,7 @@ const PROP_GUN = {
   run: P({ m: [0.5, 0.32, -0.62], mp: [-0.6, 0.8, -0.6], d: [1, -0.22, -0.1], wo: 1, sup: 1, op: [-0.2, -1, -0.8] }),
   aim: P({ m: [0.6, 0.2, -0.3], mp: [-0.2, 0.8, -1], d: [1, 0, 0], wo: 1, sup: 1, op: [-0.1, -0.8, -1], st: -0.3 }),
 };
-/** v141: the same with a tablet held up in the other hand, its pane tilted to the sky and to the eye. */
+/** v142: the same with a tablet held up in the other hand, its pane tilted to the sky and to the eye. */
 const READ: Partial<Pose> = { wo: 1, o: [0.66, -0.62, -0.42], op: [-0.5, -1, -0.5], d2: [0.7, 0.05, 0.6], up2: [-0.6, 0, 0.7] };
 const READ_GUN = { carry: { ...ONE_GUN.carry, ...READ }, run: { ...ONE_GUN.run, ...READ }, aim: { ...ONE_GUN.aim, ...READ } };
 function oneShot(t: number, kind: 'rifle' | 'pistols' = 'rifle', a = ONE_GUN.aim): Pose {

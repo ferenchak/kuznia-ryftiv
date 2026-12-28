@@ -38,7 +38,7 @@ export interface OwnModel {
   sat?: number;
   /** two lights under the hood, from the head bone: height, forward, half the distance between them, size, colour */
   eyes?: { y: number; z: number; x: number; r: number; color: number };
-  /** v141: what the other hand holds up while one hand works the gun: the file of a small plate with a bar for the fist */
+  /** v142: what the other hand holds up while one hand works the gun: the file of a small plate with a bar for the fist */
   off?: string;
   /** something carried on the back: its file, height (the body is 2 high) and where its middle hangs from the upper spine */
   back?: { file: string; height: number; y: number; z: number; tilt: number };
@@ -69,7 +69,7 @@ export const OWN: Record<string, OwnModel> = {
   taras: { weapon: 'taras-hammer', run: 1.08, out: 0.18, fist: { r: [0.84, 0.31, -0.45, 0.6, 0, -0.35] } },
   bohdan: { weapon: 'bohdan-mace', run: 1.3, one: true, out: 0.22, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v139: Gorhak's body with the helm, the paint and the finials of Belthar's card (art-src/heroes139/bohdan.py)
   myron: { weapon: 'myron-blaster', run: 1.25, one: true, off: 'myron-tablet', fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } },
-  yarko: { weapon: 'yarko-harpoon', run: 1.15, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v141: the same body, Skarn's helm, leather and harpoon gun (art-src/heroes139/kit.py)
+  yarko: { weapon: 'yarko-harpoon', run: 1.15, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v142: the same body, Skarn's helm, leather and harpoon gun (art-src/heroes139/kit.py)
   vovk: { weapon: 'vovk-bow', run: 1.25, clear: 0.55, low: 0.12, draw: [0.2, 0.84], fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v137: Gorhak's own body from Tripo, the rig made here
   bila: { weapon: 'bila-bow', run: 1.3, clear: 0.5, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v137: Strixa's own body from Tripo, the rig made here (heroes130/rig.py)
   danka: { weapon: 'danka-harpoon', run: 1.2, one: true, prop: true, strike: 0.14, fist: { r: [0.7, 0.64, -0.32, 0.6], l: [-0.88, 0, 0.48] } },
