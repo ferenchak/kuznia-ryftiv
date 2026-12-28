@@ -4,7 +4,7 @@
 // The triangles are reduced here and the moves are free, so a hero costs only the body and the rig in Tripo.
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, prune, resample, meshopt, simplify, textureCompress, weld } from '@gltf-transform/functions';
+import { dedup, prune, resample, meshopt, simplify, textureCompress, weld, compactPrimitive } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 import * as THREE from 'three';
 import sharp from 'sharp';
@@ -87,8 +87,16 @@ for (const a of don.listAnimations()) {
 // ---------- weight ----------
 const count = () => root.listMeshes().flatMap(m => m.listPrimitives()).reduce((s, p) => s + p.getIndices().getCount() / 3, 0), was = count();
 const lit = await glow(doc, 1024, 1, warm);
-await doc.transform(dedup(), weld(), simplify({ simplifier: MeshoptSimplifier, ratio: Math.min(1, +tris / was), error: 0.01 }), resample({ tolerance: 0.0004 }), prune({ keepAttributes: false, keepLeaves: true }),
-  textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1536, 1536], quality: 82, slots: /baseColor/ }),
+// v141: made-up plates (kit.py) have few triangles and straight lines of paint: whatever lies in this part of the picture [from u, from v] stays as it is
+const KEEP = process.env.keep?.split(',').map(Number);
+const thin = ratio => KEEP ? d => {
+  const p = d.getRoot().listMeshes()[0].listPrimitives()[0], P = p.getAttribute('POSITION'), U = p.getAttribute('TEXCOORD_0'), n = P.getCount(), pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), lock = new Uint8Array(n), e = [];
+  for (let i = 0; i < n; i++) { P.getElement(i, e); pos.set(e, i * 3); U.getElement(i, e); uv.set(e.slice(0, 2), i * 2); lock[i] = e[0] > KEEP[0] && e[1] > KEEP[1] ? 1 : 0; }
+  const I = new Uint32Array(p.getIndices().getArray()), [o] = MeshoptSimplifier.simplifyWithAttributes(I, pos, 3, uv, 2, [.4, .4], lock, Math.floor(I.length * ratio / 3) * 3, .02, []);
+  p.setIndices(d.createAccessor().setType('SCALAR').setArray(o.slice()).setBuffer(d.getRoot().listBuffers()[0])); compactPrimitive(p);
+} : simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.01 });
+await doc.transform(dedup(), weld(), thin(Math.min(1, +tris / was)), resample({ tolerance: 0.0004 }), prune({ keepAttributes: false, keepLeaves: true }),
+  textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1920, 1920], quality: 82, slots: /baseColor/ }),
   textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 78, slots: /^(?!baseColor)/ }),
   meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
 await io.write(out, doc);
