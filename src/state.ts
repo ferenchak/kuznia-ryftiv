@@ -166,6 +166,10 @@ export function putSave(text: string): string | undefined {
   const t = text.trim(); if (!t.startsWith('RF1.')) return 'This is not a Riftforge save. It starts with RF1.';
   try { return takeSave(new TextDecoder().decode(Uint8Array.from(atob(t.slice(4)), c => c.charCodeAt(0)))); } catch { return DAMAGED; }
 }
+/** What a pasted text holds, to be shown before it takes the place of the base; nothing when it is no save. */
+export function peekSave(text: string): { heroes: number; keep: number; gold: number } | undefined {
+  try { const s = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(text.trim().slice(4)), c => c.charCodeAt(0)))) as State; return Array.isArray(s.heroes) && Number.isFinite(s.gold) ? { heroes: s.heroes.length, keep: Number(s.bld?.keep ?? 0), gold: Math.floor(s.gold) } : undefined; } catch { return; }
+}
 /** A whole save takes the place of the one in this browser, which stays under `:bak`. `seal`: the key of the base it belongs to (v71, save71.ts). The page must be loaded again after it. */
 export function takeSave(raw: string, seal?: State['seal']): string | undefined {
   try {

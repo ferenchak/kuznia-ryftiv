@@ -630,6 +630,15 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## The Market does not sell what you already have (v147)
+
+- The sheet of a piece on the stall looks into the inventory first (`better` in market.ts, `bagBest` in shop94.ts). When a free piece there is as strong or stronger, the sheet shows that one and the button is "Wear yours", without a price.
+- Selling is held, not tapped, for Mythic and Legendary pieces and for any piece that would make one of the five stronger (`dear`).
+- When the last helpful piece of a kind is bought, the list goes back to All by itself. Own price lives in one place: Sell on the piece's own sheet.
+- Heroes, Gear: the row of the worn piece opens that piece, where levels, tempering and Unequip are.
+- A pasted save says how many heroes, which Keep level and how much gold it holds before it replaces the base (`peekSave`).
+- Words that rise over a button (`rise`) are measured again after the translation, so they stay on the screen in every language.
+
 ## Raids and the Deep run come home the same way (v146)
 
 - A raid's haul follows the end of a run: the guardian's chest and a relic first, one tile per ore with a dot for each piece, gold and dust last. The chest is a tile, not a sentence.

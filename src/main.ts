@@ -41,7 +41,7 @@ import { wishWaits } from './shop94';
 import { chance, drawPiece, hammer, PINCH, SET, SET_AT, type Strike } from './recipes100';
 import { checkPages } from './notebook';
 import { nightNote } from './night';
-import { S, dayKey, localDay, newDay, sameDay, WEEK_AHEAD, pick, rnd, save, saveText, putSave, tabAsleep, type Daily, type Hero, type Item, uidGen } from './state';
+import { S, dayKey, localDay, newDay, sameDay, WEEK_AHEAD, pick, rnd, save, saveText, putSave, peekSave, tabAsleep, type Daily, type Hero, type Item, uidGen } from './state';
 import { type Reward, setCtx, costN, fmtN, fmtLeft, effectLine, BUILD_WHAT, chips, talent } from './econ';
 import { giveShards, KEY_SHARDS, keysHeld, room, sayMoved, SHARD_DUST, SHARD_PIC, shards, shardsText } from './keys62';
 import { countRun, freshest, payOf, restLine } from './rest62';
@@ -1736,11 +1736,11 @@ addEventListener('rf-save-failed', () => toast('This browser is not saving your 
 /** v51: the save as text. With a text it is there to be copied by hand; without one it takes a text in. */
 function saveSheet(out = '') {
   const m = modal(`<div class="panel ec-sheet save51-s"><div class="ec-head"><h2>${out ? 'Your save' : 'Restore a save'}</h2><button class="iconbtn x" data-x aria-label="Close">${svg(ICON.close, 18)}</button></div><div class="ec-body">
-    <label for="sv-t" class="ec-line">${out ? 'Copy all of it, from RF1 to the end. Whoever has this text has your base and its heroes.' : 'Paste the text you copied. It takes the place of the base in this browser, which is then gone.'}</label><textarea id="sv-t" rows="6" spellcheck="false" autocomplete="off" ${out ? 'readonly' : ''}>${out}</textarea>
+    <label for="sv-t" class="ec-line" id="sv-l">${out ? 'Copy all of it, from RF1 to the end. Whoever has this text has your base and its heroes.' : 'Paste the text you copied. It takes the place of the base in this browser, which is then gone.'}</label><textarea id="sv-t" rows="6" spellcheck="false" autocomplete="off" ${out ? 'readonly' : ''}>${out}</textarea>
     <p class="ec-line sv-why" role="alert"></p>${out ? '' : '<button class="btn primary big" data-ok>Restore</button>'}</div></div>`);
   const t = m.querySelector('textarea')!, why = m.querySelector('.sv-why')!; m.querySelector('[data-x]')!.addEventListener('click', () => closeModal(m)); m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') closeModal(m); });
   if (out) t.select(); requestAnimationFrame(() => t.focus({ preventScroll: true }));
-  t.addEventListener('input', () => { const b = m.querySelector<HTMLButtonElement>('[data-ok]'); why.textContent = ''; if (b) { delete b.dataset.sure; b.textContent = 'Restore'; } });
+  t.addEventListener('input', () => { const b = m.querySelector<HTMLButtonElement>('[data-ok]'); why.textContent = ''; const p = out ? undefined : peekSave(t.value); if (p) m.querySelector('#sv-l')!.textContent = `This save has ${p.heroes} heroes, Keep level ${p.keep} and ${p.gold.toLocaleString('en')} gold. It replaces the base in this browser.`; if (b) { delete b.dataset.sure; b.textContent = 'Restore'; } });
   m.querySelector<HTMLButtonElement>('[data-ok]')?.addEventListener('click', e => { const b = e.currentTarget as HTMLButtonElement; if (!t.value.trim()) { why.textContent = 'Paste a save first.'; t.focus(); return; }
     if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to replace this base'; return; } const bad = putSave(t.value); if (bad) { why.textContent = bad; delete b.dataset.sure; b.textContent = 'Restore'; return; } location.reload(); });
 }
@@ -2102,12 +2102,13 @@ function gearPicker(hid: string, slot: string) {
   };
   const rest = free.filter(x => x !== worn);
   const m = modal(`<div class="panel picker"><button class="iconbtn x" id="ok" aria-label="Close">${svg(ICON.close, 18)}</button><h2>${SlotName(slot)} for ${who.name.split(',')[0]}</h2>
-    ${worn ? `<div class="pk-now" style="--rc:${RARITY_COLOR[worn.rarity]}">${itemImg(worn.icon, 'eq-ic')}<span><small>Worn now</small><b>${worn.name}${worn.serial ? ' #' + worn.serial : ''}</b><small>+${itemPower(worn)} power, ${kindName(worn.rarity, worn.slot)}</small>${perkOf(worn) ? `<small class="pk-perk">${perkOf(worn)!.text}</small>` : ''}</span><button class="btn sm" data-pick="">Take off</button></div>` : ''}
+    ${worn ? `<div class="pk-now" style="--rc:${RARITY_COLOR[worn.rarity]}"><button class="pk-open" data-open147 aria-label="Open ${worn.name}">${itemImg(worn.icon, 'eq-ic')}<span><small>Worn now</small><b>${worn.name}${worn.serial ? ' #' + worn.serial : ''}</b><small>+${itemPower(worn)} power, ${kindName(worn.rarity, worn.slot)}</small>${perkOf(worn) ? `<small class="pk-perk">${perkOf(worn)!.text}</small>` : ''}</span>${svg('<path d="M9 5l7 7-7 7"/>', 20)}</button></div>` : ''}
     ${rest.length ? `<div class="pick-list">${rest.map(row).join('')}</div>` : `<p class="muted">${worn ? `No other ${slotName(slot)} fits ${who.name.split(',')[0]} yet.` : `No ${slotName(slot)} yet.`} Forge one: the Book shows which mixes make ${slot === 'armor' ? 'armour' : 'a ' + slot}.</p>`}</div>`);
   m.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach(b => b.onclick = () => {
-    const it = S.items.find(x => x.id === b.dataset.pick); if (it) equip(who, it); else delete kit(who)[slot];
+    const it = S.items.find(x => x.id === b.dataset.pick); if (it) equip(who, it);
     closeModal(m); save(); sfx('equip'); render();
   });
+  m.querySelector('[data-open147]')?.addEventListener('click', () => { closeModal(m); sfx('tap'); void import('./inventory').then(x => setTimeout(() => x.openItem(worn!.id), 240)); });
   m.querySelector('#ok')!.addEventListener('click', () => closeModal(m));
 }
 // v16: Heroes and Inventory grids with the hero card (heroes-grid.ts, inventory.ts).
