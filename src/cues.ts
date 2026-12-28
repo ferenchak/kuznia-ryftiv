@@ -63,7 +63,6 @@ export const FIGHT = {
   dieBig: { f: n('dbig', 3), vol: 0.95, vary: 0.04, gap: 0.5, max: 1, rank: 9, duck: 0.7 },
   fallBig: { f: n('fallbig', 3), vol: 0.9, vary: 0.05, gap: 0.3, max: 1, rank: 9 },
   // the foes
-  foeShot: { f: n('fshot', 4), vol: 0.26, vary: 0.12, gap: 0.1, max: 3, rank: 1 },
   foeGrowl: { f: n('fgrowl', 4), vol: 0.3, vary: 0.14, gap: 0.45, max: 2, rank: 1 },
   // v124: a voice for each way a foe attacks (foefx.ts), made of the takes that are there, quieter than the hero's own
   foeFire: { f: n('pfire', 3), vol: 0.26, rate: 1.45, vary: 0.1, gap: 0.12, max: 2, rank: 1 },

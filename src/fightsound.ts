@@ -33,7 +33,6 @@ export function fightSound(o: { /** where on the screen it is, -1..1 */ pan(x: n
     fell(e: Foe) { if (big(e)) sfx('fallBig', { rate: e.d.boss ? 0.9 : 1.1 }); },
     burst(x: number, glass: boolean) { sfx(glass ? 'glass' : 'slam', { pan: o.pan(x), k: glass ? 1 : 0.7 }); },
     slam(x: number, k = 1) { sfx('slam', { pan: o.pan(x), k }); },
-    spit(x: number) { sfx('foeShot', { pan: o.pan(x) }); },
     /** v124: a foe lets its own kind of attack go */
     foe(c: Cue, x: number, k = 1, rate = 1) { sfx(c, { pan: o.pan(x), k, rate }); },
     /** a foe draws itself up to strike */

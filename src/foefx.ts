@@ -54,7 +54,7 @@ export function foeFx(H: FoeFxHost) {
     const mx = e.x + dx * r * 0.9, my = fy + dy * r * 0.7;
     if (e.d.boss || e.d.mini) {
       const sh = guardShot(depth), hue = SHOT_HUE[sh];
-      if (act === 'volley' || act === 'ring' || act === 'spiral') { gather(sh === 'glass' || sh === 'gem' ? K54.shard : sh === 'fire' || sh === 'slag' ? K54.flame : K54.flare, hue, e.x, fy, tall * 0.6, 10, 120, 17); const n = act === 'volley' ? 5 : act === 'ring' ? 10 : 2, a0 = Math.atan2(dy, dx); for (let i = 0; i < n; i++) { const a = act === 'volley' ? a0 + (i - 2) * 0.34 : act === 'ring' ? i / n * TAU + e.t : a0 + T * 5 + i * Math.PI, q = r * 1.45 + 24 + 12 * late; shot({ x: e.x + Math.cos(a) * q, y: fy - 20 + Math.sin(a) * q * 0.9, vx: Math.cos(a), vy: Math.sin(a), r: 9.5 * u, life: 1, foe: true, fs: sh, seed: i * 0.37 }, 0); } }
+      if (act === 'volley' || act === 'ring' || act === 'spiral') { gather(sh === 'glass' || sh === 'gem' ? K54.shard : sh === 'fire' || sh === 'slag' ? K54.flame : K54.flare, hue, e.x, fy, tall * 0.6, 10, 120, 17); const n = act === 'volley' ? 5 : act === 'ring' ? 10 : 2, a0 = Math.atan2(dy, dx); for (let i = 0; i < n; i++) { const a = act === 'volley' ? a0 + (i - 2) * 0.22 : act === 'ring' ? i / n * TAU + e.t : a0 + T * 5 + i * Math.PI, q = r * 1.45 + 38 + 12 * late; shot({ x: e.x + Math.cos(a) * q, y: fy - 20 + Math.sin(a) * q * 0.9, vx: Math.cos(a), vy: Math.sin(a), r: 9.5 * u, life: 1, foe: true, fs: sh, seed: i * 0.37 }, 0); } }
       else if (act === 'fissure') for (let i = 0; i < few(7); i++) { const p = (T * 1.2 + i / 7) % 1; L.at(K54.rock, STONE, e.x + dx * 40 + Math.cos(i * 2.1) * 46, fy + dy * 30 + Math.sin(i * 2.1) * 34, p * 60, 9, u * (1 - p), i, i * 0.17); }
       else if (act === 'rain') gather(K54.shard, hue, e.x, fy, tall * 1.15, 8, 90, 18);
       else if (act === 'charge' || act === 'bounce' || act === 'leap') for (let i = 0; i < few(10); i++) { const p = (T * 1.9 + i / 10) % 1, w = (h1(i) - 0.5) * r * 2.4, q = r * 1.5 + p * 80, all = act === 'leap', a = i * 2.4, x = all ? e.x + Math.cos(a) * (r * 1.3 + 40 * p) : e.x - dx * q - dy * w, y = all ? fy + Math.sin(a) * (r * 1.1 + 34 * p) : fy - dy * q + dx * w; if (i % 2) L.at(K54.smoke, DUST, x, y, 10 + 20 * p, 26 + 26 * p, u * (1 - p) * 0.9, 0, i * 0.3); else L.at(K54.rock, STONE, x, y, 150 * p * (1 - p), 13, u * (1 - p * p), p * 6, i * 0.19); } // it digs in before it goes
@@ -87,7 +87,7 @@ export function foeFx(H: FoeFxHost) {
   }
 
   /** The moment a foe lets go. */
-  function strike(e: FxFoe, act: string, R = 60) {
+  function strike(e: FxFoe, R = 60) {
     const tall = H.tall(e), r = e.d.r, fy = e.y + r * 0.8, l = Math.hypot(e.vx ?? 0, e.vy ?? 1) || 1, dx = (e.vx ?? 0) / l, dy = (e.vy ?? 1) / l, a = Math.atan2(dy, dx), mx = e.x + dx * r, my = fy + dy * r * 0.8;
     switch (e.k) {
       case 'shard': H.cue('foeClaw', e.x, 0.8, 1.2); break;
@@ -109,7 +109,6 @@ export function foeFx(H: FoeFxHost) {
       case 'gargoyle': H.cue('foeClaw', e.x, 0.8, 0.5); break;
       case 'stag': H.cue('foeStorm', e.x); mark(K54.ripple, STORM, e.x, fy, r, r * 3, 0.7, 0.28); mote(K54.glow, STORM, e.x, fy, tall, 60, 0.14); break;
     }
-    void act;
   }
 
   /** Every frame of a lunge, a charge or a dive. k: 0 at its start, 1 at its end. */
