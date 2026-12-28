@@ -64,7 +64,7 @@ let asked = '', askedAt = 0;
 export function minisolYes(b: Element, key: string, n: number): boolean {
   const t = performance.now(), since = t - askedAt; if (asked === key && since > 500 && since < 6000) { asked = ''; b.classList.remove('asks'); return true; }
   asked = key; askedAt = t; /* a press too soon starts the breath again, so drumming on the button never pays */ sfx('tap', { rate: 0.8 }); rise(b, `Press again to pay ${n} Minisol`, 'why');
-  b.classList.add('asks'); /* v139: the words fly away, so the button itself stays lit for as long as the second press counts */ setTimeout(() => { if (performance.now() - askedAt > 5900 || asked !== key) b.classList.remove('asks'); }, 6000); return false;
+  b.classList.add('asks'); /* v140: the words fly away, so the button itself stays lit for as long as the second press counts */ setTimeout(() => { if (performance.now() - askedAt > 5900 || asked !== key) b.classList.remove('asks'); }, 6000); return false;
 }
 /**
  * Hold to repeat: the first tap is the button's own click, a finger that stays buys on, faster and faster, until `buy` says no. A number instead of yes is a pause: a moment worth seeing.

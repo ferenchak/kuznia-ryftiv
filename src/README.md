@@ -613,7 +613,7 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
-## Second presses that show, a quieter pause (v139)
+## Second presses that show, a quieter pause (v140)
 
 - `minisolYes` (answer69.ts): the first press on a price in Minisol lights the button (`.asks`) for the six seconds in which the second press counts. The words above it fly away sooner.
 - The pause: two buttons in words, sound and the hand as pictures beside the sliders. Sideways the run's top bar hides while the pause is open.

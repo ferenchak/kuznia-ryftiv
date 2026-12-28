@@ -69,7 +69,7 @@ function panel(h: CHero, n: number, at: number): string {
       <button class="btn ${levelLack(h) ? 'primary' : ''} big" data-sq="guard" ${c.why && c.why !== 'hall' ? 'aria-disabled="true"' : ''}>${c.why === 'hall' ? 'Go to the Hall of Oaths' : lv ? `Raise to level ${c.next}` : 'Build'}<small class="sq-cost"><span><i class="coin"></i>${num(c.cost.gold)}</span><span><i class="dust"></i>${num(c.cost.dust)}</span>${ore ? `<span><i class="sq-ore" style="--c:${el.color}"></i>${ore[1]} ${RARITY[ore[0]].toLowerCase()} ${el.name.toLowerCase()}</span>` : ''}</small></button>${lack ? `<div class="sq-lack"><span>${lack}</span>${c.why === 'hall' ? '' : toRift}</div>` : ''}`}</div>
     ${callMark(h) ? '' : roadBox(h)}`;
 }
-/** v139: the new one steps onto the floor and the squad's power counts up to what it is now. */
+/** v140: the new one steps onto the floor and the squad's power counts up to what it is now. */
 function stepIn(was: number) {
   roll(document.querySelector('.sq-sum b'), was, squadPower());
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelector(`.sq-p[data-m="${CSS.escape(sel)}"] .sq-cut`)?.animate([{ opacity: 0, translate: '-50% -26px' }, { opacity: 1, translate: '-50% 0' }], { duration: 320, easing: 'cubic-bezier(.3, 0, .5, 1)' });

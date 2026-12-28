@@ -205,6 +205,6 @@ html body .hud.hud .chip { height: 44px; min-width: 44px; }
 }
 /* v83: in longer languages the second button breaks into two lines instead of being cut */
 html body .m-r53.m-r53 .r53-act .btn.ghost { white-space: normal; line-height: 1.2; }
-/* v139: the smallest phones on their side: the power row gives up its face and the button breaks its words, so it ends before the start button */
+/* v140: the smallest phones on their side: the power row gives up its face and the button breaks its words, so it ends before the start button */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 780px) { .rs.rs .rs-pow > :is(img, .rs-face, .av) { display: none; } .rs.rs .rs-gearb.rs-raise { width: min-content; min-width: 92px; padding: 4px 8px; font-size: 13px; line-height: 1.15; white-space: normal; } }
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 690px) { .rs.rs .rs-powrow { padding-right: 24px; } }
