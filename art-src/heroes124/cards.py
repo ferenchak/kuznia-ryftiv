@@ -14,7 +14,7 @@ F = dict(hnat=(554, 172, 258), ostap=(556, 352, 250), zoryana=(526, 218, 255), s
 # the small machine that flies beside three of them (mate-<hid>.webp, from the old cards): its middle in the painter's file, and its size
 MATE = dict(sava=(255, 250, .95), ivo=(250, 170, 1.05), taras=(300, 190, 1.35))
 
-SEED = dict(sava=[(881, 480)])  # thin gaps, by hand
+SEED = dict(sava=[(881, 480)], hnat=[(808, 507), (289, 480)], ostap=[(403, 640), (773, 350)], zoryana=[(379, 561), (664, 538)], ivo=[(347, 523)], taras=[(257, 685)])  # thin gaps, by hand
 
 
 def cut(im, seeds=()):
@@ -25,15 +25,16 @@ def cut(im, seeds=()):
     for _ in range(3): c = np.linalg.lstsq(A[sure][::17], im[sure][::17], rcond=None)[0]; d = np.abs(im - A @ c).max(-1); sure = d < 6
     n, lab, st, _ = cv2.connectedComponentsWithStats((cv2.GaussianBlur(d, (0, 0), 1) < 6).astype(np.uint8), connectivity=4)
     e = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])); back = np.isin(lab, e[e > 0])
+    bg_light = (A @ c).mean() > 100  # on the dark ground (hnat) dark steel would pass for a gap
     # a gap: smooth, colourless, as light as the ground, and it may lie in a little shade
     g = im.mean(-1); sd = np.sqrt(np.maximum(cv2.blur(g * g, (7, 7)) - cv2.blur(g, (7, 7)) ** 2, 0)); flat = (sd < 2) & (im.max(-1) - im.min(-1) < 8) & (d < 20) & ~back
     n, lab, st, _ = cv2.connectedComponentsWithStats(flat.astype(np.uint8))
     for i in range(1, n):
-        if st[i, 4] > 30 and (lab == i).sum() < H * W / 20:
+        if bg_light and st[i, 4] > 30 and (lab == i).sum() < H * W / 20:
             it = lab == i; back |= (np.abs(im - np.median(im[it], 0)).max(-1) < 9) & (cv2.dilate(it.astype(np.uint8), np.ones((11, 11))) > 0)
     for sx, sy in seeds:  # a sliver too thin for that: everything joined to the point that is as light as it
         n, lab = cv2.connectedComponents((np.abs(im - im[sy - 1:sy + 2, sx - 1:sx + 2].mean((0, 1))).max(-1) < 16).astype(np.uint8), connectivity=4); it = lab == lab[sy, sx]; print('  sliver', it.sum())
-        if it.sum() < 900: back |= it
+        if it.sum() < 2500: back |= it
     a = cv2.GaussianBlur(cv2.erode((~back).astype(np.uint8), np.ones((3, 3)), iterations=2).astype(np.float32), (0, 0), 1.1)
     n, lab, st, _ = cv2.connectedComponentsWithStats((a > .5).astype(np.uint8)); a *= cv2.dilate(np.isin(lab, [i for i in range(1, n) if st[i, 4] > H * W * 4e-4]).astype(np.uint8), np.ones((7, 7)))
     col = np.clip((im - A @ c * (1 - a[..., None])) / np.maximum(a[..., None], .05), 0, 255); return np.dstack([col, a * 255]).astype(np.uint8)

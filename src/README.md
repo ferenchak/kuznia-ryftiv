@@ -532,7 +532,7 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 
 ## v126: the card shows the same grip as the battle
 - Seven heroes with a two-handed weapon (`hnat`, `ostap`, `zoryana`, `sava`, `ivo`, `taras`, `yevka`) have new card pictures: both hands on the handle, the head of the weapon beside the left shoulder. Mogrin (`mykyta`) keeps his: a short hook is held in one hand.
-- Made in Canva's image generator from two pictures, the old card (who) and the 3D pose from `grip.html` (how). Ask for: the same person and paint, "change only the arms and the weapon", both hands and where each one is, the weapon no higher than the head (or the hero gets small on the card), a flat grey ground. It gives a picture about every 50 minutes. The full size comes from putting the picture on a page of a design and exporting it.
+- Made in Canva's image generator from two pictures, the old card (who) and the 3D pose from `grip.html` (how). Ask for: the same person and paint, "change only the arms and the weapon", both hands and where each one is, the weapon no higher than the head (or the hero gets small on the card), a flat dark blue ground (on grey, grey steel melts into it; thin gaps are then cut by hand, `SEED` in `art-src/heroes124/cards.py`). It gives a picture about every 50 minutes. The full size comes from putting the picture on a page of a design and exporting it.
 - `art-src/heroes124/cards.py` cuts, frames and writes the files and the face places. The flying machines of three heroes are pasted back from the old cards (`mate-*.webp`). The painter's files: project folder `riftforge/tripo/cards/painted/`.
 - On a phone these heroes no longer need to stand smaller (`calm89.css`).
 
