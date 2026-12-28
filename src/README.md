@@ -597,6 +597,19 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## Clan, guild, raids, goals and gifts with less to read (v134)
+- A bar carries its own count under it ("197 of 1,000"), so no sentence repeats it. The clan's page has no rules in its boxes; they stand behind "?" (`howRows`).
+- Before the clan's cup the guild's one orange button is "Start a run" (its page and its map); from Friday it is the cup. The Centre has the same button until the day's influence is full.
+- The prize of a raid is one line on short screens, upright and sideways, and stands clear of the Send button (`tidy123.css`).
+- Gifts have one button: the small "Open" is there only when a single gift is ready; the box itself can always be pressed.
+- A choice on the road shows what it brings when it works (`winsOf` in `road.ts`) and its odds as a bar with a number; the reader decides, nothing is lit for them.
+- While a party is home, "Send" is a quiet button: the one orange press is the party that waits.
+- Barracks: the next level is numbers ("8 > 10", "5% > 10%"), and what is missing leads to the Rift. The swap sheet has one arrow button a row and the power as a number.
+- A raid that asked a question ends with the haul on a sheet; a plain one stays a notice, with the relic as a picture.
+- `public/sw.js` keeps one copy of the page and drops the build files a new version no longer names (they used to pile up on the phone with every release).
+- A phone on its side (last block of `tidy123.css`): the main press is on the first screen of gifts, clan and squad; a notice stands at the right; the choice of three gives the words two thirds of a card.
+- To look at another day of the clan's week in a test page: `?debug3d&clanday=4.4`.
+
 ## Ten bodies for thirty guardians (v133)
 - **Who has which body**: `body` in `worlds.ts`, 0 to 9. The first ten floors show ten different ones, no star shows one twice. The same number picks the order of attacks (`STYLES`, `foeai.ts`), the reach and size (`BOSSES`, `rift.ts`), the shot and the colour (`guardfx.ts`, `foefx.ts`). A mini-guardian and the halls of the season look it up in the same way.
 - **An attack of its own**: furnace `bellows` (fire swept across the hall, it leaves burning ground), serpent `coil` (runs a ring of acid round you, then through the middle), spider `net` (webs, then a jump on them), abbot `mirror` (steps among glass doubles; one hit breaks a double, the true one stays open after the throw), engine `gears` (wheels that come back from the walls), moth `beat` (pulls you in, then the burst). Those that last keep their time in `e.chan`.
@@ -616,19 +629,6 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - `public/img/raids/<id>.webp`, 1040 x 585: one large subject in the upper middle, the lowest third plain ground (the sheet fades it into the words). Words and rules for the pictures: `/mnt/project-files/riftforge/v124/prompts.md`; `art-src/raids/cut.py` cuts a 2x2 sheet.
 - Five are painted (beast, bell, cavein, gears, smithy). `raidPic` in `cards.ts` lists them; until the others come, `WAITING` names the picture they borrow.
 - Raids on a short phone: the heroes stand above the prize, so they are seen over the send button. The kept picture of a run's best blow has no words over it (`rift.ts`, `snapDue`).
-
-## Clan, guild, raids, goals and gifts with less to read (v134)
-- A bar carries its own count under it ("197 of 1,000"), so no sentence repeats it. The clan's page has no rules in its boxes; they stand behind "?" (`howRows`).
-- Before the clan's cup the guild's one orange button is "Start a run" (its page and its map); from Friday it is the cup. The Centre has the same button until the day's influence is full.
-- The prize of a raid is one line on short screens, upright and sideways, and stands clear of the Send button (`tidy123.css`).
-- Gifts have one button: the small "Open" is there only when a single gift is ready; the box itself can always be pressed.
-- A choice on the road shows what it brings when it works (`winsOf` in `road.ts`) and its odds as a bar with a number; the reader decides, nothing is lit for them.
-- While a party is home, "Send" is a quiet button: the one orange press is the party that waits.
-- Barracks: the next level is numbers ("8 > 10", "5% > 10%"), and what is missing leads to the Rift. The swap sheet has one arrow button a row and the power as a number.
-- A raid that asked a question ends with the haul on a sheet; a plain one stays a notice, with the relic as a picture.
-- `public/sw.js` keeps one copy of the page and drops the build files a new version no longer names (they used to pile up on the phone with every release).
-- A phone on its side (last block of `tidy123.css`): the main press is on the first screen of gifts, clan and squad; a notice stands at the right; the choice of three gives the words two thirds of a card.
-- To look at another day of the clan's week in a test page: `?debug3d&clanday=4.4`.
 
 ## Forge, a piece of gear, selling (v132)
 - What came off the anvil: the rarity stands first and large, then the piece, its power and the strike's bar. The ore properties ("Craft +19") are no longer shown anywhere: they never changed anything.
