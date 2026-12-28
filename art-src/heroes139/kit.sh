@@ -1,5 +1,5 @@
 # kit.sh id : a hero in plate made here (kit.py), then the usual steps. Needs in /tmp/w ${B:-vovk-rig.glb} (Gorhak rigged, heroes130/vovk.sh) and in /tmp/gt the mjs files of heroes117, heroes128 and heroes130
-case $1 in halyna) B=yevka-rig.glb F=yevka G='runes=0.12,0.3 violet=1 ember=1';; esac  # whose body, whose moves, what shines
+case $1 in halyna) B=yevka-rig.glb F=yevka G='runes=0.12,0.3 violet=1 ember=1';; mia|vira) B=yevka-rig.glb F=yevka G='runes=0.12,0.3 violet=1';; esac  # whose body, whose moves, what shines
 cd /tmp/w; H=/home/user/kuznia-ryftiv/public/models/heroes; R=/home/user/kuznia-ryftiv
 C=$R/public/img/v47/h/$1.webp
 python3 $R/art-src/heroes139/kit.py $1 ${B:-vovk-rig.glb} $C $1-rig.glb 2>&1 | grep -v "INFO\|Draco\|MeshOpt" | tail -12

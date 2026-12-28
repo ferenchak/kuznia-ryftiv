@@ -365,5 +365,75 @@ def myron():
     m.save('myron-blaster', 60, metal=.3, rough=.55, meta={'tip': [0, ax, Z(884)], 'sup': [0, ax - 100 * K, Z(600)]})
 
 
-ALL = dict(bohdan=bohdan, halyna=halyna, marta=marta, vovk=vovk, bila=bila, yarko=yarko, myron=myron)
+def crystal(lo, hi, seed=5):
+    """One face of a cut stone: deep at the edges, a bright vein or two, a pale line where two faces meet."""
+    y, x = np.mgrid[0:256, 0:96].astype(float); x /= 95; y /= 255; r = np.random.default_rng(seed); v = .35 + .35 * np.sin(np.pi * x) * np.sin(np.pi * y) + .25 * (np.sin(x * 5 + y * 9 + r.random() * 6) > .35)
+    for _ in range(4): a, b = r.random(2); v += .5 * np.exp(-((x - a - (b - .5) * 1.4 * y) / .025) ** 2)
+    v += .55 * np.exp(-(np.minimum(x, 1 - x) / .035) ** 2); v = np.clip(v, 0, 1)[..., None]; return Image.fromarray((np.array(lo) + (np.array(hi) - np.array(lo)) * v).clip(0, 255).astype(np.uint8))
+
+
+def shard(m, prof, box, seg=6, flat=1., at=(0, 0, 0), wide=1.):
+    """A faceted stone: every face takes the whole picture; prof as for a lathe."""
+    lo, hi = prof[0][1], prof[-1][1]
+    for i in range(seg):
+        a = np.array([i, i + 1]) * 2 * np.pi / seg + .3; g = np.array([[[r * np.cos(t) * wide, r * np.sin(t) * flat, z] for t in a] for r, z in prof]) + np.array(at); v = np.array([[(z - lo) / (hi - lo)] * 2 for r, z in prof])
+        for q in range(len(prof) - 1): m.grid(g[q:q + 2], m.patch(box, np.array([[0, 1]] * 2), v[q:q + 2]), out=(at[0], at[1], at[2] + (lo + hi) / 2))
+
+
+def pane(name, pic, w, h, rod, gap=0., bend=0., frame='edge'):
+    """A glowing plate for the other hand: pic on both sides, read the same way on both; its rod in the fist at zero. gap: it floats off the rod."""
+    m = Model(dict(pane=(pic, (0, 0, *pic.size), (0, 0, 480, 480)), wood=(worn((78, 74, 74), (.12, .5, .88)), (0, 0, 128, 128), (0, 484, 28, 28)), brass=(worn((128, 96, 52)), (0, 0, 128, 128), (60, 484, 28, 28)), leather=(wrap(), (0, 0, 128, 256), (484, 0, 28, 120)), edge=(Image.new('RGB', (8, 8), (70, 205, 232)), (0, 0, 8, 8), (30, 490, 20, 20))), size=(512, 512)); wood, brass, edge = ('wood', 6, 6, 122, 122), ('brass', 6, 6, 122, 122), ('edge', 1, 1, 7, 7); W_, H_ = pic.size; x0 = -.07 - gap; t = .014; u = np.linspace(0, 1, 9); zc = lambda q: bend * (1 - (2 * q - 1) ** 2)
+    for sg in (1, -1): m.grid(np.array([[[x0 - w * q, h / 2 * (1 - 2 * j), zc(q) + sg * t] for q in u] for j in (0, 1)]), m.uv('pane', np.array([(1 - u if sg > 0 else u) * W_] * 2), np.array([[0] * 9, [H_] * 9])), out=(x0 - w / 2, 0, bend / 2))
+    rim, fat = (brass, .021) if frame == 'brass' else (edge, .015)
+    for j in (1, -1): tube(m, [[x0 - w * q, j * h / 2, zc(q)] for q in u], fat, rim, 6, 18)
+    for q in (0, 1): tube(m, [[x0 - w * q, h / 2 * a, zc(q)] for a in (1, 0, -1)], fat, rim, 6, 4)
+    if frame == 'brass':
+        for q in (0, 1):
+            for j in (1, -1): m.box([x0 - w * q, j * h / 2, zc(q)], [.036, .036, .030], brass)
+    rod(m, wood, brass, edge, x0); m.save(name, 30, metal=.1, rough=.4, meta={'tip': [0, 0, .1]})
+
+
+def straight(k):  # the glowing plates of the cards laid straight (a perspective cut of the cards before v145, when they were turned over)
+    return Image.open(f'{os.path.dirname(os.path.abspath(__file__))}/{k}-pane.webp').convert('RGB')
+
+
+STONE = dict(brass=(worn((124, 90, 48), (.1, .9), 4), (0, 0, 128, 128), (300, 0, 128, 128)), iron=(worn((112, 112, 122), (.5,), 3), (0, 0, 128, 128), (300, 140, 128, 128)), wood=(wrap(), (0, 0, 128, 256), (440, 0, 64, 256)), violet=(crystal((44, 34, 150), (150, 138, 244)), (0, 0, 96, 256), (0, 0, 140, 380)), blue=(crystal((10, 84, 124), (118, 222, 238), 8), (0, 0, 96, 256), (150, 0, 140, 380)))
+
+
+def mia():
+    """v145: Miael's crystal on its short bronze handle, and the glowing plate she reads the Rift from."""
+    m = Model(STONE, size=(512, 512)); brass, iron, wood, vio, blue = ('brass', 6, 6, 122, 122), ('iron', 6, 6, 122, 122), ('wood', 4, 4, 124, 252), ('violet', 0, 0, 96, 256), ('blue', 0, 0, 96, 256)
+    m.lathe([[0, -.19], [.040, -.19], [.040, .17], [0, .17]], wood, 14); m.lathe([[0, -.30], [.030, -.295], [.052, -.27], [.056, -.24], [.046, -.205], [.058, -.195], [.058, -.17], [.040, -.165]], brass, 16)
+    m.lathe([[.040, .15], [.060, .155], [.060, .19], [.050, .20], [.056, .26], [.050, .31], [.088, .32], [.100, .335], [.100, .385], [.088, .40], [.070, .40]], brass, 20)
+    for a in (0, np.pi): shard(m, [[0, .21], [.028, .25], [0, .295]], vio, 4, 1., (np.cos(a) * .045, np.sin(a) * .045, 0))
+    shard(m, [[.070, .38], [.098, .50], [.092, .66], [.050, .84], [0, .96]], vio, 6)
+    for i in range(3):  # three claws hold the stone
+        a = i * 2 * np.pi / 3 + .3 + np.pi / 6; e = np.array([np.cos(a), np.sin(a), 0]); tube(m, [e * r + [0, 0, z] for r, z in ((.085, .36), (.105, .44), (.110, .54), (.098, .62))], .016, brass, 6, 10)
+    m.save('mia-crystal', 60, metal=.25, rough=.45, meta={'tip': [0, 0, .96]})
+    p = straight('mia'); p.paste(p.crop((0, 0, 320, 175)).rotate(180), (0, 145), Image.linear_gradient('L').resize((320, 175)).point(lambda v: min(255, v * 5)))  # the fingers lay on the lower half
+    def rod(m, wood, brass, edge, x0):
+        m.lathe([[0, -.20], [.042, -.20], [.042, .20], [0, .20]], ('leather', 4, 4, 124, 252), 16, axis=1)
+        for sg in (-1, 1): m.lathe([[r, sg * z] for r, z in ([0, .275], [.024, .27], [.040, .25], [.030, .235], [.056, .225], [.060, .205], [.056, .185], [.043, .18])][::sg], brass, 16, axis=1); tube(m, [[-.02, sg * .205, 0], [-.05, sg * .215, 0], [-.08, sg * .235, 0]], .022, brass, 6, 8)
+    pane('mia-tablet', p, .50, .52, rod, frame='brass')
+
+
+def vira():
+    """v145: Viriel's sceptre: a cut stone between two claws; and the page of script that floats off a bronze stylus."""
+    m = Model(STONE, size=(512, 512)); brass, iron, wood, blue = ('brass', 6, 6, 122, 122), ('iron', 6, 6, 122, 122), ('wood', 4, 4, 124, 252), ('blue', 0, 0, 96, 256)
+    m.lathe([[0, -.46], [.026, -.455], [.046, -.42], [.046, -.39], [.032, -.36], [.036, -.34], [.036, -.18], [.052, -.175], [.052, -.145], [.038, -.14]], iron, 16); m.lathe([[.038, -.15], [.038, .16]], wood, 14); m.lathe([[.036, .15], [.056, .155], [.056, .20], [.040, .205], [.040, .24]], brass, 16)
+    m.lathe([[.036, .23], [.064, .29], [.064, .33], [.036, .39], [.052, .40], [.052, .45], [.030, .47], [0, .47]], iron, 6)
+    for a in (0, np.pi): shard(m, [[0, .265], [.030, .31], [0, .355]], blue, 4, 1., (np.cos(a) * .046, np.sin(a) * .046, 0))
+    shard(m, [[0, .47], [.062, .58], [.052, .66], [0, .80]], blue, 6)
+    for sg in (1, -1):
+        w = np.linspace(-90, 38, 12); c = .62; R = .205; P3 = np.array([[sg * R * np.cos(np.radians(q)), 0, c + R * np.sin(np.radians(q))] for q in w]); tube(m, P3, .026, iron, 8, 26); tube(m, [[sg * (R - .024) * np.cos(np.radians(q)), 0, c + (R - .024) * np.sin(np.radians(q))] for q in w[1:-1]], .012, blue, 6, 22)
+        tip = np.array([sg * .115, 0, c + .30]); root = P3[-1]; d = (tip - root) / np.linalg.norm(tip - root); s_ = np.array([d[2], 0, -d[0]]) * sg; g = np.array([[root - d * .03 + s_ * .050, root - d * .03 + [0, .034, 0], root - d * .03 - s_ * .050, root - d * .03 - [0, .034, 0], root - d * .03 + s_ * .050], [root + d * .07 + s_ * .052, root + d * .07 + [0, .024, 0], root + d * .07 - s_ * .022, root + d * .07 - [0, .024, 0], root + d * .07 + s_ * .052], [tip] * 5])
+        m.grid(g, m.patch(iron, np.array([[0, .5, 1, .5, 0]] * 3), np.array([[0] * 5, [.5] * 5, [1] * 5])), out=root + d * .06)
+    m.save('vira-sceptre', 60, metal=.35, rough=.45, meta={'tip': [0, 0, .82]})
+    def rod(m, wood, brass, edge, x0):
+        m.lathe([[0, -.17], [.040, -.17], [.040, .17], [0, .17]], ('leather', 4, 4, 124, 252), 16, axis=1)
+        for sg in (-1, 1): m.lathe([[r, sg * z] for r, z in ([0, .27], [.018, .262], [.034, .24], [.024, .222], [.050, .21], [.055, .185], [.050, .165], [.041, .16])][::sg], brass, 16, axis=1)
+    pane('vira-page', straight('vira'), .66, .54, rod, gap=.06, bend=.07)
+
+
+ALL = dict(mia=mia, vira=vira, bohdan=bohdan, halyna=halyna, marta=marta, vovk=vovk, bila=bila, yarko=yarko, myron=myron)
 for one in sys.argv[2:] or [*ALL, 'stepan']: ALL[one]() if one in ALL else stepan(sys.argv[1])  # gear.py <stepan's picture> [which ones]

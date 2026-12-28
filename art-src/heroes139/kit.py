@@ -343,7 +343,7 @@ def halyna():  # out of Brunna's rigged body (yevka): the same build, her own fa
     finish((.96, .90), .90)
 
 
-def bob(y0, _, rgb=(.178, .117, .095), low=.838, span=(72, 288)):
+def bob(y0, _, rgb=(.178, .117, .095), low=.838, span=(72, 288), puff=1.):
     """Hair to the jaw round the back and the sides: a bell of strands over the short hair of the body."""
     ph, pw = 220, 700; r = rng.standard_normal((ph, pw)); st = nd.gaussian_filter(r, (40, 1.1), mode='wrap'); st /= st.std(); big = nd.gaussian_filter(rng.standard_normal((ph, pw)), (60, 9), mode='wrap'); big /= big.std(); yy = np.linspace(0, 1, ph)[:, None]
     at[N + 262:N + 262 + ph, 1840:1840 + pw] = np.clip(np.array(rgb, np.float32) * (1 + .15 * st + .2 * big + .35 * np.exp(-((yy - .3) / .16) ** 2) - .35 * S(.75, 1, yy))[..., None], 0, 1)
@@ -351,7 +351,7 @@ def bob(y0, _, rgb=(.178, .117, .095), low=.838, span=(72, 288)):
     for j, t in enumerate(th):
         dt = np.abs((a - t + np.pi) % (2 * np.pi) - np.pi) < .12
         for i, z in enumerate(zs): m = dt & (np.abs(q[:, 2] - max(z, .905)) < .012); R[i, j] = rr[m].max() if m.any() else 0
-    R = nd.gaussian_filter(np.where(R > 0, R, R[R > 0].mean()), (1, 1.5)); v = np.linspace(0, 1, 15)[:, None]; w = np.sin(th * 17)[None] * .5 + np.sin(th * 31 + 1)[None] * .5; R = R + .0035 + .010 * np.sin(np.pi * np.clip(v * 1.1, 0, 1)) - .012 * S(.75, 1, v) + .0022 * w * S(.1, .5, v); R[:4] -= np.array([.024, .013, .006, .002])[:, None]; R *= 1 - .27 * np.exp(-((th - th[0]) / .24) ** 2) - .27 * np.exp(-((th[-1] - th) / .24) ** 2)
+    R = nd.gaussian_filter(np.where(R > 0, R, R[R > 0].mean()), (1, 1.5)); v = np.linspace(0, 1, 15)[:, None]; w = np.sin(th * 17)[None] * .5 + np.sin(th * 31 + 1)[None] * .5; R = R + .0035 + .010 * puff * np.sin(np.pi * np.clip(v * 1.1, 0, 1)) - .012 * S(.75, 1, v) + .0022 * w * S(.1, .5, v); R[:4] -= np.array([.024, .013, .006, .002])[:, None]; R *= 1 - .27 * np.exp(-((th - th[0]) / .24) ** 2) - .27 * np.exp(-((th[-1] - th) / .24) ** 2)
     zz = zs[:, None] + (.010 * np.sin(th * 9)[None] + .006 * w) * S(.6, 1, v) + .012 * np.cos(th)[None] * S(.6, 1, v) * -1
     P = np.stack([c[0] + R * np.cos(th)[None], c[1] + R * np.sin(th)[None], np.broadcast_to(zz, R.shape)], -1); I_ = np.concatenate([P[-1:] * 1, P[-1:] + [0, 0, .012]]); I_[1, :, :2] = c + (I_[0, :, :2] - c) * .86; P = np.concatenate([P, I_[1:], np.stack([c[0] + (R[6] * .86) * np.cos(th), c[1] + (R[6] * .86) * np.sin(th), np.full(57, .90)], -1)[None]])
     F = sheet(17, 57); P0 = P.reshape(-1, 3); f = F[5 * 56 + 28]; n_ = np.cross(P0[f[1]] - P0[f[0]], P0[f[2]] - P0[f[0]]); F = F if n_ @ (P0[f[0]] - [c[0], c[1], P0[f[0]][2]]) > 0 else [f[::-1] for f in F]
@@ -424,6 +424,126 @@ def stepan():  # Gorhak's own head, grey and bearded; broad plates, a runed coll
     fx = max(Q0[(np.abs(Q0[:, 1]) < .01) & (np.abs(Q0[:, 2] - .614) < .02)][:, 0]); plaque('gear', parts[:, 128:], (fx + .002, 0, .614), (1, 0, 0), .050, {'Hips': 1.}, (1420, 270))
     for sg in (1, -1): plaque('boss', parts[:, :128], (.088, sg * .098, .792), (1, sg * .25, .1), .030, {'Spine2': 1.}, (1560, 270), .009)
     finish((1.20, 1.18), 1.10)
+
+
+def brunna(face, rgb, bright=1., skin_rgb=(.56, .385, .305)):
+    """The head of Brunna's body with another face and another hair: face(PX, PY) says which point of the card lies there; rgb: the hair. Returns the mask that later paint must leave alone."""
+    PY = (1 - Z) * 1195; PX = Y * 1195; head = nd.gaussian_filter(per_point(W_[:, GI['Head']]), 1) * (Z > .822); front = S(.15, .5, NX); mx = T.max(-1); tone = T.copy()
+    gz, gy = (np.clip((Z - .8) * 700, 0, 146)).astype(int), np.clip((Y + .1) * 700, 0, 139).astype(int); D = np.zeros((147, 140), np.float32); np.maximum.at(D, (gz[head > .5], gy[head > .5]), X[head > .5]); D = nd.maximum_filter(D, 3); under = head * S(.007, .012, D[gz, gy] - X) * (X > .02)
+    oval = np.hypot((PX - 24) / 43, (PY - 146) / np.where(PY < 146, 58, 62)); core = np.hypot((PX - 24) / 36, (PY - 142) / np.where(PY < 142, 42, 50)); fringe = 1 - S(.30, .40, nd.gaussian_filter(mx, 3)); skin = head * (1 - S(.95, 1.08, oval)) * (X > 0) * (1 - under) * np.maximum((1 - S(.92, 1.05, core)) * (PY > 100), 1 - fringe)
+    hair = nd.gaussian_filter(np.clip(head * (1 - under) * (((X < .012) & (PY < 205)) | (PY < 88) | ((skin < .4) & (PY < 150))), 0, 1), 1.2); l = T @ [.3, .55, .15]; lo = nd.gaussian_filter(l, 14); d_ = np.clip(l / np.maximum(lo, .04), .4, 1.9)
+    bare = nd.gaussian_filter((head * S(.58, .72, mx) * (X > .015) * (PY < 150) * (PY > 60) * (tone[..., 0] > tone[..., 1] * 1.05) * on).astype(np.float32), 1.5); ear = nd.gaussian_filter((head * (X > -.030) * (X < .016) * (AY > .044) * (PY > 112) * (PY < 170) * (tone[..., 0] > tone[..., 1] * 1.30) * (mx > .34) * on).astype(np.float32), 2.5); hair *= 1 - np.clip(bare * 1.3, 0, 1); hair *= 1 - S(.35, .7, ear)
+    T[:] += (np.array(rgb, np.float32) * (d_ ** 1.25)[..., None] - T) * (hair * (1 - skin))[..., None]
+    shade = nd.gaussian_filter(under, 3) * (under > .02) * S(88, 98, PY); T[:] += (np.array(skin_rgb, np.float32) * .89 - T) * shade[..., None]
+    cx, cy = face(PX, PY); paint(skin * front, cx, cy, bright)
+    l = T @ [.3, .55, .15]; dk = nd.gaussian_filter((skin * front * (PY < 101) * (l < .30) * on).astype(np.float32), 5); T[:] += (np.array(skin_rgb, np.float32) - T) * np.clip(dk * 1.6, 0, 1)[..., None] * (skin > .05)[..., None]
+    li = T @ [.3, .55, .15]; T[:] += (li[..., None] * np.array([1.36, .90, .74], np.float32) - T) * (head * (1 - hair) * (1 - skin) * (1 - shade) * S(-.02, .05, T[..., 2] - T[..., 1]))[..., None]
+    b_ = (bare * (1 - skin))[..., None]; T[:] += (np.clip(tone @ [.3, .55, .15], .3, .8)[..., None] * np.array([1.12, .84, .70], np.float32) * .93 - T) * np.clip(b_, 0, 1)
+    neck = nd.gaussian_filter(((np.hypot(X + .005, Y - .004) < .050) & (Z > .79) & (Z < .868) & (tone[..., 0] > tone[..., 2] * 1.12) & (head < .6)).astype(np.float32), 1) * on; head = np.maximum(head, neck); T[:] += (np.clip(li, .16, .5)[..., None] * np.array([1.34, .88, .72], np.float32) - T) * (neck * S(-.10, .0, T[..., 2] - T[..., 1]))[..., None]
+    return np.clip(head, 0, 1)[..., None], tone
+
+
+def even_arms():  # one iron for both arms
+    a_ = nd.gaussian_filter(per_point(W_[:, [GI[n] for n in ('LeftArm', 'LeftForeArm', 'LeftShoulder')]].sum(1)), 2); b_ = nd.gaussian_filter(per_point(W_[:, [GI[n] for n in ('RightArm', 'RightForeArm', 'RightShoulder')]].sum(1)), 2); l = T @ [.3, .55, .15]; grey = 1 - S(.10, .22, T.max(-1) - T.min(-1)); mean = lambda w: (l * w * grey * on).sum() / (w * grey * on).sum(); T[:] *= 1 + (min(mean(b_ > .5) / mean(a_ > .5) * 1.05, 1) - 1) * (a_ * grey)[..., None]
+    return a_, b_
+
+
+def hose(name, pts, r, box, groups, n=28, seg=9):
+    """A round cable through the points; box: its patch of the atlas."""
+    p = np.array(pts, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; from scipy.interpolate import CubicSpline; c = CubicSpline(s, p); t = np.linspace(0, s[-1], n); P, D = c(t), c(t, 1); D /= np.linalg.norm(D, axis=1)[:, None]; V = []; e = np.cross(D[0], [0, 0, 1.]) if abs(D[0][2]) < .9 else np.cross(D[0], [1., 0, 0]); a = np.linspace(0, 2 * np.pi, seg + 1); x0, y0, x1, y1 = box; UV = []
+    for i in range(n):
+        e = e - D[i] * (e @ D[i]); e /= np.linalg.norm(e); f = np.cross(D[i], e)
+        for j, b in enumerate(a): V.append(P[i] + (e * np.cos(b) + f * np.sin(b)) * r); UV.append((x0 + (x1 - x0) * abs(1 - 2 * j / seg), y0 + (y1 - y0) * abs((i / (n - 1) * 4) % 2 - 1)))
+    if name == 'cable': UV = [((x0 + x1) / 2, (y0 + y1) / 2)] * len(V)  # one colour: when triangles are merged a mirrored picture slides off its patch
+    add(name, V, [g[::-1] for g in sheet(n, seg + 1)], UV, weights(np.array(V), np.ones(len(Q0), bool)) if groups is None else groups)
+
+
+def slab(name, o, half, axes, src, at_, groups, size=(120, 160), gain=1., top=1.):
+    """A box with one picture of the card on its four sides: o its middle, half its half sizes (out, side, up), axes (out, side, up); top: how much narrower it is above."""
+    x0, y0, x1, y1 = src; w, h = size; ax, ay = at_; gy, gx = np.mgrid[0:h, 0:w]; at[N + ay:N + ay + h, ax:ax + w] = take(x0 + gx / (w - 1) * (x1 - x0), y0 + gy / (h - 1) * (y1 - y0)) * gain; O_, S_, U_ = [np.array(v, float) / np.linalg.norm(v) for v in axes]
+    for d, e, a, b in ((O_, S_, half[0], half[1]), (-O_, -S_, half[0], half[1]), (S_, -O_, half[1], half[0]), (-S_, O_, half[1], half[0])):
+        V = [np.array(o) + d * a * k_ + e * b * u * k_ + U_ * half[2] * v for v, k_ in ((1, top), (-1, 1.)) for u in (-1, 1)]; F = [(0, 2, 3, 1)]; n = np.cross(V[2] - V[0], V[3] - V[0]); F = F if n @ d > 0 else [f[::-1] for f in F]
+        add(name, V, F, [(ax + 1, N + ay + 1), (ax + w - 2, N + ay + 1), (ax + 1, N + ay + h - 2), (ax + w - 2, N + ay + h - 2)], groups)
+
+
+def window(mask, box, gain=1.):
+    """The glowing windows of Brunna's bracers under a piece of the card's own bracer; box: x0, y0, x1, y1 on the card."""
+    m = (nd.gaussian_filter(nd.maximum_filter(mask * on, 13), 1.5)); v = np.stack([X, Z], -1)
+    for sg in (1, -1):
+        i = (mask * on > .5) & (sg * Y > 0); c = np.median(v[i], 0); d = v[i] - c; e = np.linalg.eigh(np.cov(d.T))[1][:, 1]; e = e * np.sign(e[1] if sg > 0 else e[0]); e = -e if sg > 0 else e; f = np.array([-e[1], e[0]]); l = np.percentile(np.abs(d @ e), 97) * 1.15; w = np.percentile(np.abs(d @ f), 97) * 1.15
+        a, b = np.clip((v - c) @ e / l, -1, 1), np.clip((v - c) @ f / w, -1, 1); paint(m * (sg * Y > 0) * (np.abs((v - c) @ e) < l * 1.5), box[0] + (b + 1) / 2 * (box[2] - box[0]), box[1] + (a + 1) / 2 * (box[3] - box[1]), gain)
+
+
+def there(cx, cy): return S(.9, .99, nd.map_coordinates(nd.minimum_filter(Aa, 7), [np.asarray(cy, float), np.asarray(cx, float)], order=1, mode='nearest'))  # 0 where the card has only its empty ground
+
+
+def patches():  # plain metals for turned pieces: gold, iron, glowing glass, leather
+    for i, (c, k_) in enumerate((((.345, .25, .135), .16), ((.165, .16, .17), .16), ((.10, .66, .86), .02), ((.20, .125, .085), .14))): x = 1100 + i * 70; at[N + 16:N + 80, x:x + 64] = np.array(c, np.float32) * (1 + k_ * grain(64, 64, 2, 3) + k_ * grain(64, 64, 9, 9))
+    return [(1104 + i * 70, N + 20, 1160 + i * 70, N + 76) for i in range(4)]
+
+
+def mia():  # Brunna's body slimmer, a copper crop, leather legs, the church spire on the back
+    PY = (1 - Z) * 1195; PX = Y * 1195; front = S(.15, .5, NX)
+    def face(px_, py): c = np.interp(py, [60, 117, 152, 170, 200, 215], [106, 151.5, 176.5, 193, 219, 231]); x, y = 583 - (286.5 + (px_ - 23.5) * .74 + .05 * (c - 151.5)), c - (px_ - 23.5) * .123; return np.clip(x, np.interp(y, [150, 185, 205, 218], [254, 257, 264, 282]), np.interp(y, [150, 185, 205, 218], [330, 326, 316, 296])), y  # the face of the card seen in a mirror, so that its hair falls as the hair of the body does
+    keep, tone = brunna(face, (.37, .165, .085), 1.02); saved = T.copy(); orange = nd.gaussian_filter(((tone[..., 0] - tone[..., 2] > .30) & (tone[..., 0] > .6) & (PY > 360) & (PY < 620) & (AY > .15)).astype(np.float32), 1.5); metal(gold=(1.02, .76, .42), dark=.68, k=.75, pure=.40); T[:] = T + (saved - T) * keep
+    a_, b_ = even_arms(); window(orange, (72, 450, 112, 545))
+    l = T @ [.3, .55, .15]; grey = 1 - S(.10, .20, T.max(-1) - T.min(-1)); leg = 1 - S(.455, .475, Z); tab = (AY < .060) & (np.abs(X) > .02) & (Z > .26); T[:] += (l[..., None] * np.array([1.12, .90, .74], np.float32) * .92 - T) * (leg * grey * ~tab)[..., None]  # brown leather from the hips down
+    arm_ = nd.gaussian_filter(per_point(np.clip(W_[:, [GI['LeftArm'], GI['RightArm']]].sum(1) * 1.6 - .5, 0, 1)), 3) * (1 - S(.725, .755, Z)); paper = (X > .03) & (AY < .15); arm_ *= ~paper; not_gold = 1 - S(.10, .18, T[..., 0] - T[..., 2]); T[:] += (np.clip(l, .06, .5)[..., None] * np.array([.50, .62, .80], np.float32) * .72 - T) * (arm_ * not_gold)[..., None]  # dark blue sleeves
+    l = T @ [.3, .55, .15]; grey = 1 - S(.10, .20, T.max(-1) - T.min(-1)); up_ = S(.455, .475, Z) * (1 - keep[..., 0]) * (1 - arm_) * ~paper; T[:] += (l[..., None] * np.array([1.10, .93, .78], np.float32) * .66 - T) * (up_ * grey)[..., None]  # her plate is old bronze-brown, not bright steel
+    hand = nd.gaussian_filter(per_point(W_[:, [GI[n] for n in GI if 'Hand' in n]].sum(1)), 2); T[:] += (l[..., None] * np.array([1.15, .84, .66], np.float32) * .72 - T) * (S(.3, .6, hand) * grey)[..., None]; coat = (1 - S(.66, .69, Z)) * S(.44, .46, Z) * (1 - S(.2, .5, np.maximum(np.maximum(a_, b_), hand))); l = T @ [.3, .55, .15]; grey = 1 - S(.08, .16, T[..., 0] - T[..., 2]); T[:] += (np.clip(l * 1.25, .10, .5)[..., None] * np.array([.55, 1.0, 1.12], np.float32) - T) * (coat * grey)[..., None]  # the teal coat under it, all the way round
+    paint(front * (X > .02) * S(262, 270, PY) * (1 - S(400, 408, PY)) * (1 - S(.066, .080, AY)), np.interp(PY, [262, 404], [326, 336]) - AY * 1195 * 1.02, np.interp(PY, [262, 404], [252, 402]), .95)
+    paint(front * (X > .02) * S(402, 410, PY) * (1 - S(476, 484, PY)) * (1 - S(.034, .040, AY)), 338 + PX * .86, np.interp(PY, [404, 440, 480], [396, 428, 464]), 1.)
+    paint(front * (X > .02) * S(470, 482, PY) * (AY < .053), 342 + PX * 43 / 60, np.interp(PY, [474, 780, 880], [460, 716, 800]), .95)
+    u, v = 292 - (AY * 1195 - 62) * 1.02, np.interp(PY, [486, 668], [446, 676]); paint(front * (X > .0) * (AY > .062) * (AY < .16) * S(486, 498, PY) * (1 - S(655, 668, PY)) * (1 - S(.5, .8, np.maximum(a_, b_))) * there(u, v), u, v, 1.05)
+    fr_ = nd.gaussian_filter((rng.random(T.shape[:2]) > .9965).astype(np.float32), 1.3); fr_ = np.clip(fr_ / fr_.max() * 1.6, 0, 1) * keep[..., 0] * front * (np.abs(PX - 24) < 34) * S(122, 130, PY) * (1 - S(160, 170, PY)); T[:] *= 1 - fr_[..., None] * np.array([.16, .30, .36], np.float32)  # freckles
+    cloth((X < -.035) * (AY < .06) * (Z < .56) * (Z > .28), (.20, .10, .28))
+    q = verts(); k_ = S(.085, .115, np.abs(Q0[:, 1])) * S(.700, .735, Q0[:, 2]) * (Q0[:, 2] < .93) * (W_[:, GI['Head']] < .1); c0 = np.stack([np.full(len(q), -.012), np.sign(q[:, 1]) * .118, np.full(len(q), .770)], -1); put(q + (q - c0) * (-.20 * k_)[:, None])  # narrower shoulders than the smith's
+    g, i, c, _ = patches(); K = 1.3; o = np.array([-.135, -.150, .800]); G = {'Spine2': 1.}; UP = np.array([-.10, -.10, 1.]); UP /= np.linalg.norm(UP); SD = np.cross(UP, [1., 0, 0]); SD /= np.linalg.norm(SD); OUT = np.cross(SD, UP)
+    ring = lambda z, r, h, b, d=(0, 0), prof=None, seg=14: turned('spire', prof or [(0, h), (r, h), (r, 0), (0, 0)], (o + UP * z * K + SD * d[0] * K + OUT * d[1] * K, UP * K, SD, OUT), b, G, seg)
+    def lathe(z, prof, b, d=(0, 0), seg=12): turned('spire', [(r * K, h) for r, h in prof], (o + UP * z * K + SD * d[0] * K + OUT * d[1] * K, UP * K, SD, OUT), b, G, seg)
+    gy, gx = np.mgrid[0:200, 0:200] / 199.; e = np.min([np.abs(gx - v) for v in (0, .25, .5, .75, 1)], 0); k_ = np.clip(1 - S(.018, .03, e) + (np.abs((gy * 5) % 1 - .5) < .06), 0, 1)[..., None]; at[N + 270:N + 470, 1090:1290] = (np.array([.135, .115, .12]) * (1 - k_) + np.array([.40, .29, .155]) * k_) * (1 + .14 * grain(200, 200, 3, 3)); roof = (1092, N + 272, 1288, N + 468)  # dark slates between gilded edges
+    ax = SD; turned('drum', [(0, -.075), (.030, -.075), (.036, -.070), (.036, -.055), (.040, -.052), (.040, .05), (.036, .053), (.036, .068), (.030, .073), (0, .073)], (o, ax * 1.0, OUT, UP), i, G, 20)
+    for z in (-.062, -.02, .02, .060): turned('drum', [(.0405, z - .006), (.0435, z - .004), (.0435, z + .004), (.0405, z + .006)], (o, ax, OUT, UP), g, G, 20)
+    pic = take(*np.meshgrid(np.linspace(66, 108, 110), np.linspace(224, 280, 110))); plaque('cap', pic, o - ax * .070 if (ax @ [0, 1, 0]) > 0 else o + ax * .070, (0, -1, 0), .032, G, (1420, 270), .008)
+    lathe(.028, [(0, 0), (.044, 0), (.044, .008), (.040, .014), (0, .014)], g, seg=4)
+    slab('tower', o + UP * .072 * K, (.027 * K, .027 * K, .032 * K), (OUT, SD, UP), (98, 100, 162, 192), (1560, 270), G)
+    for zz, r0, r1, b in ((.103, .033, .024, g), (.112, .025, .003, roof)): lathe(zz, [(0, 0), (r0 * 1.35, 0), (r1 * 1.35, .008 if b is g and zz < .11 else .075), (0, .008 if zz < .11 else .076)], b, seg=4)
+    lathe(.182, [(0, 0), (.006, .002), (.007, .006), (.004, .011), (.002, .014), (.002, .030), (0, .032)], g, seg=8); lathe(.200, [(0, 0), (.009, 0), (.009, .003), (0, .003)], g, seg=4)
+    for dx, dy in ((.040, .0), (-.040, .0), (0, -.040)):
+        lathe(.040, [(0, 0), (.011, 0), (.011, .006), (.007, .008), (.007, .012)], g, (dx, dy), 8); lathe(.050, [(.0062, 0), (.0062, .034)], c, (dx, dy), 8); lathe(.083, [(.007, 0), (.011, .001), (.011, .006), (.003, .030), (.0045, .034), (0, .040)], g, (dx, dy), 8)
+        hose('strut', [o + UP * .046 * K + SD * dx * .3 * K + OUT * dy * .3 * K, o + UP * .043 * K + SD * dx * .7 * K + OUT * dy * .7 * K, o + UP * .045 * K + SD * dx * K + OUT * dy * K], .004, g, G, 5, 6)
+    finish((.94, .86), .93)
+
+
+def vira():  # Brunna's body, a dark bob, white violet eyes, runed collar, the iron flask and the cables
+    PY = (1 - Z) * 1195; PX = Y * 1195; front = S(.15, .5, NX)
+    def face(px_, py): x, y = np.interp(px_, [-22, -5, 23.5, 52, 70], [421, 452, 474, 491, 501]), np.interp(py, [60, 117, 135, 152, 170, 200, 215], [52, 104, 122, 135, 151, 174, 176]); return np.clip(x, np.interp(y, [100, 130, 160, 172], [412, 416, 430, 446]), np.interp(y, [60, 110, 135, 150, 170], [494, 497, 493, 486, 474])), y  # the turned face of the card opened to the front
+    keep, tone = brunna(face, (.155, .115, .098), 1.); low_ = front * (keep[..., 0] > .9) * (X > .03) * S(154, 161, PY) * (1 - S(192, 200, PY)) * S(-14, -6, PX) * (1 - S(54, 62, PX)); paint(low_, 468 - np.abs(PX - 26) * .82, np.interp(PY, [152, 170, 200], [138, 151, 173]));  # the mouth from its near half, the same on both sides
+    saved = T.copy(); tube = nd.gaussian_filter(((tone[..., 2] > tone[..., 1] * 1.05) & (tone.max(-1) - tone.min(-1) > .16) & (PY > 405) & (PY < 482) & (AY > .045) & (AY < .15)).astype(np.float32), 1.2); orange = nd.gaussian_filter(((tone[..., 0] - tone[..., 2] > .30) & (tone[..., 0] > .6) & (PY > 360) & (PY < 620) & (AY > .15)).astype(np.float32), 1.5); metal(gold=(1.06, .80, .44), dark=.74, k=.75, pure=.40); T[:] = T + (saved - T) * keep
+    T[:] += (np.array([.21, .20, .21], np.float32) * np.clip(tone.max(-1) * 1.3, .5, 1.2)[..., None] - T) * (tube * on)[..., None]
+    even_arms(); window(orange, (196, 446, 262, 500))
+    paint(front * (1 - keep[..., 0]) * (X > .02) * S(214, 220, PY) * (1 - S(262, 268, PY)) * (AY < .062), 408 + PX * .98, np.interp(PY, [214, 266], [184, 236]), 1.)
+    paint(front * (X > .02) * S(262, 270, PY) * (1 - S(400, 408, PY)) * (1 - S(.070, .084, AY)), 401 + PX * 1.02, np.interp(PY, [264, 404], [238, 396]), .95)
+    paint(front * (X > .02) * S(402, 410, PY) * (1 - S(476, 484, PY)) * (1 - S(.034, .040, AY)), 410 + PX * .9, np.interp(PY, [404, 440, 480], [390, 430, 462]), 1.)
+    paint(front * (X > .02) * S(470, 482, PY) * (AY < .053), 414 + PX * 49 / 60, np.interp(PY, [474, 780, 880], [462, 745, 800]), .95)
+    u, v = 478 + (AY * 1195 - 62) * .92, np.interp(PY, [486, 662], [440, 650]); paint(front * (X > .0) * (AY > .062) * (AY < .15) * S(486, 498, PY) * (1 - S(650, 662, PY)) * there(u, v), u, v, .95)
+    cloth((X < -.035) * (AY < .06) * (Z < .56) * (Z > .28), (.21, .09, .31)); bob(24 / 1195, .5, (.150, .112, .095), span=(80, 280), puff=.25); g, i, c, lth = patches(); G = {'Spine2': 1.}
+    o = np.array([-.135, -.115, .872]); ax = np.array([.10, 1., .16]); ax /= np.linalg.norm(ax); s1 = np.cross(ax, [0, 0, 1.]); s1 /= np.linalg.norm(s1); s2 = np.cross(s1, ax); fr = (o, ax, s1, s2)
+    i = (1092, N + 272, 1288, N + 468); at[N + 270:N + 470, 1090:1290] = np.array([.215, .215, .235]) * (1 + .03 * grain(200, 200, 1, 9) + .07 * grain(200, 200, 30, 30))  # worn iron
+    turned('flask', [(0, -.080), (.022, -.078), (.040, -.066), (.053, -.044), (.0585, -.018), (.0585, .018), (.053, .044), (.040, .066), (.022, .078), (0, .080)], fr, i, G, 26)
+    for z in (-.014, .014): turned('flask', [(.0565, z - .008), (.0625, z - .006), (.0625, z + .006), (.0565, z + .008)], fr, i, G, 26)
+    for a in np.linspace(0, 2 * np.pi, 13)[:-1]: n_ = s1 * np.cos(a) + s2 * np.sin(a); turned('rivet', [(.0085, -.002), (.0075, .004), (.004, .007), (0, .008)], (o + n_ * .0615, n_, ax, np.cross(n_, ax)), g, G, 6)
+    turned('hatch', [(.024, -.004), (.024, .007), (.018, .010), (.018, .016), (.008, .018), (0, .018)], (o + s2 * .057, s2, ax, s1), g, G, 12)
+    for sg in (1, -1): turned('valve', [(0, .112), (.007, .112), (.010, .108), (.010, .098), (.022, .096), (.026, .086), (.028, .074), (.026, .070)], (o, ax * sg, s1, s2 * sg), g, G, 14); hose('strap', [o + s1 * -.02 * sg - s2 * .044 + ax * .03 * sg, o + [.03, 0, -.06] + ax * .03 * sg, np.array([-.085, o[1] + .035 * sg, .775])], .008, lth, G, 8, 7)
+    at[N + 16:N + 80, 1240:1304] *= np.array([.5, .56, .52]); trunk = Q0[W_[:, [GI[q + b] for q in ('Left', 'Right') for b in ('Arm', 'ForeArm', 'Hand')]].sum(1) < .3]
+    fx = lambda y, z: trunk[np.hypot(trunk[:, 1] - y, trunk[:, 2] - z) < .012][:, 0].max(); fy = lambda sg, x, z: sg * (trunk[np.hypot(trunk[:, 0] - x, trunk[:, 2] - z) < .012][:, 1] * sg).max()  # where the armour is, seen from the front and from the side: both ends of a cable go into it
+    def cord(pts, r, w):  # a cable with a gilded socket at both ends
+        hose('cable', pts, r, c, w, 30, 8)
+        for p, q in ((pts[0], pts[1]), (pts[-1], pts[-2])): p, q = np.array(p), np.array(q); d = (q - p) / np.linalg.norm(q - p); e = np.cross(d, [.3, .2, 1.]); e /= np.linalg.norm(e); turned('socket', [(r * 1.7, -.004), (r * 1.9, .016), (r * 1.5, .024), (r, .026)], (p, d, e, np.cross(d, e)), g, w or {n: float(q_) for n, i_ in GI.items() if (q_ := weights(p[None], np.ones(len(Q0), bool))[0, i_]) > .02}, 10)
+    y_, z_ = np.interp(np.linspace(0, 1, 9), [0, .2, .45, .7, 1], [-.046, -.052, -.078, -.112, -.128]), np.interp(np.linspace(0, 1, 9), [0, .2, .45, .7, 1], [.612, .585, .545, .535, .572]); x_ = nd.gaussian_filter1d(nd.maximum_filter1d(np.array([fx(a, b) for a, b in zip(y_, z_)]), 3), .8) + .008; x_[0] -= .012; x_[-1] -= .016; cord(list(zip(x_, y_, z_)), .0070, None)  # from the belt over the hip plate, lying on it
+    a, b = fx(.080, .755), fx(.108, .690); cord([(a - .006, .080, .755), (a + .014, .083, .750), (max(a, b) + .022, .094, .718), (b + .016, .106, .694), (b - .006, .108, .690)], .0055, G)
+    finish((.96, .90), .90)
+
 
 
 globals()[who]()
