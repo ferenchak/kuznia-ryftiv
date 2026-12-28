@@ -118,7 +118,8 @@ def bohdan():
 
 
 def halyna():
-    im = Image.open(H + 'halyna.webp').convert('RGBA'); S = lambda p: [((y - 34) / 1195, 506 + (x - 570) / 1.24, 40 + y / 1.24) for y, x in p]
+    # the picture is the old card, kept here: the new card shows the shield from another side, and a cut by these lines falls off it
+    im = Image.open(os.path.dirname(os.path.abspath(__file__)) + '/halyna-card.webp').convert('RGBA'); S = lambda p: [((y - 34) / 1195, 506 + (x - 570) / 1.24, 40 + y / 1.24) for y, x in p]
     m = Model(dict(face=(im, (560, 60, 730, 1040), (0, 0, 340, 1024)), mace=(im, (40, 520, 300, 760), (360, 0, 512, 472)))); m.fire = 1
     nr, nc = 61, 33; v, u = np.meshgrid(np.linspace(0, 1, nr), np.linspace(0, 1, nc), indexing='ij')
     L = line(S([(36, 808), (60, 785), (100, 757), (165, 734), (172, 700), (200, 676), (260, 654), (410, 652), (585, 652), (600, 670), (1040, 671), (1130, 730), (1212, 798), (1228, 815)]), v); C = line(S([(34, 815), (200, 818), (350, 828), (490, 839), (640, 839), (1229, 833)]), v); k = np.abs(2 * u - 1)
