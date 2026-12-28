@@ -37,9 +37,9 @@ async function start() {
   const SPOTS = 40, spots = Array.from({ length: SPOTS }, () => new T.Vector4(0, 0, 1, 0)), shades = Array.from({ length: 4 }, () => new T.Vector4(0, 0, 1, 0));      // where the second painting shows; where a moved building presses its shadow
   const uPaint = { value: new T.Matrix4().multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse) }, uArt = { value: tex.paint }, uSeen = { value: seen.depthTexture }, uEye = { value: eye.position.clone() }, uOn = { value: 1 }, uTurn = { value: 0 }, uLand = { value: tex.land }, uBare = { value: bare.depthTexture }, uSpots = { value: spots }, uShades = { value: shades };
   const painted = (n, e, mat) => { mat.onBeforeCompile = c => {
-    Object.assign(c.uniforms, { uPaint, uArt, uSeen, uEye, uOn, uTurn, uLand, uBare, uSpots, uShades, uRest: { value: part[n].children[0].userData.rest } });
+    Object.assign(c.uniforms, { uPaint, uArt, uSeen, uEye, uOn, uTurn, uLand, uBare, uSpots, uShades, uRest: { value: part[n].children[0].userData.rest }, uGlow: part[n].userData.glow });
     c.vertexShader = c.vertexShader.replace('void main() {', 'uniform mat4 uRest; varying vec3 vRest;\nvoid main() { vRest = (uRest * vec4(position, 1.)).xyz;');
-    c.fragmentShader = c.fragmentShader.replace('void main() {', `uniform mat4 uPaint; uniform sampler2D uArt, uLand; uniform highp sampler2D uSeen, uBare; uniform vec4 uSpots[${SPOTS}], uShades[4]; uniform vec3 uEye; uniform float uOn, uTurn; varying vec3 vRest;
+    c.fragmentShader = c.fragmentShader.replace('void main() {', `uniform mat4 uPaint; uniform sampler2D uArt, uLand; uniform highp sampler2D uSeen, uBare; uniform vec4 uSpots[${SPOTS}], uShades[4]; uniform vec3 uEye; uniform float uOn, uTurn, uGlow; varying vec3 vRest;
       float dist(float d) { return 3300. / (110. - d * 80.); }
       void main() {`).replace('#include <opaque_fragment>', `
       vec4 q = uPaint * vec4(vRest, 1.); vec3 p = q.xyz / q.w * .5 + .5; float here = dist(p.z), near = 1e3; vec2 t = vec2(1.4 / 2048.);
@@ -55,16 +55,24 @@ async function start() {
       vec3 own = pow(outgoingLight, vec3(1.12)) * vec3(${info.paint.tint}); ${n === 'town' ? `if (vRest.y < 9.) { vec3 f = abs(flat_); vec2 u = vec2(f.x > f.z ? vRest.z : vRest.x, vRest.y) / vec2(5.2, 6.4); u = abs(fract(u * .5) * 2. - 1.); own = mix(own, texture2D(uArt, vec2(${info.paint.rock[0]} + ${info.paint.rock[1]} * u.x, ${info.paint.rock[2]} + ${info.paint.rock[3]} * u.y)).rgb * (.6 + .5 * dot(own, vec3(.7))), smoothstep(.75, .5, f.y)); }` : ''}
       own = mix(own, texture2D(uArt, p.xy, 5.).rgb, .5 * frame_);      // the unseen takes the colour of its surroundings
       vec2 at = p.xy + (off * uTurn + rim) * t * 2.5; vec3 art = texture2D(uArt, at).rgb;
-      ${n === 'town' ? `float open_ = 0.; for (int i = 0; i < ${SPOTS}; i++) { vec4 k = uSpots[i]; if (k.w > 0.) open_ = max(open_, k.w * (1. - smoothstep(k.z * .8, k.z, distance(vRest.xz, k.xy)))); }
-      float free_ = frame_ * uOn * (1. - smoothstep(.22, .6, here - dist(texture2D(uBare, p.xy).r))); open_ = max(open_ * free_, smoothstep(.45, .9, here - d0) * free_);
-      art = mix(art, texture2D(uLand, p.xy).rgb, open_); ok = max(ok, open_ * mix(1., smoothstep(.06, .2, face), uTurn));` : ''}
-      outgoingLight = mix(own, art, ok);
+      ${n === 'town' ? `float open_ = 0., alive = 1., ash_ = 0., rag = .9 * (sin(vRest.x * 2.9 + 1.7 * sin(vRest.z * 2.1)) * sin(vRest.z * 3.3 + vRest.x) * .6 + sin(vRest.x * 8.1 + vRest.z * 5.7) * .4); for (int i = 0; i < ${SPOTS}; i++) { vec4 k = uSpots[i]; if (k.w > 0.) { float a_ = k.w * (1. - smoothstep(abs(k.z) * .62, abs(k.z), distance(vRest.xz, k.xy) + (k.z < 0. ? rag : 0.))); if (k.z < 0.) ash_ = max(ash_, a_); else open_ = max(open_, a_); } }
+      alive = open_; open_ = max(open_, ash_); float free_ = frame_ * uOn * (1. - smoothstep(.22, .6, here - dist(texture2D(uBare, p.xy).r))); open_ = max(open_ * free_, smoothstep(.45, .9, here - d0) * free_);
+      vec3 land_ = texture2D(uLand, p.xy).rgb; float g_ = dot(land_, vec3(.3, .59, .11)); land_ = mix(mix(land_, vec3(g_) * vec3(.98, .94, .92), .8) * .62, land_, max(alive, 1. - step(.001, ash_))); art = mix(art, land_, open_); ok = max(ok, open_ * mix(1., smoothstep(.06, .2, face), uTurn));` : ''}
+      outgoingLight = mix(own, art, ok) + uGlow * (vec3(.05, .13, .16) + vec3(.2, .5, .56) * pow(1. - face, 3.));
       ${n === 'town' ? `for (int i = 0; i < 4; i++) { vec4 k = uShades[i]; if (k.w > 0.) outgoingLight *= 1. - k.w * (1. - smoothstep(k.z * .55, k.z * 1.15, length((vRest.xz - k.xy) * vec2(.85, 1.1)))); }` : ''}
       #include <opaque_fragment>` + (n === 'town' ? `
       float shore = smoothstep(${info.paint.shore[0]}, ${info.paint.shore[1]}, vRest.y); gl_FragColor.rgb = mix(vec3(.05, .07, .14), gl_FragColor.rgb, .25 + .75 * shore); gl_FragColor.a = shore;
       // where the painting ends the land goes on into the mist: nobody has been there yet
-      float ragged = .5 + .5 * sin(vRest.z * 1.7 + sin(vRest.x * 2.3) * 1.4) * sin(vRest.y * 2.1 + vRest.z * .6), side_ = min(p.x, 1. - p.x);
-      gl_FragColor.a *= mix(1., smoothstep(.004, .03 + .05 * ragged, side_), uOn);` : n.startsWith('cover') ? ` if (min(p.x, 1. - p.x) < .006) discard;` : '')); }; mat.customProgramCacheKey = () => n; return mat; };
+      float ragged = .5 + .5 * sin(vRest.z * 1.7 + sin(vRest.x * 2.3) * 1.4) * sin(vRest.y * 2.1 + vRest.z * .6), side_ = min(p.x, 1. - p.x); float rough_ = clamp(.5 + .28 * sin(p.y * 21. + step(.5, p.x) * 2.1) + .16 * sin(p.y * 47. + 2. * sin(p.y * 19.)) + .06 * sin(p.y * 131. + 1.5 * sin(p.y * 71.)) + .1 * (ragged - .5), 0., 1.);
+      { vec2 q_ = vRest.xz - vec2(14.7, 5.6); float d_ = dot(q_, vec2(.8, .6)), k_ = dot(q_, vec2(.6, -.8)); if (d_ > .12 && abs(k_) < 1.8 && vRest.y < 1.3) discard; }      // the baked fall is a comb of threads: the curtain below takes its place
+      gl_FragColor.a *= mix(1., smoothstep(.004 + .085 * rough_, .012 + .09 * rough_, side_), uOn);` : n.startsWith('cover') ? ` { float ragged = .5 + .5 * sin(vRest.z * 1.7 + sin(vRest.x * 2.3) * 1.4) * sin(vRest.y * 2.1 + vRest.z * .6), side_ = min(p.x, 1. - p.x); float rough_ = clamp(.5 + .28 * sin(p.y * 21. + step(.5, p.x) * 2.1) + .16 * sin(p.y * 47. + 2. * sin(p.y * 19.)) + .06 * sin(p.y * 131. + 1.5 * sin(p.y * 71.)) + .1 * (ragged - .5), 0., 1.); if (side_ < .008 + .087 * rough_) discard; }` : '')); }; mat.customProgramCacheKey = () => n; return mat; };
+  // the fall: one soft sheet from the brook's lip into the mist
+  const curtain = { uT: { value: 0 } }; { const v = [], uv = [], ix = [], N = 12, M = 24; for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) { const t = j / M, k = i / N * 2 - 1, w = .62 * (1 + .7 * t), d = .02 + .8 * Math.sqrt(t) + .16 * (1 - k * k); v.push(14.7 + .8 * d + .6 * k * w, 1.24 - 8 * t, 5.6 + .6 * d - .8 * k * w); uv.push(i / N, t); if (i < N && j < M) { const a = j * (N + 1) + i; ix.push(a, a + 1, a + N + 1, a + 1, a + N + 2, a + N + 1); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
+    const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: curtain, transparent: true, depthWrite: false, side: T.DoubleSide, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec2 u; uniform float uT;
+      float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
+      void main() { float s = .6 * n(vec2(u.x * 13., u.y * 5. - uT * 1.1)) + .4 * n(vec2(u.x * 34., u.y * 11. - uT * 2.)), e = .5 * n(vec2(3., u.y * 9. - uT)) * u.y; float side = smoothstep(e * .35, e * .35 + .16, u.x) * (1. - smoothstep(.84 - e * .35, 1. - e * .35, u.x));
+        gl_FragColor = vec4(mix(vec3(.16, .42, .62), vec3(.86, .95, 1.), smoothstep(.25, .8, s + .25 * (1. - smoothstep(0., .08, u.y)))), side * (.93 - .5 * u.y * (1. - s)) * (1. - smoothstep(.55, 1., u.y)) * smoothstep(0., .035, u.y)); }` })); m.renderOrder = 1; scene.add(m); }
   let tris = 0;
   for (const [n, e] of Object.entries(info.parts)) {
     const g = new T.BufferGeometry(), q = unpack(buf, e.pos, e.n, 3, 16); g.setAttribute('position', new T.BufferAttribute(pad(q, 3), 4, true));
@@ -72,7 +80,7 @@ async function start() {
     else { const s = new Uint8Array(buf, e.col[0], e.n * 3), c = new Uint8Array(e.n * 4); for (let i = 0; i < e.n; i++) { c[i * 4] = s[i]; c[i * 4 + 1] = s[e.n + i]; c[i * 4 + 2] = s[2 * e.n + i]; c[i * 4 + 3] = 255; } g.setAttribute('color', new T.BufferAttribute(c, 4, true)); }
     g.setIndex(new T.BufferAttribute(unpack(buf, e.idx, e.tris * 3, 1, 32), 1)); g.boundingSphere = new T.Sphere(new T.Vector3(.5, .5, .5), .87);
     const m = new T.Mesh(g, n.startsWith('haze') ? haze : painted(n, e, e.uv ? new T.MeshBasicMaterial({ map: tex[n] }) : new T.MeshBasicMaterial(n === 'town' ? { vertexColors: true, side: T.DoubleSide, transparent: true, forceSinglePass: true } : { vertexColors: true, side: T.DoubleSide }))); m.scale.set(...e.size.map(v => v || 1e-3)); m.position.set(...e.lo);
-    const p = new T.Group(); p.add(m); p.position.set(...e.at); p.userData.at = e.at; if (n === 'town') m.renderOrder = -1; world.add(p); part[n] = p; tris += e.tris;
+    const p = new T.Group(); p.add(m); p.position.set(...e.at); p.userData.at = e.at; p.userData.glow = { value: 0 }; if (n === 'town') m.renderOrder = -1; world.add(p); part[n] = p; tris += e.tris;
   }
   const banks = [[-17, -14, 96, -1, -3, .8], [-13.5, 15, 76, 1, 3, 1]].map(([edge, near, wide, side, order, op]) => {      // clouds below: one bank behind the rock, one before it
     const tall = wide * .39, m = new T.Mesh(new T.PlaneGeometry(wide, tall), new T.MeshBasicMaterial({ map: tex.clouds, transparent: true, depthWrite: false, opacity: op, side: T.DoubleSide })); m.quaternion.copy(eye.quaternion);
@@ -85,10 +93,10 @@ async function start() {
 
   const FAR = 62, cam = new T.PerspectiveCamera(20, 1, 25, 120), home = { ...info.home }, now = { ...home }, to = { ...home }; let fit = 20, W = 1, H = 1;      // fit: half the height that the whole view shows
   const cl = (v, a, b) => Math.min(b, Math.max(a, v));
-  function size() { W = stage.clientWidth; H = stage.clientHeight; gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(W, H, false); cam.aspect = W / H; fit = Math.max(info.frame[0] / cam.aspect, info.frame[1]); const z = cam.aspect > 1 ? 1 : Math.max(1, fit / info.home.tall); if (to.zoom === home.zoom) to.zoom = now.zoom = z; home.zoom = z; }
+  function size() { W = stage.clientWidth; H = stage.clientHeight; gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(W, H, false); cam.aspect = W / H; fit = Math.max(info.frame[0] / cam.aspect, info.frame[1] * (W > H ? 1.06 : 1)); const z = cam.aspect > 1 ? 1 : 1.4; if (to.zoom === home.zoom) to.zoom = now.zoom = z; home.zoom = z; }
   new ResizeObserver(size).observe(stage); size();
   function place() {
-    for (const k in to) { to.az = cl(to.az, -7, 7); to.el = cl(to.el, 37, 45); to.zoom = cl(to.zoom, 1, 4 * home.zoom); const h_ = fit / to.zoom, rx = Math.max(0, info.frame[0] - h_ * cam.aspect), ry = Math.max(0, info.frame[1] + 1 - h_) / .66; to.x = cl(to.x, A[0] - rx, A[0] + rx); to.y = cl(to.y, A[1] - ry, A[1] + ry); now[k] += (to[k] - now[k]) * (calm ? 1 : .18); }
+    for (const k in to) { to.az = cl(to.az, -4.5, 4.5); to.el = cl(to.el, 37, 45); to.zoom = cl(to.zoom, 1, 4 * home.zoom); const h_ = fit / to.zoom, rx = Math.max(0, info.frame[0] - h_ * cam.aspect), ry = Math.max(0, info.frame[1] + 1 - h_) / .66; to.x = cl(to.x, A[0] - rx, A[0] + rx); to.y = cl(to.y, A[1] - ry, A[1] + ry); now[k] += (to[k] - now[k]) * (calm ? 1 : .18); }
     // near and far are a matter of the lens, not of walking: the camera stays on the painter's place and only turns around the town
     const a = now.az * Math.PI / 180, e = now.el * Math.PI / 180, half = fit / now.zoom; cam.position.set(A[0] + Math.sin(a) * Math.cos(e) * FAR, A[2] + Math.sin(e) * FAR, -A[1] + Math.cos(a) * Math.cos(e) * FAR); cam.lookAt(A[0], A[2], -A[1]); cam.updateMatrixWorld();
     cam.fov = 2 * Math.atan(half / FAR) * 180 / Math.PI; cam.updateProjectionMatrix(); cam.projectionMatrix.elements[8] = (now.x - A[0]) / (half * cam.aspect); cam.projectionMatrix.elements[9] = (now.y - A[1]) * Math.sin(e) / half - .06;      // the bar below covers a little
@@ -105,8 +113,9 @@ async function start() {
   stage.addEventListener('pointerup', e => { if (tap && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) < 9 && performance.now() - tap[2] < 500) touch(e.clientX, e.clientY); tap = null; });
   for (const t of ['pointerup', 'pointercancel']) stage.addEventListener(t, e => { fingers.delete(e.pointerId); span = 0; turn = null; });
   stage.addEventListener('wheel', e => { e.preventDefault(); to.zoom *= Math.exp(-e.deltaY * .0012); }, { passive: false });
-  gl.domElement.addEventListener('keydown', e => { const k = { ArrowLeft: ['az', -4], ArrowRight: ['az', 4], ArrowUp: ['el', 3], ArrowDown: ['el', -3], '+': ['zoom', .3], '=': ['zoom', .3], '-': ['zoom', -.3] }[e.key]; if (k) { e.preventDefault(); to[k[0]] += k[1]; } });
-  $('home').onclick = () => { drop(); Object.assign(to, home); };
+  addEventListener('keydown', e => { if (e.key === 'Escape') drop(); });
+  gl.domElement.addEventListener('keydown', e => { const k = { ArrowLeft: ['az', -4], ArrowRight: ['az', 4], ArrowUp: ['el', 3], ArrowDown: ['el', -3], '+': ['zoom', .3], '=': ['zoom', .3], '-': ['zoom', -.3] }[e.key], w = e.shiftKey && { ArrowLeft: ['x', -2], ArrowRight: ['x', 2], ArrowUp: ['y', 2], ArrowDown: ['y', -2] }[e.key]; if (w) { e.preventDefault(); to[w[0]] += w[1]; } else if (k) { e.preventDefault(); to[k[0]] += k[1]; } });
+  $('home').onclick = () => { drop(); Object.assign(to, home, { zoom: 1 }); };
 
   // ---- the living part: wild plots are cleared by hand, buildings move from yard to yard ----
   const lots = info.lots.map((l, i) => ({ ...l, i, on: info.houses[i] ?? null, land: l.w ?? -1 })), lands = info.lands.map((l, i) => ({ ...l, i, left: l.heaps, need: [3, 5, 7][i], state: 'shut' })), KEEP = { level: 3 };
@@ -125,8 +134,10 @@ const closed = l => l.land >= 0 && lands[l.land].state !== 'open';
   const man = { at: null, yaw: 0, go: [], act: null, hit: 0, rest: 0 }, foot = new T.Mesh(new T.CircleGeometry(1, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: dustPic(), color: 0, transparent: true, opacity: .6, depthWrite: false })); foot.visible = false; scene.add(foot);
   scene.add(new T.HemisphereLight(0xcfd6ff, 0x8a6a50, 2.3)); { const sun = new T.DirectionalLight(0xffcf9a, 4.2); sun.position.set(-8, 10, 5); scene.add(sun); }
   import('./hero.js').then(m => m.hero('hnat', 3)).then(h => { if (!h) return; man.h = h; h.root.visible = false; scene.add(h.root); h.ready.then(() => h.root.traverse(o => { const q = o.material; if (!q?.map) return; q.map.colorSpace = T.NoColorSpace; q.map.needsUpdate = true; q.metalness = .1; q.roughness = .75; q.envMap = null; if (q.emissive && !q.emissiveMap) { q.emissive.set(0xffffff); q.emissiveMap = q.map; q.emissiveIntensity = .3; } q.needsUpdate = true; })); })      // the page's colours are ready for the screen, so are his.catch(() => { /* the heaps then fall to the finger alone */ });
+  const rings = Array.from({ length: 8 }, () => { const m = new T.Mesh(new T.RingGeometry(1.25, 1.5, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffb35c, transparent: true, opacity: .95, depthTest: false, depthWrite: false })); m.visible = false; m.renderOrder = 5; scene.add(m); return m; });
+  const next = d => { for (let j = 0; j < d.heaps; j++) { const q = cover(d, j).userData; if (!q.off && !q.due) return j; } return -1; };
   function call(d, j) {      // one order after another; without him, or with less motion, the heap falls at once
-    const p = cover(d, j); if (!p?.visible || p.userData.off || p.userData.due) return; if (!man.h || calm) return breakHeap(d, j); p.userData.due = true; man.go.push({ d, j, at: p.userData.at });
+    const p = cover(d, j); if (!p?.visible || p.userData.off || p.userData.due) return; if (!man.h || calm) return breakHeap(d, j); p.userData.due = true; const a = p.userData.at, m = rings[j]; m.position.set(a[0], a[2] + .5, -a[1]); m.visible = true; man.go.push({ d, j, at: a }); mark();
   }
   function enter(d) { if (!man.h) return; const g = cover(d, 'g').userData.at; if (!man.at) man.at = [g[0], g[1]]; man.z = d.z; man.go = [{ d, at: [g[0] + (d.at[0] - g[0]) * .3, g[1] + (d.at[1] - g[1]) * .3] }]; if (calm) { man.at = [...man.go[0].at]; man.go = []; } man.h.root.visible = foot.visible = true; }
   function stride(dt) {
@@ -137,19 +148,21 @@ const closed = l => l.land >= 0 && lands[l.land].state !== 'open';
     h.root.position.x = man.at[0]; h.root.position.z = -man.at[1]; h.root.position.y = man.z + .22; h.step(dt, run, man.yaw, blow, 1, sp, man.act ? man.yaw : undefined); foot.position.set(man.at[0], man.z + .3, -man.at[1]); foot.scale.set(.95, 1, .7);
   }
   function breakHeap(d, j) {
-    const p = cover(d, j); if (!p?.visible || p.userData.off) return; p.userData.off = true; d.left--; const a = p.userData.at, s = coverSpot(d, j); s.set(a[0], -a[1], 3.3, 0); dust(a[0], a[1], a[2] + .4, 2.4, 11);
+    const p = cover(d, j); if (!p?.visible || p.userData.off) return; p.userData.off = true; rings[j].visible = false; d.left--; const a = p.userData.at, s = coverSpot(d, j); s.set(a[0], -a[1], -3.9, 0); dust(a[0], a[1], a[2] + .4, 2.4, 11);
     move(420, k => { const e = k * k; p.scale.setScalar(1 - e * .7); p.position.z = a[2] - e * 2.4; p.rotation.z = e * .4; s.w = out(k); }, () => { gone(p); s.w = 1; if (!d.left) opened(d); }); mark();
   }
-  function opened(d) { d.state = 'open'; const s = coverSpot(d, 0), c = d.at; s.set(c[0], -c[1], 13, 0); for (const l of lots) if (l.land === d.i) dust(l.c[0], l.c[1], l.z, 2.6, 8); s.set(d.at[0], -d.at[1], Math.max(...d.r) * 1.15, 0); move(900, k => { s.w = out(k); }); const nx = lands.find(q => q.state === 'shut'); if (nx) KEEP.level = nx.need; setTimeout(() => { tell('Землю розчищено: два нові подвірʼя. Натисніть будівлю, щоб перенести її.'); mark(); }, calm ? 0 : 700); }
-  function gateOf(d) { const p = cover(d, 'g'); if (d.state !== 'shut') return; d.state = 'free'; p.userData.off = true; const a = p.userData.at, s = coverSpot(d, 8); dust(a[0], a[1], a[2], 1.1, 6); s.set(a[0], -a[1], 1.4, 0); move(600, k => { p.position.z = a[2] - 2.8 * k * k; s.w = k; }, () => gone(p)); tell('Натискайте на завали: Durgan підбіжить і розібʼє їх.'); enter(d); near(d); mark(); }
+  function opened(d) { d.state = 'open'; const s = spotOf(37 + d.i); for (const l of lots) if (l.land === d.i) dust(l.c[0], l.c[1], l.z, 2.6, 8); s.set(d.at[0], -d.at[1], Math.max(...d.r) * 1.15, 0); move(1400, k => { s.w = io(k); }, () => { for (let j = 0; j < 9; j++) coverSpot(d, j).w = 0; }); const nx = lands.find(q => q.state === 'shut'); if (nx) KEEP.level = nx.need; setTimeout(() => { tell('Землю розчищено: два нові подвірʼя. Натисніть Ринок, Кузню чи Зал, щоб перенести.'); mark(); }, calm ? 0 : 700); }
+  function gateOf(d) { const p = cover(d, 'g'); if (d.state !== 'shut') return; d.state = 'free'; p.userData.off = true; const a = p.userData.at, s = coverSpot(d, 8); dust(a[0], a[1], a[2], 1.1, 6); s.set(a[0], -a[1], -2.2, 0); move(600, k => { p.position.z = a[2] - 2.8 * k * k; s.w = k; }, () => gone(p)); tell('Тисніть на молот або прямо на завали: Durgan підбіжить і розібʼє.'); enter(d); near(d); mark(); }
   const near = d => { to.az = 0; to.zoom = Math.max(1.05, fit / Math.max(8.6, 8.2 / cam.aspect)); to.x = d.at[0]; to.y = d.at[1] + (d.z - A[2]) * 1.15 - 1; };
-  function lift(name) { drop(); held = name; for (const n of bits(name)) { const p = part[n]; move(220, k => { p.position.z = p.userData.z0 + .7 * out(k); }); } to.az = 0; to.zoom = 1; to.x = A[0]; to.y = A[1]; tell('Куди поставити? Натисніть плюс на вільному подвірʼї.'); mark(); }
-  function drop() { if (!held) return; for (const n of bits(held)) { const p = part[n]; move(180, k => { p.position.z = p.userData.z0 + .7 * (1 - k); }); } held = null; mark(); }
+  const NAME = { hall: 'Зал', forge: 'Кузню', market: 'Ринок' }, TITLE = { hall: 'Hall', forge: 'Forge', market: 'Market' };
+  const fits = (name, l) => Math.min(1, l.r / lots[info.houses.indexOf(name)].r * 1.08), glow = (name, v) => { for (const n of bits(name)) part[n].userData.glow.value = v; };      // a small yard takes a smaller building
+  function lift(name) { drop(); held = name; glow(name, 1); $('off').hidden = false; $('home').hidden = true; for (const n of bits(name)) { const p = part[n]; move(220, k => { p.position.z = p.userData.z0 + 1.7 * out(k); }); } to.az = 0; to.zoom = 1; to.x = A[0]; to.y = A[1]; tell('Переносимо ' + NAME[name] + '. Натисніть плюс на вільному подвірʼї.'); mark(); }
+  function drop() { if (!held) return; glow(held, 0); $('off').hidden = true; $('home').hidden = false; for (const n of bits(held)) { const p = part[n]; move(180, k => { p.position.z = p.userData.z0 + 1.7 * (1 - k); }); } held = null; mark(); }
   function settle(name, l) {      // it leaves its yard in one arc and stands on the new one; the old yard shows its paving
-    const from = lots.find(q => q.on === name), home_ = lots[info.houses.indexOf(name)]; held = null; from.on = null; l.on = name; const dx = l.c[0] - home_.c[0], dy = l.c[1] - home_.c[1], dz = l.z - home_.z, P = bits(name).map(n => part[n]), s0 = P.map(p => p.position.clone()), sh = shades[info.houses.indexOf(name)], back = l === home_, w0 = sh.w;
+    const from = lots.find(q => q.on === name), home_ = lots[info.houses.indexOf(name)]; held = null; glow(name, 0); $('off').hidden = true; $('home').hidden = false; from.on = null; l.on = name; const sc = fits(name, l), s1 = part[name].scale.x, dx = l.c[0] - home_.c[0] * sc, dy = l.c[1] - home_.c[1] * sc, dz = l.z - home_.z * sc, P = bits(name).map(n => part[n]), s0 = P.map(p => p.position.clone()), sh = shades[info.houses.indexOf(name)], back = l === home_, w0 = sh.w;
     const a = spotOf(from.i), b = spotOf(l.i); if (from === home_) a.set(from.c[0], -from.c[1], from.r * 1.3, 0);
-    move(1100, k => { const e = io(k); P.forEach((p, i) => { const at = p.userData.at; p.position.set(s0[i].x + (at[0] + dx - s0[i].x) * e, s0[i].y + (at[1] + dy - s0[i].y) * e, s0[i].z + (at[2] + dz - s0[i].z) * e + 3.4 * Math.sin(Math.PI * k)); }); if (from === home_) a.w = Math.min(1, k * 3); if (back) b.w = Math.max(0, 1 - k * 1.2); sh.set(l.c[0] + .5, -l.c[1] - .1, l.r * .66, back ? w0 * (1 - k) : .42 * k * k); },
-      () => { P.forEach(p => { p.userData.z0 = p.position.z; }); dust(l.c[0], l.c[1], l.z, 3.2, 10); tell('Стоїть. Будь-яку будівлю можна так перенести.'); mark(); }); mark();
+    move(1100, k => { const e = io(k); P.forEach((p, i) => { const at = p.userData.at; p.position.set(s0[i].x + (at[0] + dx - s0[i].x) * e, s0[i].y + (at[1] + dy - s0[i].y) * e, s0[i].z + (at[2] + dz - s0[i].z) * e + 3.4 * Math.sin(Math.PI * k)); p.scale.setScalar(s1 + (sc - s1) * e); }); if (from === home_) a.w = Math.min(1, k * 3); if (back) b.w = Math.max(0, 1 - k * 1.2); sh.set(l.c[0] + .5, -l.c[1] - .1, l.r * .66, back ? w0 * (1 - k) : .42 * k * k); },
+      () => { P.forEach(p => { p.userData.z0 = p.position.z; }); dust(l.c[0], l.c[1], l.z, 3.2, 10); tell('Стоїть. Так само переносяться Ринок, Кузня й Зал.'); mark(); }); mark();
   }
   for (const p of Object.values(part)) p.userData.z0 = p.position.z;
   const tell = t => { $('say').textContent = t; };
@@ -159,17 +172,21 @@ const closed = l => l.land >= 0 && lands[l.land].state !== 'open';
     if (best[1]) { const g = best[1]; return g.state === 'free' ? call(g, best[2]) : ask(g); }
     if (held) { const l = lots.find(q => !q.on && !closed(q) && d(q.c[0], q.c[1], q.z) < 3.6 * px); if (l) return settle(held, l); return drop(); }
     let b = null; for (const l of lots) if (l.on) { const q = d(l.c[0], l.c[1], l.z + (l.on === 'keep' ? 3.4 : 1.6)); if (q < (l.on === 'keep' ? 4.4 : 3) * px && (!b || q < b[0])) b = [q, l]; }
+    if (b?.[1].on === 'keep') return tell('Keep стоїть на місці: це серце бази.');
     if (b) { if (lots.some(q => !q.on && !closed(q))) lift(b[1].on); else tell('Вільних ділянок ще немає. Розчистіть землю праворуч унизу.'); }
   }
   const ask = g => { if (g.need <= KEEP.level) gateOf(g); else { near(g); tell('Ця земля відкриється на рівні Keep ' + g.need + '.'); } };
-  const signs = $('signs'), sign = new Map(), ICON = { clear: 'M4 9C8 4 16 4 20 9L18.6 10.4C15.6 7.6 13.8 7 13 7V21H11V7C10.2 7 8.4 7.6 5.4 10.4Z', here: 'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z', shut: 'M7 10V8a5 5 0 0 1 10 0v2h1v10H6V10zm2.2 0h5.6V8a2.8 2.8 0 0 0-5.6 0z' };
+  const signs = $('signs'), sign = new Map(), ICON = { hit: 'M13.5 3 21 9l-2.6 3.2-2.6-2.1L7 21l-3.2-2.6 8.8-10.9L10.900 6.200z', far: 'M5 11h10.200l-4-4L12.600 5.600 19 12l-6.400 6.400-1.400-1.400 4-4H5z', clear: 'M4 9C8 4 16 4 20 9L18.6 10.4C15.6 7.6 13.8 7 13 7V21H11V7C10.2 7 8.4 7.6 5.4 10.4Z', here: 'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z', shut: 'M7 10V8a5 5 0 0 1 10 0v2h1v10H6V10zm2.2 0h5.6V8a2.8 2.8 0 0 0-5.6 0z' };
+  $('off').onclick = () => drop();
   function mark() {
     const want = new Map(); if (!held) for (const g of lands) if (g.state === 'shut') want.set('g' + g.i, { kind: g.need <= KEEP.level ? 'clear' : 'shut', text: g.need <= KEEP.level ? 'Clear' : 'Keep ' + g.need, at: [g.at[0], g.at[1], g.z + 2.6], run: () => ask(g) });
+    for (const g of lands) if (g.state === 'free' && !held) { const j = next(g); if (j >= 0) { const a = cover(g, j).userData.at; want.set('h' + g.i, { kind: 'hit', text: (g.heaps - g.left) + '/' + g.heaps, say: 'Clear this heap, ' + g.left + ' left', at: [a[0], a[1], a[2] + 3.4], run: () => call(g, next(g)) }); } }
+    if (!held && lots.some(l => !l.on && !closed(l))) for (const l of lots) if (NAME[l.on]) want.set('b' + l.on, { kind: 'bld', text: 'Move ' + TITLE[l.on], at: [l.c[0], l.c[1], l.z + 2], run: () => { lift(l.on); signs.querySelector('.here')?.focus(); } });
     if (held) for (const l of lots) if (!l.on && !closed(l)) want.set('l' + l.i, { kind: 'here', text: '', say: 'Place here', at: [l.c[0], l.c[1], l.z + .4], run: () => settle(held, l) });
     for (const [k, b] of sign) if (!want.has(k)) { b.remove(); sign.delete(k); }
-    for (const [k, w] of want) { let b = sign.get(k); if (!b) { b = document.createElement('button'); b.type = 'button'; signs.append(b); sign.set(k, b); } b.at = w.at; b.onclick = w.run; if (b.dataset.t !== w.kind + w.text) { b.dataset.t = w.kind + w.text; b.className = w.kind; if (w.say) b.setAttribute('aria-label', w.say); b.innerHTML = (ICON[w.kind] ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICON[w.kind] + '"/></svg>' : '') + w.text; } }
+    for (const [k, w] of want) { let b = sign.get(k); if (!b) { b = document.createElement('button'); b.type = 'button'; signs.append(b); sign.set(k, b); } b.at = w.at; b.onclick = w.run; if (b.dataset.t !== w.kind + w.text) { b.dataset.t = w.kind + w.text; b.dataset.k = w.kind; b.className = w.kind; if (w.say) b.setAttribute('aria-label', w.say); b.innerHTML = (ICON[w.kind] ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICON[w.kind] + '"/></svg>' : '') + w.text; } }
   }
-  function follow() { const low = $('bar').offsetTop - 30; for (const b of sign.values()) { const [x, y] = on(0, ...b.at), w = b.offsetWidth / 2 + 8; b.hidden = b.className === 'shut' && (x < -70 || x > W + 70 || y < -70 || y > H + 70); b.style.transform = `translate(${cl(x, w, W - w)}px,${cl(y, 30, low)}px) translate(-50%,-50%)`; } }
+  function follow() { const low = $('bar').offsetTop - 30; for (const b of sign.values()) { const [x, y] = on(0, ...b.at), w = b.offsetWidth / 2 + 8; const away = x < -20 || x > W + 20 || y < -20 || y > low + 60, kind = b.dataset.k; b.hidden = away && kind !== 'clear'; if (kind === 'clear') { if (away !== b.classList.contains('away')) { b.classList.toggle('away', away); b.setAttribute('aria-label', away ? 'Show the land to clear' : 'Clear'); if (!b.arrow) { b.arrow = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); b.arrow.setAttribute('viewBox', '0 0 24 24'); b.arrow.innerHTML = '<path d="' + ICON.far + '"/>'; b.arrow.classList.add('arrow'); } if (away) b.append(b.arrow); else b.arrow.remove(); } if (away) b.arrow.style.transform = 'rotate(' + Math.atan2(y - H / 2, x - W / 2) + 'rad)'; } b.style.transform = `translate(${cl(x, w, W - w)}px,${cl(y, 76, low)}px) translate(-50%,-50%)`; } }
   mark();
   const step = () => { const t = performance.now(); for (let i = tween.length - 1; i >= 0; i--) { const q = tween[i], k = Math.min(1, (t - q.t0) / q.ms); q.step(k); if (k === 1) { tween.splice(i, 1); q.end?.(); } } };
 
@@ -182,10 +199,10 @@ const closed = l => l.land >= 0 && lands[l.land].state !== 'open';
   function frame(ms) {
     const dt = last ? Math.min(250, ms - last) : 0; last = ms; if (!t0) t0 = ms; const t = (ms - t0) / 1000;
     if (document.hidden) return; if (dt > 0) { times.push(dt); if (times.length > 120) times.shift(); }
-    if (run) { const u = (performance.now() - run.at) / 1e4; if (dt) run.a.push(dt); if (!calm) { to.az = Math.sin(u * 6.28) * 6.5; to.zoom = home.zoom * (1 + 1.2 * Math.sin(u * 3.14)); to.x = home.x + Math.sin(u * 6.28) * 4; }
-      if (u >= 1) { const [f, l] = sum(run.a.slice(5)); $('num').textContent = 'Кадрів на секунду: ' + f + ', найгірше ' + l; $('say').textContent = word(f) + ' Екран ' + W + '×' + H + '.'; run = null; shown = Infinity; $('test').disabled = false; $('test').textContent = 'Ще раз'; Object.assign(to, home); } }
-    else if (ms > shown && times.length > 40) { shown = ms + 1000; $('num').textContent = 'Кадрів на секунду: ' + sum(times)[0]; }
-    if (!calm) {
+    if (run) { const u = (performance.now() - run.at) / 1e4; if (dt) run.a.push(dt); if (!calm) { to.az = Math.sin(u * 6.28) * 4.5; to.zoom = home.zoom * (1 + 1.2 * Math.sin(u * 3.14)); to.x = home.x + Math.sin(u * 6.28) * 4; }
+      if (u >= 1) { const [f, l] = sum(run.a.slice(5)); $('num').textContent = f + ' кадрів/с'; $('say').textContent = f + ' кадрів на секунду, найгірше ' + l + '. ' + word(f) + ' Екран ' + W + '×' + H + '.'; run = null; shown = Infinity; $('test').disabled = false; $('test').textContent = 'Ще раз'; Object.assign(to, home); } }
+    else if (ms > shown && times.length > 40) { shown = ms + 1000; $('num').textContent = sum(times)[0] + ' кадрів/с'; }
+    if (!calm) { curtain.uT.value = t % 600;
       part.film.rotation.y = -t * .16;
       for (const [i, s, amp] of [[0, .21, 1.4], [1, .17, 1.1]]) for (const n of ['barge', 'haze']) { const p = part[n + i]; if (p) { const a = p.userData.at; p.position.set(a[0] + Math.sin(t * s) * .35, a[1] + Math.sin(t * s) * amp, a[2] + Math.sin(t * .9 + i) * .12); } }
       banks.forEach((m, i) => { m.position.x = m.userData.at + Math.sin(t * .05 + i * 2) * (i ? 1.6 : 2.6); });
