@@ -721,6 +721,11 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - A phone on its side (last block of `tidy123.css`): the main press is on the first screen of gifts, clan and squad; a notice stands at the right; the choice of three gives the words two thirds of a card.
 - To look at another day of the clan's week in a test page: `?debug3d&clanday=4.4`.
 
+## Gauntlets for the furnace, a fire in the lantern (v150)
+- `gauntlet()` in `foes.py` hangs a finished hero's forearm and fist from any elbow (lean, width and length to taste, `burnt()` for the colour). The furnace has two; the right one carries the ladle.
+- Rivets of the furnace are laid on their plates by the plate's own radius. Before, they hung in the air round the shoulders.
+- The spider's lantern: dark amber glass, tongues of fire, a cage of thin bars; its thorax is dark iron with brass veins instead of a gold dome. In the shader the lantern lights the metal that faces it, and the furnace's fire its own mouth.
+
 ## Iron that is iron, not glass (v149)
 - Reviewers kept calling the guardians' iron "glass with the floor showing through". Two causes in `src/foes3d.ts`: a running-bond grid of seams, made for small foes, lay over round bodies and looked like paving; a pale blue rim lay over the metal like a film. Figures 22 to 27 (`uDeep` above 0) have neither now. Plates and rivets belong in the shape.
 - In its place: a thin light on the upper edges of metal only, and soot by noise instead of along the grid.
