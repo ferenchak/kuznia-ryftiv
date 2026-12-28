@@ -31,7 +31,7 @@ function big(g: Goal) {
 function today(d: Day, only: boolean) {
   const done = d.list.filter(t => t.have >= t.need).length;
   return `<section class="go-day">${only && (d.ready || d.paid) ? '' : `<div class="go-h">${only ? '' : '<h3>Today</h3>'}${d.ready || d.paid ? '' : `<span class="go-hp"><i class="gd-box" aria-hidden="true"></i>${d.prize}</span>`}</div>`}
-    <div class="go-three">${d.list.map(t => { const ok = t.have >= t.need;
+    <div class="go-three">${d.list.map(x => { const ok = x.have >= x.need, t = d.ready ? { ...x, due: false } : x; /* v152: all three done is one press, and it pays every part */
     return `<div class="go-one"><button class="go-task${ok ? ' ok' : ''}${t.due ? ' due' : ''}" ${t.due ? `data-due="${t.k}"` : ok ? `data-say="${t.say}"` : `data-task="${t.k}"`} aria-label="${t.say}. ${t.due ? 'Done, take your part' : ok ? 'Done' : `${t.have} of ${t.need}`}"><span class="go-ring" style="--p:${Math.min(1, t.have / t.need)}"><img src="${t.art}" alt="">${ok ? `<i>${TICK}</i>` : ''}</span>
       <b>${t.due ? 'Take' : ok ? 'Done' : `${t.have}/${t.need}`}</b><small>${t.due ? d.part : t.word}</small></button>${d.swap === t.k ? `<button class="go-swap" data-swap="${t.k}" aria-label="Swap one task for another, once a day"><i>${SWAP}</i></button>` : ''}</div>`; }).join('')}
       <button class="go-task go-box${d.ready ? ' due' : ''}${d.paid ? ' ok' : ''}" ${d.ready ? 'data-claim' : `data-say="${d.paid ? 'New tasks tomorrow.' : d.prizeSay}"`} aria-label="${d.paid ? 'Taken today' : `${done} of 3 done. ${d.prizeSay}`}"><i class="gd-box${d.paid ? ' done' : ''}" aria-hidden="true"></i><b>${d.paid ? d.next : `${done}/3`}</b><small>${d.paid ? 'New ones' : 'Prize'}</small></button></div>

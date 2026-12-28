@@ -46,6 +46,8 @@ export const slots = () => raidSlots(works('gate'));
 export const onRaid = (heroId: string) => raids().some(r => r.heroes.includes(heroId));
 export const raidsOut = () => raids().length;
 export const raidsReady = () => raids().filter(back).length;
+/** Those of them that have nothing to ask and nobody to fight. */
+export const raidsPlain = () => raids().filter(r => back(r) && !asks(r) && !fights(r)).length;
 /** It came home with a question about what it met on the road. */
 const asks = (r: QRaid) => !!r.ev && !r.got && !!eventOf(r.ev);
 /** Its guardian is still to be fought. */
@@ -83,7 +85,7 @@ const oneLine = (h: Home): { text: string; gains: Gain[] } => { const top = Math
     gains: [{ icon: matImg(h.x.els[0]), n: h.ore.length, name: top ? `ore, best ${RARITY[top].toLowerCase()}` : 'ore' }, { icon: '<i class="coin"></i>', n: h.gold, name: 'gold' }, { icon: '<i class="dust"></i>', n: h.dust, name: 'dust' }, ...(h.relic ? [{ icon: relicImg(h.relic, 'mimg'), n: 1, name: 'relic' }] : [])] }; };
 /** v146: everything that came home on one sheet, as at the end of a run: what is rare first, one tile per ore with a dot for each
  *  piece, gold and dust last. The day's prizes lie among the rest. */
-function showHaul(hs: Home[]) {
+function showHaul(hs: Home[], story = '') {
   sfx('loot'); d.buzz([30, 30, 80]); const by = new Map<El, Rarity[]>(), won = hs.flatMap(h => h.prize ?? []), sum = (f: (w: Won) => number | undefined) => won.reduce((a, w) => a + (f(w) ?? 0), 0);
   for (const [el, r] of [...hs.flatMap(h => h.ore), ...won.flatMap(w => w.ore ?? [])]) by.set(el, [...(by.get(el) ?? []), r]);
   const ores = [...by].map(([el, rs]) => [el, rs.sort((a, b) => b - a)] as const).sort((a, b) => b[1][0] - a[1][0]);
@@ -97,27 +99,24 @@ function showHaul(hs: Home[]) {
     ...won.flatMap(w => (w.relics ?? []).map(r => relic(r, true))), ...hs.flatMap(h => h.relic ? [relic(h.relic, false)] : []), ...hs.flatMap(h => h.scroll ? [tile('', '#ffc247', pic('v44/r-book'), h.scroll, '<em>Recipe</em>')] : []),
     ...ores.map(([el, rs]) => tile(`ore r${rs[0]}`, RARITY_COLOR[rs[0]], matImg(el), `${ELEMENTS[el].name}${rs.length > 1 ? ` ×${rs.length}` : ''}`, `<span class="pips" aria-hidden="true">${rs.map(x => `<i style="--pc:${RARITY_COLOR[x]}"></i>`).join('')}</span>`, `${ELEMENTS[el].name} ore: ${said(rs)}`)),
     `<span class="htile gold" role="img" aria-label="${fmtN(gold)} gold"><i class="coin big"></i><small class="n143">+${fmtN(gold)}</small></span>`, `<span class="htile tdust" role="img" aria-label="${fmtN(dust)} dust"><i class="dust big"></i><small class="n143">+${fmtN(dust)}</small></span>`];
-  const m = cx().modal(`<div class="panel haul r57-haul"><h2>${one ? one.won ? `${one.x.name} is yours today` : 'Home with what they could carry' : `${hs.length} raids are home`}</h2><div class="haul-grid">${tiles.join('')}</div><button class="btn primary big" data-ok>Take it home</button></div>`);
+  const m = cx().modal(`<div class="panel haul r57-haul"><h2>${one ? one.won ? `${one.x.name} is yours today` : 'The guardian held' : `${hs.length} raids are home`}</h2>${story ? `<p class="r57-line" role="status">${story}</p>` : ''}<div class="haul-grid">${tiles.join('')}</div><button class="btn ${one && !one.won ? '' : 'primary'} big" data-ok>Take it home</button></div>`);
   const ok = m.querySelector<HTMLButtonElement>('[data-ok]')!, shut = () => { cx().closeModal(m); cx().render(); }; ok.onclick = shut; ok.focus({ preventScroll: true }); m.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
 }
-/** Every raid that is home and has nothing to ask, in one go. */
-export function collectAllRaids() {
-  const lines = raids().filter(back).map(payOut).filter((h): h is Home => !!h).map(oneLine); if (lines.length) sfx('loot'); return lines;
-}
-/** What waits at the Raid Gate, on one tap: hauls first, then a question from the road or a guardian. False: nothing is home. */
-export function meetRaid(id?: string, told = false): boolean {
+/** What waits at the Raid Gate, on one tap: hauls first, then a question from the road or a guardian. False: nothing is home.
+ *  A lone hero's haul is a notice; with others, after a question (`story`) or beside other gains (`sheet`) it is the haul sheet. */
+export function meetRaid(id?: string, sheet = false, story = ''): boolean {
   const list = raids().filter(r => back(r) && (!id || r.id === id)); if (!list.length) return false;
-  const plain = list.filter(r => !asks(r) && !fights(r)), home = plain.map(payOut).filter((h): h is Home => !!h), h = home.length === 1 && !home[0].r.fight && !told ? home[0] : null;
-  if (h) { const t = oneLine(h); sfx('loot'); cx().toast(t.text, h.prize ? 'epic' : 'ok', { gains: t.gains }); } else if (home.length) showHaul(home);
+  const plain = list.filter(r => !asks(r) && !fights(r)), home = plain.map(payOut).filter((h): h is Home => !!h), h = home.length === 1 && !home[0].r.fight && !sheet ? home[0] : null;
+  if (h) { const t = oneLine(h); sfx('loot'); cx().toast(t.text, h.prize ? 'epic' : 'ok', { gains: t.gains }); } else if (home.length) showHaul(home, story);
   if (home.length) open = home[home.length - 1].x.id; // the page stays where they came from, with the same squad ready
   if (plain.length) { cx().render(); return true; }
   const r = list[0]; if (asks(r)) question(r); else void fight(r); return true;
 }
 function question(r: QRaid) {
   const crew = r.heroes.map(heroAt);
-  askRoad(eventOf(r.ev!)!, { modal: cx().modal, closeModal: cx().closeModal, power: r.power, has: (c: HeroClass) => crew.some(h => h?.cls === c), quick: true, sound: win => sfx(win ? 'good' : 'bad'),
+  askRoad(eventOf(r.ev!)!, { modal: cx().modal, closeModal: cx().closeModal, power: r.power, has: (c: HeroClass) => crew.some(h => h?.cls === c), quick: true, straight: !r.fight, sound: win => sfx(win ? 'good' : 'bad'),
     done: a => { r.got = { ore: roadOre(a.eff), rare: a.eff.rare ?? 0, gold: a.eff.gold ?? 0, scroll: a.eff.scroll }; },
-    after: () => { if (r.got) meetRaid(r.id, true); cx().render(); } });
+    after: story => { if (r.got) meetRaid(r.id, true, story); cx().render(); } });
 }
 let clashing = false;
 async function fight(r: QRaid) {
@@ -149,9 +148,9 @@ export function partyFor(x: Rift): (EHero | undefined)[] {
 }
 const can = (x: Rift) => { const p = partyFor(x); return p.every(Boolean) && powerOf(p) >= x.minPower; };
 export const raidOpen = () => raids().length < slots() && RIFTS.some(can);
-const runRow = (r: QRaid) => { const x = riftOf(r.rift), home = back(r), say = asks(r) ? 'They met something on the road' : fights(r) ? `${GUARDIANS[x.id].name} stands before them` : 'Home with the haul';
+const runRow = (r: QRaid, i: number, l: QRaid[]) => { const x = riftOf(r.rift), home = back(r), say = asks(r) ? 'They met something on the road' : fights(r) ? `${GUARDIANS[x.id].name} stands before them` : 'Home with the haul';
   return `<li class="r57-run ${home ? 'is-home' : ''}"><span class="r57-faces">${r.heroes.map(id => { const h = heroAt(id); return h ? faceImg(h) : ''; }).join('')}</span><span class="r57-rt"><b>${x.name}</b><small>${home ? say : `Home in <span data-r57-t="${r.ends}">${fmtClock(r.ends - Date.now())}</span>`}</small></span>
-    ${home ? `<button class="btn primary" data-r57-meet="${r.id}">${asks(r) ? 'Answer' : fights(r) ? 'Fight' : 'Collect'}</button>` : `<span class="r57-bar" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, 100 * (Date.now() - r.starts) / (r.ends - r.starts)))}%"></i></span>`}</li>`; };
+    ${home ? `<button class="btn ${l.findIndex(back) === i ? 'primary' : ''}" data-r57-meet="${r.id}">${asks(r) ? 'Answer' : fights(r) ? 'Fight' : 'Collect'}</button>` : `<span class="r57-bar" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, 100 * (Date.now() - r.starts) / (r.ends - r.starts)))}%"></i></span>`}</li>`; };
 export function mapView() {
   const gate = cx().bl('gate'), n = slots(), out = raids(), away = out.filter(r => !back(r)).length, head = `<div class="vhead r57-head"><h1>Raids</h1>${gate ? `<p>${out.length ? away ? out.length > away ? `${out.length - away} home, ${away} out` : `${away} of ${n} out` : `${out.length} home` : n === 1 ? 'One raid at a time' : `Up to ${n} raids at a time`}</p>` : ''}</div>`;
   if (!gate) return `${head}<section class="r57 none"><p>Heroes leave for the far rifts through the Raid Gate. Build it in Town first.</p><button class="btn primary big" data-tab="home">Go to Town</button></section>`;

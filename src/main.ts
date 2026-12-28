@@ -37,7 +37,7 @@ import { keepPicture, roomBg, roomPicture, roomSrc, type Room } from './rooms47'
 import { boltIcon, glassIcon, resIcon } from './econ';
 import { bookView, faqView, storyView } from './pages';
 import { strikeCol, strikeOn } from './strike109';
-import { wishWaits } from './shop94';
+import { bagBest, wishWaits } from './shop94';
 import { chance, drawPiece, hammer, PINCH, SET, SET_AT, type Strike } from './recipes100';
 import { checkPages } from './notebook';
 import { nightNote } from './night';
@@ -80,7 +80,7 @@ import './v27.css';
 import './v28.css';
 import { giftSheet, giftsReady, grant, saysOf } from './gifts';
 import { MARK_EVERY, MARK_MAX, markOf } from './marks70';
-import { bindRaids, collectAllRaids, mapView, meetRaid, onRaid, pickRift, raidInit, raidOpen, raidsOut, raidsReady, tickRaids } from './raids57';
+import { bindRaids, mapView, meetRaid, onRaid, pickRift, raidInit, raidOpen, raidsOut, raidsPlain, raidsReady, tickRaids } from './raids57';
 import { floorRooms, needPower, roomKind } from './rooms';
 import { ARM_BASE, ARM_BONUS, ARMS_CLS, ARSENAL, armIcon, armKey, armTier, canWear, foundArms } from './arsenal';
 import './v26.css';
@@ -1294,13 +1294,14 @@ function collectAll() {
   if (c.sluice.ore) { const got = takeSluice(true); gold += got.gold; for (const [el, k] of Object.entries(got.ore) as [El, number][]) ores[el] = (ores[el] ?? 0) + k; }
   if (c.taps) dust += collectTaps();
   for (const b of c.builds) finishBuild(b.id, true);
-  const raids = c.qr ? collectAllRaids() : [];
-  save(); sfx('coin'); buzz(30); track('collect_all', { chests: c.ms.length, builds: c.builds.length, raids: raids.length });
-  const parts = [c.builds.length && `${c.builds.length} ${c.builds.length === 1 ? 'upgrade' : 'upgrades'} done`, raids.length && `${raids.length} ${raids.length === 1 ? 'raid' : 'raids'} back`].filter(Boolean);
+  const raids = raidsPlain();
+  save(); sfx('coin'); buzz(30); track('collect_all', { chests: c.ms.length, builds: c.builds.length, raids });
+  const parts = [c.builds.length && `${c.builds.length} ${c.builds.length === 1 ? 'upgrade' : 'upgrades'} done`].filter(Boolean);
   const kinds = Object.entries(ores) as [El, number][], oreN = kinds.reduce((a, [, k]) => a + k, 0); // v129: more than two kinds of ore are one number
   const gains = [...gainsOf(gold, dust, glass), ...(kinds.length > 2 ? [{ icon: resIcon('ore', 22), n: oreN, name: 'ore' }] : kinds.flatMap(([el, k]) => gainsOf(0, 0, 0, k, el)))];
-  render(); if (parts.length || gains.length) toast(parts.length ? parts.join(', ') : 'Collected', 'ok', { gains });
-  if (raidsReady()) meetRaid();
+  const more = parts.length + gains.length > 0;
+  render(); if (more) toast(parts.length ? parts.join(', ') : 'Collected', 'ok', { gains });
+  if (raids || !more) meetRaid(undefined, more); // hauls on their sheet; a question from the road waits for its own press
 }
 /** v47: what it costs and exactly what it brings, before the energy goes. */
 function quickPatrol() {
@@ -1881,7 +1882,7 @@ function forged113({ els, sure, ore, pinch, dice }: Strike, quality: number) {
   save(); render();
   // v47: the button puts the piece on the hero right here when it makes them stronger; else it only shows the way
   const it = S.items.find(i => i.id === made)!, who = gearHero(), cur = who && wornIn(who, rec.slot), up = who && canWear(it, who) ? itemPower(it) - (cur ? itemPower(cur) : 0) : 0;
-  const m = modal(forgedHtml({ equip: up > 0 ? { label: `Equip on ${who.name.split(',')[0]}`, gain: up } : undefined, icon: rec.icon, name: rec.name, rarity, slot: slotName(rec.slot), quality, power: it.power, best, head: serial ? `Legendary number ${serial}` : lucky ? 'One rarity better' : first ? 'New in your Book' : 'Forged' }, itemImg)); m.classList.add('fgr-m');
+  const m = modal(forgedHtml({ equip: up > 0 ? { label: `Equip on ${who.name.split(',')[0]}`, gain: up, /* v152: a stronger free one lies in the bag */ weak: itemPower(bagBest(who, rec.slot) ?? it) > itemPower(it) } : undefined, icon: rec.icon, name: rec.name, rarity, slot: slotName(rec.slot), quality, power: it.power, best, head: serial ? `Legendary number ${serial}` : lucky ? 'One rarity better' : first ? 'New in your Book' : 'Forged' }, itemImg)); m.classList.add('fgr-m');
   playForged(m, () => { sfx(serial || first ? 'epic' : 'good'); buzz(serial || first ? [30, 40, 60] : 25); if (serial || first) fx.then(f => f.burst(m.querySelector('.fgr-art') as HTMLElement, serial ? 0xffd166 : 0x4fd6c8)).catch(() => {}); });
   m.querySelector('#ok')!.addEventListener('click', () => {
     closeModal(m); if (up <= 0) { go('squad'); return; }

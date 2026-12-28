@@ -639,6 +639,27 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## The evening of a day (v152)
+
+- Used-up fights: the friendly fight stays, as a plain button. Orange means there is something to win.
+- The Forge's result: when a stronger free piece of the kind lies in the bag for that hero, "Forge another" leads and Equip is plain.
+- A hero's page has one orange button. A level, if the purse reaches; else the barracks, if they can be raised; else a run. The way to a run stands there once.
+- Three finished tasks are one press, "Open", and it pays every part not taken yet. A part is taken on its own only while a task is still open.
+- Raids on the smallest phones on their side (up to 720 px): one line for the land, one for the button, the three left pins apart.
+
+## A lighter way in (v151)
+
+- The build ends with `share/pack.mjs`: every script, style and language file gets a brotli twin (`.br`) beside it. `server.mjs` sends the twin to a browser that reads brotli, gzip to the others. A twin that is missing is never an error.
+- `src/lang/unused.json` is a list to act on, not a museum: every text a language file holds is downloaded by each player of that language. Drop what no code says any more; keep what is put together from pieces the code still has (a text can be read as one sentence on the screen although no line holds it whole). A test fails above 400.
+
+## One way for raids to come home (v149)
+
+- Collect on the Rift page opens the haul sheet of the raid map for every raid that has nothing to ask, after the notice with the rest. `collectAllRaids` paid them without naming what they brought and is gone. A question from the road or a guardian waits for its own press there (`raidsPlain`).
+- A road event of a raid without a fight ends on the haul sheet: the end of the story stands above the tiles, the gain is said once, one button (`straight` in road.ts). A raid that still has a fight keeps the step between.
+- A lost fight is titled "The guardian held" and its button is plain. Of several raids at home only the first has the orange button.
+- Every road event has its own painted picture now (`tracks` was the last).
+- Room chests that wait glow and keep their room's number; the word "Open" four times in a row ran into itself on a narrow phone.
+
 ## The Market does not sell what you already have (v147)
 
 - The sheet of a piece on the stall looks into the inventory first (`better` in market.ts, `bagBest` in shop94.ts). When a free piece there is as strong or stronger, the sheet shows that one and the button is "Wear yours", without a price.
@@ -712,6 +733,16 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - `public/sw.js` keeps one copy of the page and drops the build files a new version no longer names (they used to pile up on the phone with every release).
 - A phone on its side (last block of `tidy123.css`): the main press is on the first screen of gifts, clan and squad; a notice stands at the right; the choice of three gives the words two thirds of a card.
 - To look at another day of the clan's week in a test page: `?debug3d&clanday=4.4`.
+
+## Gauntlets for the furnace, a fire in the lantern (v150)
+- `gauntlet()` in `foes.py` hangs a finished hero's forearm and fist from any elbow (lean, width and length to taste, `burnt()` for the colour). The furnace has two; the right one carries the ladle.
+- Rivets of the furnace are laid on their plates by the plate's own radius. Before, they hung in the air round the shoulders.
+- The spider's lantern: dark amber glass, tongues of fire, a cage of thin bars; its thorax is dark iron with brass veins instead of a gold dome. In the shader the lantern lights the metal that faces it, and the furnace's fire its own mouth.
+
+## Iron that is iron, not glass (v149)
+- Reviewers kept calling the guardians' iron "glass with the floor showing through". Two causes in `src/foes3d.ts`: a running-bond grid of seams, made for small foes, lay over round bodies and looked like paving; a pale blue rim lay over the metal like a film. Figures 22 to 27 (`uDeep` above 0) have neither now. Plates and rivets belong in the shape.
+- In its place: a thin light on the upper edges of metal only, and soot by noise instead of along the grid.
+- `views.html` leaves the grid out as well, or it is baked into a sheet that is taken from the figure itself, as the knight's is.
 
 ## The Engine Knight in a suit of plate (v147)
 - Shapes built from code stop looking real at a chest, an arm and a helm. The knight's torso, arms and helm are now taken from a finished hero model (Belthar), at no cost: `art-src/foes/plate_body.py <unpacked hero .glb> art-src/foes/plate-body.npz` keeps the part above the hips, flattens the shoulder spires and bends the forearms forward; `graft()` in `foes.py` puts it on the figure's own bones, `tone()` recolours it (blued iron, brass, ember instead of cyan).
@@ -791,3 +822,9 @@ Same bodies, bones and attacks as v133; better shapes and surfaces, no paid gene
 - A run with more than six prizes lays them four in a row. The hero's reveal goes on with "Continue". A lost arena fight has no rank bar.
 - The forge on a sideways phone: from 821 px the strike stands beside the picture, below that it takes the middle of a dark screen; the forged piece stands left, its words and buttons right.
 - How a special room plays is told the first two times (`newTip`, `rift.ts`), then only its name.
+
+## v152: the Glass Abbot in a finished hero's coat
+- `art-src/foes/robe_body.py <hero.glb> robe-body.npz` cuts the cowl, coat and arms out of a hero model (`eos`): no legs, no crumbs, forearms bent forward, hands lengthened. Besides points, faces and colours it holds `k` (the kind of each face, so that hands are ice and buckles metal) and `tip` (where each finger ends and points: the talons are set there). `graft()` in `foes.py` takes both.
+- Around it by hand: torn panels with gold braid, the stole, sleeves, mask, rose window, splinters. Keep splinters few and thin behind the cowl, or the window cannot be read from above.
+- `views.html` draws the abbot without the rows of scales of a beast's hide and with crystals in their own colour, because his sheet is baked from that page.
+- `foes.py` stops with an error and the old files stay: look at its output before judging a picture.
