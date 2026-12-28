@@ -377,7 +377,7 @@ function arrowOf(M: Mats, light?: number) {
 // bow string (its middle ring is moved to draw it) and "arrow" the nocked arrow (its nock at its origin, along +Z).
 type GlbName = 'crossbow' | 'rifle' | 'pistol' | 'hammer' | 'blade' | 'shield' | 'staff' | 'injector' | 'bow';
 interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] ; /** v128: the colour of a bow string */ cord?: string; /** v130: how many strings side by side (Gorhak's bow has three) */ cords?: number }
-const GLB_V = 18;
+const GLB_V = 19;
 let metaP: Promise<Record<string, GlbMeta>> | null = null;
 const glbWeapon = (name: string) => {
   metaP ??= fetch(`/models/weapons/weapons.json?v=${GLB_V}`).then(r => { if (!r.ok) throw new Error('weapons.json ' + r.status); return r.json(); })
@@ -693,7 +693,7 @@ const HANDLE: Record<string, Handle> = {
   'zoryana-hammer': { ...POLE, r: 0.051 }, 'fedir-staff': { ...POLE, r: 0.066, z: -0.42, foot: -2.27 }, 'iryna-mace': { ...POLE, r: 0.05 }, 'mykyta-pick': { ...POLE, r: 0.051 }, 'oles-pistol': { a: [0, 1, 0.35], r: 0.05, y: 0 },
   'ruzha-staff': { ...POLE, r: 0.055, z: -0.34, foot: -2.72 }, 'yevka-hammer': { ...POLE, r: 0.049 }, 'taras-hammer': { ...POLE, r: 0.057 }, 'ivo-axe': { ...POLE, r: 0.049 }, 'danka-harpoon': { a: [0, 1, 0.1], r: 0.055, y: 0 },
   'bohdan-shield': { ...BAR, z: -0.03 }, 'halyna-shield': { ...BAR, z: 0 }, 'stepan-shield': { ...BAR, z: 0 }, 'vovk-bow': { a: [0, 1, 0], r: 0.05, y: 0 }, 'bila-bow': { a: [0, 1, 0], r: 0.05, y: 0 }, 'bohdan-mace': { ...POLE, r: 0.044 }, 'halyna-mace': { ...POLE, r: 0.04 }, 'stepan-mace': { ...POLE, r: 0.042 },
-  'marta-syringe': { ...POLE, r: 0.03, r2: 0.03 }, 'olena-rod': { ...POLE, r: 0.052, z: -0.1 }, 'pylyp-hook': { ...POLE, r: 0.065, r2: 0.085 }, 'vixen-harpoon': { a: [0, 1, 0.25], r: 0.07, r2: 0.1, y: -0.12, z: -0.1 }, 'myron-blaster': { a: [0, 1, 0.22], r: 0.05, r2: 0.09, y: 0 }, 'myron-tablet': { a: [0, 1, 0], r: 0.045, y: 0 }, 'yarko-harpoon': { a: [0, 1, 0.22], r: 0.045, r2: 0.1, y: 0 }, 'wren-crossbow': { a: [0, 0.25, 1], r: 0.09, r2: 0.09, y: 0.08 },
+  'marta-syringe': { ...POLE, r: 0.03, r2: 0.03 }, 'olena-rod': { ...POLE, r: 0.052, z: -0.1 }, 'pylyp-hook': { ...POLE, r: 0.065, r2: 0.085 }, 'vixen-harpoon': { a: [0, 1, 0.25], r: 0.07, r2: 0.1, y: -0.12, z: -0.1 }, 'myron-blaster': { a: [0, 1, 0.22], r: 0.05, r2: 0.09, y: 0 }, 'myron-tablet': { a: [0, 1, 0], r: 0.045, y: 0 }, 'mia-crystal': { ...POLE, r: 0.04 }, 'mia-tablet': { a: [0, 1, 0], r: 0.042, y: 0 }, 'vira-sceptre': { ...POLE, r: 0.038 }, 'vira-page': { a: [0, 1, 0], r: 0.04, y: 0 }, 'yarko-harpoon': { a: [0, 1, 0.22], r: 0.045, r2: 0.1, y: 0 }, 'wren-crossbow': { a: [0, 0.25, 1], r: 0.09, r2: 0.09, y: 0.08 },
 };
 /** v128: a tall shield (GEAR) stands off to the left between fights, so the hero is seen beside it; the mace is up at the right shoulder. */
 const SHIELDED = { ...CARRY.blade, m: [0.38, 0.8, -0.6] as C, mp: [-0.5, 0.9, -1] as C, d: [0.6, 0.45, 0.6] as C, o: [0.5, -0.24, -0.55] as C, op: [-0.2, -1, -0.25] as C, d2: [1, -0.25, 0] as C };
@@ -884,6 +884,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       if (opts.own && opts.gear?.shield && wA) pose = { ...pose, m: [pose.m[0], pose.m[1] + (Math.max(pose.m[1], 0.8) - pose.m[1]) * wA, pose.m[2]], d: [pose.d[0], pose.d[1] + (Math.max(pose.d[1], 0.1) - pose.d[1]) * wA, pose.d[2]] }; // v139: a tall shield covers the other half of the body: the blow stays on its own side and never goes through the plate
       if (opts.own?.edge) pose = { ...pose, up: null, m: [pose.m[0] - opts.own.edge * 0.45 * Math.max(0, Math.min(1, pose.d[0] * 8)), pose.m[1], pose.m[2]], d: [pose.d[0] + opts.own.edge * Math.max(0, Math.min(1, pose.d[0] * 8)), pose.d[1], pose.d[2]] };
       if (opts.own?.bend !== undefined && pose.bn) pose = { ...pose, bn: pose.bn * opts.own.bend };
+      if (opts.own?.offAt) pose = { ...pose, o: opts.own.offAt };
       if (opts.own?.high) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] + opts.own.high * (1 - wA)] };
       if (opts.own && kind === 'bow') pose = { ...pose, st: pose.st - 0.35 * wA }; // v130: an archer stands side on, so the elbow goes back past the chest and not across it
       stand = (1 - wR) * (1 - wA) * (1 - wC);

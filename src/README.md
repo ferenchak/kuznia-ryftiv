@@ -530,6 +530,15 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - New in `weapon.mjs`: `plumb` straightens a pistol grip that Tripo set askew, `long` lengthens the lower end of a staff. A staff's `foot` (weapons3d.ts) must match its lower end, or the hand slides along it between poses.
 - `fist`: change the thumb and the curl by little. More than about 0.4 opens some fists while it closes others; look at every pose at both sizes after it.
 
+## v148: Miael and Viriel, two more on Brunna's body
+
+- `bash art-src/heroes139/kit.sh mia` and `... vira`, no model service, no credits. `brunna(face, rgb, bright, skin_rgb)` puts the face and the hair colour of a card on Brunna's head.
+- `there(u, v)` is 0 where the card is empty, so that its ground is not painted on the armour. `window(mask, box)` cuts the lit windows of a bracer from the card.
+- A cable (`hose('cable', ...)`) has ONE point of the atlas for all of it: when `hero.mjs` merges triangles, a strip as narrow as a cable slides off its patch and grey bands appear.
+- Glowing plates (`mia-tablet`, `vira-page`) come from `pane` in `heroes127/gear.py`: a picture cut from the card, bent, beside a short rod that the fist closes on. `OWN[id].offAt` in `ownmodels.ts` says where the left hand holds it.
+- Their cards are turned over, so that the weapon is in the right hand as in the fight: `python3 art-src/heroes145/turn.py <hid>`, then `python3 art-src/avif/make.py v47/h/`. The face crops (`FACE`, `faces.py`) move with them.
+- On the card Viriel's page floats over an open hand; in the fight a fist holds its rod.
+
 ## v144: Halanor and Gromdin, two with bare heads
 
 - `bash art-src/heroes139/kit.sh halyna` and `... stepan`. Halanor comes out of Brunna's rigged body (`yevka-rig.glb`, raw file of the heroes made in Tripo), Gromdin out of Gorhak's. No model service, no credits.
