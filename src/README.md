@@ -613,6 +613,12 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## The first fights in the arena can be won (v142)
+
+- Seen in the analytics: the only player on a real phone lost every arena fight, with two or three Marshals and recruits.
+- `easeOf` (duels.ts): recruits have no superpower and every rival has one, so each place without a Marshal takes 1.5% off the rivals' power; each fight lost in a row takes 4% more, three at the most, until the next win (`DuelState.low`). The power on the card is the lowered one, nothing is hidden.
+- The easier squad is the chosen one until three wins and after two losses in a row.
+
 ## A loss that leads where it says (v141)
 
 - Arena: when the front fell first and a better order is possible (`canArrange`), the orange button puts the tanks in front (`arrange`); otherwise it opens "Get stronger".

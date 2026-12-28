@@ -23,7 +23,7 @@ import { newDay, WEEK_AHEAD } from './state';
 import { G, type CHero } from './ctx';
 import { CLASSES, HEROES, shortName, TIER, TIER_COLOR } from './data';
 import { giveShards, shardFits, SHARD_PIC } from './keys62';
-import { duelEnds, duelState, fighting, lossOf, RANK_PAY, RANKS, rankOf, askReal, duelBegins, reroll, rivalArm, rivals, STYLES, type Rival, type Squad, type Style } from './duels';
+import { duelEnds, duelState, lostInRow, fighting, lossOf, RANK_PAY, RANKS, rankOf, askReal, duelBegins, reroll, rivalArm, rivals, STYLES, type Rival, type Squad, type Style } from './duels';
 import { arrange, canArrange, five, ring, ringPower, swapRing } from './five59';
 import { inRow } from './clash5';
 import { battle5, name5, type Deed } from './arena59';
@@ -83,7 +83,7 @@ const giftPic = (i: number) => { const p = RANK_PAY[i]; return p.keys ? `<img sr
 const styleMark = (s?: Style) => s ? `<svg class="ar-st ${s}" viewBox="0 0 24 24" aria-hidden="true">${STYLES[s].glyph}</svg>` : '';
 
 // ---------- the place ----------
-let view: 'fights' | 'shop' = 'fights', sel = 1;
+let view: 'fights' | 'shop' = 'fights', sel = -1;
 export function arenaView(): string {
   const a = arenaState(), d = duelState(), rk = rankOf(d.renown), n = G.S.laurels ?? 0;
   return `<div class="ar55 ${view}">${view === 'fights' ? '' : roomBg('arena')}
@@ -99,7 +99,7 @@ const armLine = (q: Rival) => { const own = twin(q), mine = own.map(h => G.S.ite
 const cardHTML = (h: { cls: CHero['cls']; hid?: string; born?: CHero['born']; id?: string }, name: string, tier: number, pw: number, act: string, label: string, rec = false, twin = false, at = 0) => `<li class="${at < 2 ? 'front' : ''}${rec ? ' rec64' : ''}${inRow(h.cls, at) ? '' : ' off'}"><button class="ar-c bg59 t${tier}" ${act} style="--tc:${TIER_COLOR[tier]}" aria-label="${label}">${castHTML(h as CHero, 'small', 'ar-cp')}${twin ? '<i class="ar-tw">Rival’s</i>' : ''}<span>${roleMark(h.cls)}<b>${esc(name)}</b><em>${num(pw)}</em></span></button></li>`;
 function fightsHTML(a: ArenaState) {
   const us = ring(), mine = five(), left = FIGHTS - a.fights, few = us.length - mine.length;
-  const total = ringPower(); void askReal(total); const list = rivals(us), r = list[sel] ?? list[1];
+  const total = ringPower(); void askReal(total); const list = rivals(us); if (sel < 0) sel = duelState().wins < 3 || lostInRow(duelState()) > 1 ? 0 : 1; /* v142: the first fights are offered against the easier squad */ const r = list[sel] ?? list[1];
   return `<div class="ar-pic" aria-hidden="true">${roomPicture('arena')}</div>
   <div class="ar-day">${medals(a)}<p>${left ? `${left} ${left === 1 ? 'fight' : 'fights'} left today` : 'New fights at midnight'}</p></div>
   <div class="ar-vs">
@@ -235,7 +235,7 @@ function book(r: { m: number; stake: number }, won: boolean, left = false) {
   if (paid) {
     if (today) { a.fights++; a.log += won ? 'w' : 'l'; if (won) a.wins++; } // begun before midnight: it was one of yesterday's five
     pay = won ? winPay(r.m) : left ? 0 : LOSS_PAY; if (won) bonus = WIN_MORE[Math.min(wins, FIGHTS) - 1] ?? 0; S.laurels = (S.laurels ?? 0) + pay + bonus;
-    if (won) { d.wins++; d.streak++; d.today++; gain = r.stake + Math.min(10, (d.streak - 1) * 2); d.renown += gain; } else { d.losses++; d.streak = 0; lost = Math.min(d.renown, lossOf(r.m)); d.renown -= lost; }
+    if (won) { d.low = 0; d.wins++; d.streak++; d.today++; gain = r.stake + Math.min(10, (d.streak - 1) * 2); d.renown += gain; } else { d.low = lostInRow(d) + 1; d.losses++; d.streak = 0; if (d.low > 1) sel = 0; lost = Math.min(d.renown, lossOf(r.m)); d.renown -= lost; }
   }
   return { a, d, paid, today, pay, bonus, nth: wins, gain, lost };
 }
