@@ -689,6 +689,13 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - A phone on its side (last block of `tidy123.css`): the main press is on the first screen of gifts, clan and squad; a notice stands at the right; the choice of three gives the words two thirds of a card.
 - To look at another day of the clan's week in a test page: `?debug3d&clanday=4.4`.
 
+## The serpent and the abbot once more (v145)
+
+- A new painted sheet for the two (`D`, kept outside the repo with the other sheets) did not beat the old one on the figures: smoother bone, less pattern in the cloth. The figures keep the old sheets; `D` gives only their pictures for the clan and the fall sheet (`art-src/foes49/portraits.py`).
+- What a player tells apart at phone size is the face. So the serpent's fire is green with a dark rim, and the abbot's mask has dark slits with cold light in them, both in the shader (`uDeep` 1.7 and 1.015) with the abbot's slits built in `foes.py`.
+- The abbot's mask and claws take their colour from the build, not from the sheet; his robe has two lighter panels in four and is no longer darker toward the floor.
+- Checked side by side with the version before by a separate reviewer who was not told which was which. Darker, yellower bone was tried and looked like wood.
+
 ## Guardians: iron, bone and cloth (v138)
 - Soft blots of a painted sheet on plate read as glass: iron of the six keeps its built tone, and wear (`nick`, `worn`, `oil`) is drawn in the shader at a size a phone can show. Old bone has stains, the abbot's cloth a woven figure.
 - `art-src/foes/attacks.html` clears pillars from the hero and the foe before a picture, as the game pushes both out of them.

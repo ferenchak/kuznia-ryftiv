@@ -35,4 +35,4 @@ export function cardHTML(h: { cls: HeroClass; hid?: string; name: string; rarity
   </div>`;
 }
 /** The small picture of a foe by its number. */
-export const foeArt = (i: number) => i > 21 && i < 28 ? `/img/v128/foe-${i}.webp` : i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`;
+export const foeArt = (i: number) => i > 21 && i < 28 ? `/img/v128/foe-${i}.webp?v=2` : i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`;

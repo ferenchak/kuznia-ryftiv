@@ -2,7 +2,7 @@
 guardian's picture: public/img/v57/guard-<name>.webp for the clan and public/img/v128/foe-<art>.webp for the fall sheet. A sheet holds two figures, one above the other."""
 import os, sys; import cv2, numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/img'); os.makedirs(f'{ROOT}/v128', exist_ok=True)
-SHEETS = {'A': ((22, 'stove'), (26, 'engine')), 'B': ((23, 'coil'), (24, 'lamp')), 'C': ((25, 'rose'), (27, 'moth'))}
+SHEETS = {'A': ((22, 'stove'), (26, 'engine')), 'B': ((23, 'coil'), (24, 'lamp')), 'C': ((25, 'rose'), (27, 'moth')), 'D': ((23, 'coil'), (25, 'rose'))} # D came with v145 and stands for the older two
 KEEP = {'lamp': (.52, .08, .92, .30)} # plain metal in here that looks like the ground
 GROUND = {'lamp': ((.305, .392), (.60, .60), (.217, .40)), 'engine': ((.55, .80), (.763, .69), (.40, .70), (.746, .27))} # ground in the shade of the figure: filled from these spots
 PATCH = {'lamp': (((750, 528), (764, 528), (792, 607), (770, 603)), ((434, 253), (447, 253), (450, 322), (440, 322)), ((350, 323), (361, 323), (377, 392), (368, 388)), ((154, 304), (166, 310), (194, 334), (182, 352), (166, 344)), ((530, 512), (547, 505), (550, 522), (533, 523)))} # the same, where it is too narrow to fill: px of the finished picture
