@@ -127,22 +127,45 @@ def bohdan():
     m.save('bohdan-mace', 60, meta={'tip': [0, 0, c]})
 
 
+def wrap():
+    """A handle bound with a strip of leather: slanting turns, dark between them."""
+    y, x = np.mgrid[0:256, 0:128].astype(float); t = (y + x * .22) / 21 % 1; r = np.random.default_rng(7).normal(0, 5, (256, 128, 1)); v = .45 + .75 * np.sin(np.pi * np.clip(t * 1.12, 0, 1)) ** .6
+    return Image.fromarray(np.clip(v[..., None] * np.array([66, 44, 36]) + r, 0, 255).astype(np.uint8))
+
+
+def lamp():
+    """The light in the cage of the mace: a bright core that sinks into deep blue at both ends, with veins, not one flat colour."""
+    y, x = np.mgrid[0:64, 0:64] / 63.; k = np.exp(-((y - .5) / .24) ** 2) * (.55 + .45 * np.abs(np.sin(x * np.pi * 3 + 2 * np.sin(y * 7)))); a, b = np.array([26, 118, 146.]), np.array([92, 214, 226.])
+    return Image.fromarray((a + (b - a) * k[..., None]).astype(np.uint8))
+
+
+def lens():
+    """The round glass at the end of it: bright in the middle, a deep blue rim. Down the picture: from the rim to the middle."""
+    y = np.mgrid[0:64, 0:64][0] / 63.; a, b = np.array([22, 104, 130.]), np.array([128, 228, 236.]); k = np.clip(y / .45, 0, 1) ** 1.3
+    return Image.fromarray((a + (b - a) * k[..., None]).astype(np.uint8))
+
+
 def halyna():
     # the picture is the old card, kept here: the new card shows the shield from another side, and a cut by these lines falls off it
     im = Image.open(os.path.dirname(os.path.abspath(__file__)) + '/halyna-card.webp').convert('RGBA'); S = lambda p: [((y - 34) / 1195, 506 + (x - 570) / 1.24, 40 + y / 1.24) for y, x in p]
     m = Model(dict(face=(im, (560, 60, 730, 1040), (0, 0, 340, 1024)), mace=(im, (40, 520, 300, 760), (360, 0, 512, 472)))); m.fire = 1
     nr, nc = 61, 33; v, u = np.meshgrid(np.linspace(0, 1, nr), np.linspace(0, 1, nc), indexing='ij')
     L = line(S([(36, 808), (60, 785), (100, 757), (165, 734), (172, 700), (200, 676), (260, 654), (410, 652), (585, 652), (600, 670), (1040, 671), (1130, 730), (1212, 798), (1228, 815)]), v); C = line(S([(34, 815), (200, 818), (350, 828), (490, 839), (640, 839), (1229, 833)]), v); k = np.abs(2 * u - 1)
-    px = C[..., 0] + (L[..., 0] - C[..., 0]) * k; py = C[..., 1] + (L[..., 1] - C[..., 1]) * k; hw = (C[..., 0] - L[..., 0]) * .00205; X = (2 * u - 1) * hw; Y = .78 - 1.5 * v
-    boss = np.clip(1 - (np.hypot(X, Y - .205) / .15) ** 4, 0, 1); Z = .36 - .9 * X ** 2 + .035 * boss
+    px = C[..., 0] + (L[..., 0] - C[..., 0]) * k; py = C[..., 1] + (L[..., 1] - C[..., 1]) * k; hw = (C[..., 0] - L[..., 0]) * .0023; X = (2 * u - 1) * hw; Y = .62 - 1.70 * v
+    boss = np.clip(1 - (np.hypot(X, Y + .032) / .17) ** 4, 0, 1); Z = .36 - .9 * X ** 2 + .035 * boss
     m.slab(X + .2, Y, Z, m.uv('face', px, py), np.ones((nr - 1, nc - 1), bool), .05, ('face', 588, 620, 600, 860), ('face', 584, 560, 592, 800)); m.lean(18); m.grip(.2, ('mace', 178, 600, 205, 625), ('face', 578, 380, 590, 400)); m.save('halyna-shield', 60, meta={'tip': [0, 0, .4]})
-    m = Model(dict(mace=(im, (40, 520, 300, 760), (0, 0, 1024, 945)), lamp=(Image.new('RGB', (8, 8), (70, 214, 226)), (0, 0, 8, 8), (0, 960, 64, 64)))); steel, leather, cyan = ('mace', 236, 627, 260, 647), ('mace', 135, 603, 158, 622), ('lamp', 2, 2, 6, 6)
+    m = Model(dict(mace=(im, (40, 520, 300, 760), (0, 0, 1024, 945)), lamp=(lamp(), (0, 0, 64, 64), (0, 960, 64, 64)), lens=(lens(), (0, 0, 64, 64), (80, 960, 64, 64)), iron=(worn((108, 104, 106), (.08, .92), 3), (0, 0, 128, 128), (160, 956, 68, 68)))); steel, leather, cyan = ('iron', 4, 4, 124, 124), ('mace', 135, 603, 158, 622), ('lamp', 2, 2, 62, 62)
     m.lathe([[0, -.27], [.05, -.27], [.07, -.23], [.05, -.18], [.04, -.17], [.04, .3], [.055, .32], [.06, .38], [.05, .4], [.05, .44]], leather, 14); m.lathe([[0, -.272], [.052, -.272], [.072, -.23], [.052, -.18]], steel, 14); m.lathe([[.042, .3], [.066, .32], [.066, .38], [.05, .41]], steel, 14)
-    m.lathe([[.05, .4], [.12, .46], [.128, .66], [.07, .74], [0, .74]], cyan, 16)
-    for i in range(6):
-        a = i * np.pi / 3; e, f = np.array([np.cos(a), np.sin(a), 0]), np.array([-np.sin(a), np.cos(a), 0]); pr = np.array([(.075, .39), (.155, .46), (.165, .66), (.08, .75)]); w = .03
-        A = np.array([[e * r + f * w * sg + [0, 0, z] for r, z in pr] for sg in (-1, 1)]); m.grid(A, m.patch(steel, np.array([[0, .3, .7, 1]] * 2), np.array([[0] * 4, [1] * 4])), out=(0, 0, .57))
-        for sg in (-1, 1): q = np.array([[e * .075 + f * w * sg + [0, 0, z] for r, z in pr], [e * r + f * w * sg + [0, 0, z] for r, z in pr]]); m.grid(q, m.patch(steel, np.array([[0, .3, .7, 1]] * 2), np.array([[0] * 4, [1] * 4])), out=e * .11 + [0, 0, .57])
+    core, glass = ('lamp', 2, 20, 62, 44), ('lens', 2, 2, 62, 62)
+    m.lathe([[.05, .40], [.088, .44], [.104, .47], [.104, .70]], core, 24); m.lathe([[.10, .43], [.118, .445], [.118, .475], [.10, .49]], steel, 24)
+    for i in range(6):  # six heavy blocks close together, the light only in the slots between them
+        a = i * np.pi / 3; e, f = np.array([np.cos(a), np.sin(a), 0]), np.array([-np.sin(a), np.cos(a), 0]); o = (0, 0, .58)
+        out = [(.100, .485, .046), (.150, .485, .062), (.172, .515, .070), (.172, .665, .070), (.145, .715, .060), (.100, .715, .046)]
+        A = np.array([[e * r + f * w * sg + [0, 0, z] for r, z, w in out] for sg in (-1, 1)]); c_ = e * .13 + np.array([0, 0, .6])
+        for q in range(5): m.grid(A[:, q:q + 2], m.patch(steel, np.array([[.1, .9]] * 2), np.array([[.1] * 2, [.9] * 2])), out=c_)
+        for sg in (0, 1): m.grid(np.array([A[sg, :3], A[sg, 5:2:-1]]), m.patch(steel, np.array([[0, .4, .8]] * 2), np.array([[0] * 3, [1] * 3])), out=c_)
+        m.grid(np.array([[e * .1735 + f * w * sg + [0, 0, z] for w in (-.010, .010)] for z in (.54, .64) for sg in (1,)]), m.patch(core, np.array([[0, 1]] * 2), np.array([[0, 0], [1, 1]])), out=c_)
+    m.lathe([[.10, .70], [.125, .715], [.125, .75], [.112, .765], [.090, .765], [.084, .75]], steel, 28); m.lathe([[.086, .752], [.060, .768], [0, .776]], glass, 28)
     m.save('halyna-mace', 60, meta={'tip': [0, 0, .74]})
 
 
@@ -199,21 +222,22 @@ def bila():
 
 def stepan(src):
     im = Image.open(src).convert('RGB'); S = lambda x, y: (590 + x / 1.309, 360 + y / 1.309)
-    m = Model(dict(face=(im, (590, 360, 1030, 940), (0, 0, 776, 1024))))
+    m = Model(dict(face=(im, (590, 360, 1030, 940), (0, 0, 776, 1024)), iron=(worn((74, 70, 72), (.1, .9), 4), (0, 0, 128, 128), (780, 0, 128, 128))))
     n, k = 13, 48; r, a = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 2 * np.pi, k + 1), indexing='ij'); cx, cy = S(346, 380); px = cx + r * np.cos(a) * 200 / 1.309; py = cy - r * np.sin(a) * 322 / 1.309 - r * np.cos(a) * 6
-    x, y = r * np.cos(a), r * np.sin(a); boss = np.clip((.27 - r) / .05, 0, 1) * .035 - np.clip((.1 - r) / .03, 0, 1) * .05; band = np.clip((.17 - np.minimum(np.abs(x), np.abs(y))) / .03, 0, 1) * .022; R = .5
-    m.grid(np.stack([x * R + .25, y * R, .36 + np.maximum(boss, band * (r > .1))], -1), m.uv('face', px, py)); f = np.abs(np.linspace(-1, 1, k + 1) * 4 % 2 - 1); stone = ('face', *S(420, 470), *S(515, 560))
+    x, y = r * np.cos(a), r * np.sin(a); boss = np.clip((.27 - r) / .05, 0, 1) * .035 - np.clip((.1 - r) / .03, 0, 1) * .05; band = np.clip((.17 - np.minimum(np.abs(x), np.abs(y))) / .03, 0, 1) * .022; R = .56
+    m.grid(np.stack([x * R + .25, y * R, .36 + np.maximum(boss, band * (r > .1))], -1), m.uv('face', px, py)); f = np.abs(np.linspace(-1, 1, k + 1) * 8 % 2 - 1); stone = ('face', *S(420, 470), *S(515, 560))
     rim = np.array([[[np.cos(t) * q + .25, np.sin(t) * q, z] for t in a[0]] for q, z in ((R, .36), (R * 1.02, .34), (R * 1.02, .23), (R, .21))]); m.grid(rim, m.patch(stone, np.repeat(f[None], 4, 0), np.repeat(np.array([0, .2, .8, 1])[:, None], k + 1, 1))); back = np.stack([x * R + .25, y * R, x * 0 + .21], -1); m.grid(back, m.patch(stone, np.abs(x), np.abs(y)), flip=True)
     leather = ('face', *S(60, 640), *S(100, 700)); iron = ('face', *S(70, 350), *S(112, 425))
-    for c, h in (([.25, .5, .285], [.085, .03, .1]), ([.25, -.5, .285], [.085, .03, .1]), ([.75, 0, .285], [.03, .085, .1]), ([-.25, 0, .285], [.03, .085, .1])): m.box(c, h, iron)
+    strap = ('iron', 4, 4, 124, 124)
+    for c, h in (([.25, R, .29], [.098, .016, .092]), ([.25, -R, .29], [.098, .016, .092]), ([.25 + R, 0, .29], [.016, .098, .092]), ([.25 - R, 0, .29], [.016, .098, .092])): m.box(c, h, strap)  # the straps bent over the rim, close to the stone
     m.lean(18); m.grip(.11, leather, iron); m.save('stepan-shield', 200, metal=.1, rough=.85, meta={'tip': [0, 0, .4]})
-    T = lambda x, y: (60 + (x - 590) * 340 / 404, 220 + y * 640 / 760); m = Model(dict(head=(im, (*map(int, T(600, 25)), *map(int, T(925, 240))), (0, 0, 1024, 720)), haft=(im, (*map(int, T(745, 220)), *map(int, T(850, 730))), (0, 730, 200, 294)), stone=(im, (*map(int, T(615, 75)), *map(int, T(690, 215))), (300, 730, 300, 294))))
-    wood, steel, stone = ('haft', *T(772, 290), *T(808, 360)), ('head', *T(725, 80), *T(745, 200)), ('stone', *T(622, 85), *T(685, 205)); m.lathe([[0, -.3], [.06, -.3], [.07, -.27], [.07, -.21], [.05, -.19], [.042, -.18], [.042, .42], [.055, .43], [.065, .5], [.065, .53]], wood, 14); m.lathe([[0, -.302], [.063, -.302], [.074, -.27], [.074, -.21], [.05, -.188]], steel, 14)
-    z0, z1, hx = .5, .76, .27; front = np.array([[[xx, 0, z] for xx in np.linspace(-hx, hx, 9)] for z in (z1, z0)]); ux = np.linspace(T(624, 0)[0], T(900, 0)[0], 9); uz = np.array([T(0, 76)[1], T(0, 208)[1]]); th = .125 + .012 * (np.abs(np.linspace(-1, 1, 9)) > .3)
+    T = lambda x, y: (60 + (x - 590) * 340 / 404, 220 + y * 640 / 760); m = Model(dict(head=(im, (*map(int, T(600, 25)), *map(int, T(925, 240))), (0, 0, 1024, 720)), haft=(im, (*map(int, T(745, 220)), *map(int, T(850, 730))), (0, 730, 200, 294)), stone=(im, (*map(int, T(615, 75)), *map(int, T(690, 215))), (300, 730, 300, 294)), wrap=(wrap(), (0, 0, 128, 256), (640, 730, 128, 290))))
+    wood, steel, stone = ('wrap', 2, 2, 126, 254), ('head', *T(725, 80), *T(745, 200)), ('stone', *T(622, 85), *T(685, 205)); m.lathe([[0, -.3], [.06, -.3], [.07, -.27], [.07, -.21], [.05, -.19], [.042, -.18], [.042, .42], [.055, .43], [.065, .5], [.065, .53]], wood, 14); m.lathe([[0, -.302], [.063, -.302], [.074, -.27], [.074, -.21], [.05, -.188]], steel, 14)
+    z0, z1, hx = .52, .745, .225; front = np.array([[[xx, 0, z] for xx in np.linspace(-hx, hx, 9)] for z in (z1, z0)]); ux = np.linspace(T(624, 0)[0], T(900, 0)[0], 9); uz = np.array([T(0, 76)[1], T(0, 208)[1]]); th = .108 + .010 * (np.abs(np.linspace(-1, 1, 9)) > .3)
     for sg in (1, -1): g = front.copy(); g[..., 1] = -sg * th; m.grid(g, m.uv('head', np.repeat(ux[None] if sg > 0 else ux[None, ::-1], 2, 0), np.repeat(uz[:, None], 9, 1)), out=(0, 0, .63))
     for z, fl in ((z1, True), (z0, False)): g = np.array([[[xx, sg * t, z] for xx, t in zip(np.linspace(-hx, hx, 9), th)] for sg in (-1, 1)]); m.grid(g, m.uv('head', np.repeat(ux[None], 2, 0), np.repeat(uz[:, None], 9, 1)), out=(0, 0, .63))
     for sg in (1, -1): g = np.array([[[sg * hx, y, z] for y in (-th[0], th[0])] for z in (z1, z0)]); m.grid(g, m.patch(stone, np.array([[0, 1], [0, 1]]), np.array([[0, 0], [1, 1]])), out=(0, 0, .63))
-    m.lathe([[.06, .755], [.06, .79], [0, .8]], steel, 12); m.save('stepan-mace', 200, metal=.25, rough=.7, meta={'tip': [0, 0, .75]})
+    m.lathe([[.06, .74], [.06, .775], [0, .785]], steel, 12); m.save('stepan-mace', 200, metal=.25, rough=.7, meta={'tip': [0, 0, .75]})
 
 
 def marta():

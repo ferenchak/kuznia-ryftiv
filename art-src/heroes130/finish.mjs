@@ -10,7 +10,7 @@ const doc = await io.read(src), m = doc.getRoot().listMaterials()[0], tex = m.ge
 const { data, info } = await sharp(tex.getImage()).removeAlpha().raw().toBuffer({ resolveWithObject: true }), { width: w, height: h } = info, glow = Buffer.alloc(w * h * 3);
 const S = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; let runes = 0;
 // The finished file is quantized: a cube of -1 to 1 round the hero.
-// Strixa's cloak has the violet lining of the card on its inner side (the feathers stay as a border), and the left knee its violet rune (raw=: the file before calm.mjs; violet=1 looks for such runes everywhere; runes=a,b: how blue against red a rune must be; back=1.8 lifts the back, which Tripo paints almost black; plain=1 clears blue smears off the rear hip plates; tab=1 paints the inner side of a back tabard).
+// Strixa's cloak has the violet lining of the card on its inner side (the feathers stay as a border), and the left knee its violet rune (ember=1: hot orange lines shine too; raw=: the file before calm.mjs; violet=1 looks for such runes everywhere; runes=a,b: how blue against red a rune must be; back=1.8 lifts the back, which Tripo paints almost black; plain=1 clears blue smears off the rear hip plates; tab=1 paints the inner side of a back tabard).
 const opt = Object.fromEntries(process.argv.slice(4).map(a => a.split('='))), line = new Uint8Array(w * h), knee = new Uint8Array(w * h), plain = new Uint8Array(w * h), lift = new Uint8Array(w * h);
 if (opt.lining || opt.raw) {
   const p = doc.getRoot().listMeshes()[0].listPrimitives()[0], P = p.getAttribute('POSITION'), T = p.getAttribute('TEXCOORD_0'), I = p.getIndices(), K = 2;
@@ -34,6 +34,7 @@ for (let o = 0; o < data.length; o += 3) {
   const at = o / 3; let ne = neon, gl = cy;
   if (line[at]) { const l2 = 0.3 * r + 0.5 * g + 0.2 * b; c = [0.1 + l2 * 0.2, 0.05 + l2 * 0.1, 0.15 + l2 * 0.27]; }
   if (raw && (knee[at] || opt.violet)) { const [R, G, B] = [raw[o] / 255, raw[o + 1] / 255, raw[o + 2] / 255], k = knee[at] ? S(0.1, 0.24, B - G) * S(0.4, 0.6, B) : S(0.24, 0.36, B - G) * S(0.55, 0.7, B) * S(0.04, 0.12, B - R); ne = [0.62, 0.28, 1]; gl = Math.max(gl, k); c = c.map((x, i) => x + (ne[i] - x) * k * 0.85); }
+  if (opt.ember) { const k = S(0.6, 0.78, r - b) * S(0.78, 0.94, r); if (k > gl) { ne = [1, 0.42, 0.08]; gl = k; } }
   if (cy > 0.5) runes++; c.forEach((x, i) => { data[o + i] = Math.min(255, x * 255); glow[o + i] = 255 * ne[i] * gl; });
 }
 tex.setImage(new Uint8Array(await sharp(data, { raw: info }).webp({ quality: 86 }).toBuffer())).setMimeType('image/webp');
