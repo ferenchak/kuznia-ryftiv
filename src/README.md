@@ -695,6 +695,13 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - A phone on its side (last block of `tidy123.css`): the main press is on the first screen of gifts, clan and squad; a notice stands at the right; the choice of three gives the words two thirds of a card.
 - To look at another day of the clan's week in a test page: `?debug3d&clanday=4.4`.
 
+## The Engine Knight in a suit of plate (v147)
+- Shapes built from code stop looking real at a chest, an arm and a helm. The knight's torso, arms and helm are now taken from a finished hero model (Belthar), at no cost: `art-src/foes/plate_body.py <unpacked hero .glb> art-src/foes/plate-body.npz` keeps the part above the hips, flattens the shoulder spires and bends the forearms forward; `graft()` in `foes.py` puts it on the figure's own bones, `tone()` recolours it (blued iron, brass, ember instead of cyan).
+- What keeps it from being a copy of the hero: the crest, two smokestacks behind the shoulders, the gear for a shield, the drill lance, the boiler, a firebox grille at the waist and four plated legs set wider than the boiler.
+- Its sheet is its own render, not a painted one, so a change of shape needs no new picture. `uDeep` .985 marks its iron in the shader: less mirrored sky, or dark plate reads as glass.
+- The clan picture is taken from the figure itself: `portrait3d.cjs`, then `portrait3d.py`.
+- When one figure is rebuilt with `foes.py new127`, all six come out unpainted: run `paint.py` for all six before `split.py`.
+
 ## The serpent and the abbot once more (v145)
 
 - A new painted sheet for the two (`D`, kept outside the repo with the other sheets) did not beat the old one on the figures: smoother bone, less pattern in the cloth. The figures keep the old sheets; `D` gives only their pictures for the clan and the fall sheet (`art-src/foes49/portraits.py`).
