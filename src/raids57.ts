@@ -10,8 +10,8 @@ import { works } from './posts';
 import { faceImg } from './avatars';
 import { matImg, img } from './cards';
 import { grantRelics, relicImg, rollRelic } from './relics';
-import { cx, chips, fmtClock, fmtLeft, raidSlots, sheet, talent, type EHero, type QRaid } from './econ';
-import { B_MAX, CLASSES, ELEMENTS, RARITY, RARITY_COLOR, RECIPES, RIFTS, shortName, TIER, TIER_COLOR, type BId, type El, type HeroClass, type Rarity, type Rift } from './data';
+import { cx, chips, fmtClock, fmtLeft, fmtN, raidSlots, sheet, talent, type EHero, type QRaid } from './econ';
+import { B_MAX, CLASSES, ELEMENTS, RARITY, RARITY_COLOR, RECIPES, RIFTS, shortName, TIER_COLOR, type BId, type El, type HeroClass, type Rarity, type Rift } from './data';
 import { clash, GUARDIANS } from './combat';
 import { sfx } from './sound';
 import { givePrize, PRIZES, freePrize, prizeTaken } from './prizes';
@@ -87,7 +87,7 @@ function showHaul(h: Home) {
   const m = cx().modal(`<div class="panel haul r57-haul"><h2>${h.won ? `${h.x.name} is yours today` : 'Home with what they could carry'}</h2>
     ${h.prize ? `<p class="r57-won"><img src="/img/${PRIZES[h.x.id].pic}.webp?v=1" alt=""><span><b>Today's prize</b>${h.prize}</span></p>` : ''}
     <div class="haul-grid">${tiles.map(([k, n], i) => { const [el, r] = k.split(':') as [El, string]; return `<span class="htile r${r}" style="--i:${i};--rc:${RARITY_COLOR[+r]}">${matImg(el)}<small>${ELEMENTS[el].name} ×${n}</small><em data-of="ore">${RARITY[+r]}</em></span>`; }).join('')}
-    <span class="htile gold"><i class="coin big"></i><small>+${h.gold} gold</small></span><span class="htile"><i class="dust big"></i><small>+${h.dust} dust</small></span>${h.relic ? `<span class="htile relic t${h.relic.r}" style="--rc:${TIER_COLOR[h.relic.r]}">${relicImg(h.relic, 'mimg')}<small>${h.relic.name}</small><em>${h.relic.fresh ? 'New ' : ''}${TIER[h.relic.r]} relic</em></span>` : ''}</div>
+    <span class="htile gold" role="img" aria-label="${fmtN(h.gold)} gold"><i class="coin big"></i><small class="n143">+${fmtN(h.gold)}</small></span><span class="htile" role="img" aria-label="${fmtN(h.dust)} dust"><i class="dust big"></i><small class="n143">+${fmtN(h.dust)}</small></span>${h.relic ? `<span class="htile relic t${h.relic.r}" style="--rc:${TIER_COLOR[h.relic.r]}">${relicImg(h.relic, 'mimg')}<small>${h.relic.name}</small><em>${h.relic.fresh ? 'New relic' : 'Relic'}</em></span>` : ''}</div>
     ${h.chest ? '<p class="r57-line">The guardian left a chest. It waits in the Temple.</p>' : ''}<button class="btn primary big" data-ok>Take it home</button></div>`);
   const ok = m.querySelector<HTMLButtonElement>('[data-ok]')!, shut = () => { cx().closeModal(m); cx().render(); }; ok.onclick = shut; ok.focus({ preventScroll: true }); m.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
 }
