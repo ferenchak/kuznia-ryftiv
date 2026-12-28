@@ -4,7 +4,7 @@ import type { At, PowerFx } from './powerfx';
 import { worldAt } from './worlds';
 
 /** One colour a body, the light a guardian carries (the order of STYLES in foeai.ts). Never red: that is for ground that harms. */
-const HUES = [0x35d6ff, 0x7be04a, 0xff9a2c, 0x9a5cff, 0xb06bff, 0x2fe0c0, 0xffb52e, 0x5fd08a, 0x6f8cff, 0xd98cff];
+const HUES = [0x35d6ff, 0x7be04a, 0xff9a2c, 0x9a5cff, 0xff8a3a, 0x8fdc6a, 0xffb52e, 0x7ab4ff, 0xffd08a, 0xff7ab0];
 export const guardHue = (depth: number) => HUES[worldAt(depth).body];
 type Body = At & { dead?: boolean; dig?: number; d: { r: number; mini?: boolean } };
 const c01 = (v: number) => Math.max(0, Math.min(1, v));

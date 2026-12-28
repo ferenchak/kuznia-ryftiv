@@ -8,7 +8,7 @@ import type { Cue } from './cues';
 import { worldAt } from './worlds';
 
 /** What a foe throws. */
-export type FoeShot = 'fire' | 'gem' | 'bolt' | 'storm' | 'void' | 'slag' | 'ghost' | 'glass' | 'rivet' | 'venom';
+export type FoeShot = 'fire' | 'gem' | 'bolt' | 'storm' | 'void' | 'slag' | 'ghost' | 'glass' | 'rivet' | 'venom' | 'fang';
 /** What a body of its own kind sends over or under the floor: a ball of acid, a sting from below, a bell from above. */
 export type FoeHaz = 'glob' | 'sting' | 'bell' | 'net';
 /** What stays on the floor. */
@@ -19,12 +19,12 @@ export interface FxFoe extends At { k: string; t: number; vx?: number; vy?: numb
 
 const ACID = 0x86b51c, FIRE = 0xff7a2c, EMBER = 0xff5a1e, GEM = 0xa03cff, STORM = 0x5aa8ff, STEEL = 0xd6dde8, VOID = 0x8a5cff, GHOST = 0x22cfa8, GLASS = 0x58b4ff, DUST = 0xa8916a, STONE = 0xc9bca4, BONE = 0xffeccb, WATER = 0x7fe2f5, BRASS = 0xffc45a, SAND = 0xa8743c, HEART = 0xff6fa0;
 /** Each body of a guardian throws a thing of its own (the order of STYLES in foeai.ts). */
-const GUARD: FoeShot[] = ['gem', 'glass', 'fire', 'void', 'slag', 'ghost', 'storm', 'glass', 'rivet', 'venom'];
+const GUARD: FoeShot[] = ['gem', 'glass', 'fire', 'void', 'slag', 'fang', 'storm', 'glass', 'rivet', 'venom'];
 export const guardShot = (depth: number) => GUARD[worldAt(depth).body];
 export const SHOT_OF: Record<string, FoeShot> = { serpent: 'fire', geode: 'gem', archer: 'bolt', stag: 'storm' };
-export const SHOT_HUE: Record<FoeShot, number> = { fire: FIRE, gem: GEM, bolt: STEEL, storm: STORM, void: VOID, slag: EMBER, ghost: GHOST, glass: GLASS, rivet: 0xffa24a, venom: ACID };
+export const SHOT_HUE: Record<FoeShot, number> = { fire: FIRE, gem: GEM, bolt: STEEL, storm: STORM, void: VOID, slag: EMBER, ghost: GHOST, glass: GLASS, rivet: 0xffa24a, venom: ACID, fang: ACID };
 export const SPILL_HUE: Record<Spilt, number> = { acid: ACID, fire: EMBER, web: 0xeef0ff };
-const SHOT_CUE: Record<FoeShot, Cue> = { fire: 'foeFire', gem: 'foeGem', bolt: 'foeBow', storm: 'foeStorm', void: 'foeVoid', slag: 'foeFire', ghost: 'foeVoid', glass: 'foeGem', rivet: 'foeBow', venom: 'foeAcid' };
+const SHOT_CUE: Record<FoeShot, Cue> = { fire: 'foeFire', gem: 'foeGem', bolt: 'foeBow', storm: 'foeStorm', void: 'foeVoid', slag: 'foeFire', ghost: 'foeVoid', glass: 'foeGem', rivet: 'foeBow', venom: 'foeAcid', fang: 'foeAcid' };
 
 const TAU = Math.PI * 2, c01 = (v: number) => v < 0 ? 0 : v > 1 ? 1 : v, ss = (v: number) => { v = c01(v); return v * v * (3 - 2 * v); }, out3 = (v: number) => 1 - (1 - c01(v)) ** 3;
 /** a steady number 0..1 out of two others */
@@ -44,7 +44,7 @@ export function foeFx(H: FoeFxHost) {
   const spray = (k: Kind54, hue: number, x: number, y: number, h: number, n: number, sp: number, s: number, life = 0.5, up = 130, g = -420, a0 = 0, arc = TAU) => { for (let i = few(n); i > 0; i--) { const a = a0 + (rnd() - 0.5) * arc, v = sp * (0.35 + 0.65 * rnd()); mote(k, hue, x, y, h, s * (0.6 + 0.7 * rnd()), life * (0.7 + 0.5 * rnd()), Math.cos(a) * v, Math.sin(a) * v * 0.8, up * (0.4 + 0.8 * rnd()), g, rnd() * TAU); } };
   const dust = (x: number, y: number, r: number, n: number, hue = DUST) => { for (let i = 0, m = few(n); i < m; i++) { const a = i / m * TAU + rnd() * 0.4; mote(K54.smoke, hue, x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.4, 8, r * 0.30 + 6, 0.55 + 0.25 * rnd(), Math.cos(a) * r * 1.6, Math.sin(a) * r * 1.3, 26, 0, 0, 0.7); } };
   /** a heavy thing meets the floor: a cracked plate, a low wave, stones thrown up, dust */
-  const quake = (x: number, y: number, r: number, hue: number, n = 10) => { mark(K54.scorch, hue, x, y, r * 0.95, r, 0.95, 1.3, rnd() * 6); mark(K54.ripple, BONE, x, y, r * 0.2, r * 1.06, 0.3, 0.3); spray(K54.rock, STONE, x, y, 8, n, r * 1.7, 11 + r * 0.06, 0.6, 210, -620); dust(x, y, r, 8); };
+  const quake = (x: number, y: number, r: number, hue: number, n = 10, big = 11 + r * 0.06, stone = STONE) => { mark(K54.scorch, hue, x, y, r * 0.95, r, 0.95, 1.3, rnd() * 6); mark(K54.ripple, BONE, x, y, r * 0.2, r * 1.06, 0.3, 0.3); spray(K54.rock, stone, x, y, 8, n, r * 1.7, big, 0.6, 210, -620); dust(x, y, r, 8); };
   const fang = (hue: number, x: number, y: number, s: number, a: number) => mote(K54.shard, hue, x, y, s * 0.6, s, 0.42, 0, 0, 0, 0, a, 1);
 
   /** A toothed iron wheel standing on its edge towards the eye. */
@@ -63,11 +63,15 @@ export function foeFx(H: FoeFxHost) {
       else if (act === 'fissure') for (let i = 0; i < few(7); i++) { const p = (T * 1.2 + i / 7) % 1; L.at(K54.rock, STONE, e.x + dx * 40 + Math.cos(i * 2.1) * 46, fy + dy * 30 + Math.sin(i * 2.1) * 34, p * 60, 9, u * (1 - p), i, i * 0.17); }
       else if (act === 'rain') gather(K54.shard, hue, e.x, fy, tall * 1.15, 8, 90, 18);
       else if (act === 'charge' || act === 'bounce' || act === 'leap') for (let i = 0; i < few(10); i++) { const p = (T * 1.9 + i / 10) % 1, w = (h1(i) - 0.5) * r * 2.4, q = r * 1.5 + p * 80, all = act === 'leap', a = i * 2.4, x = all ? e.x + Math.cos(a) * (r * 1.3 + 40 * p) : e.x - dx * q - dy * w, y = all ? fy + Math.sin(a) * (r * 1.1 + 34 * p) : fy - dy * q + dx * w; if (i % 2) L.at(K54.smoke, DUST, x, y, 10 + 20 * p, 26 + 26 * p, u * (1 - p) * 0.9, 0, i * 0.3); else L.at(K54.rock, STONE, x, y, 150 * p * (1 - p), 13, u * (1 - p * p), p * 6, i * 0.19); } // it digs in before it goes
+      if ((act === 'charge' || act === 'bounce') && !late) { /* the first beat is in the body */ } else if (act === 'charge' || act === 'bounce') { const b = worldAt(depth).body; // the second beat has a light of its own
+        if (b === 6) { L.at(K54.glow, BRASS, e.x - dx * r * 0.7, fy - dy * r * 0.7, tall * 0.7, 46 + 60 * late, 0.95 * late); L.on(K54.glow, BRASS, e.x, fy, 190 * late, 0.4 * late); }
+        else if (b === 8) { const lx = e.x + dx * r * 1.9 - dy * r * 0.55, ly = fy + dy * r * 1.6 + dx * r * 0.5; L.at(K54.flare, 0xffffff, lx, ly, tall * 0.36, 16 + 30 * late, late, T * 3); for (let i = 0; i < few(5); i++) { const p = (T * 2 + i / 5) % 1; L.at(K54.smoke, 0xe6e2da, e.x - dx * r * (0.6 + p) + (h1(i) - 0.5) * 40, fy - dy * r * (0.6 + p), tall * 0.7 + 60 * p, 14 + 26 * p, 0.9 * late * (1 - p), 0, i * 0.3); } }
+        else if (b === 5) L.at(K54.glow, GHOST, mx, my, tall * 0.6, 30 + 40 * late, 0.8 * late); }
       else if (act === 'bellows') { gather(K54.flame, FIRE, mx, my, tall * 0.4, 9, 130, 19); L.at(K54.glow, EMBER, mx, my, tall * 0.42, 34 + 46 * late, 0.8 * u); for (let i = 0; i < few(4); i++) { const p = (T * 1.4 + i / 4) % 1, s = i % 2 ? 1 : -1; L.at(K54.smoke, 0x5a5048, e.x + s * r * 0.45, fy, tall * 1.05 + 60 * p, 16 + 24 * p, u * (1 - p), 0, i * 0.3); } } // the belly draws the air in, the stacks smoke
       else if (act === 'coil') for (let i = 0; i < few(9); i++) { const p = (T * 1.6 + i / 9) % 1, a = i * 2.4; if (i % 2) L.at(K54.glob, ACID, mx + Math.cos(a) * 12, my + Math.sin(a) * 9, tall * 0.8 * (1 - p), 5, u * (1 - p * p), 0, i * 0.2); else L.at(K54.smoke, DUST, e.x + Math.cos(a) * r * (1.2 + p), fy + Math.sin(a) * r * (1 + p), 8, 20 + 20 * p, 0.8 * u * (1 - p), 0, i * 0.2); }
       else if (act === 'net') { const h = tall * (0.75 + 0.35 * u); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + T; L.line(K54.thread, 0xe6e9f5, e.x, fy, h, e.x + Math.cos(a) * (18 + 34 * u), fy + Math.sin(a) * (14 + 26 * u), h + 10 * Math.sin(a * 2), 2.6, u); } L.at(K54.web, SPILL_HUE.web, e.x, fy, h, 20 + 34 * u, 0.9 * u, T, 0.3); L.at(K54.glow, BRASS, e.x, fy, h, 30 + 20 * late, 0.6 * u); }
       else if (act === 'mirror') { gather(K54.shard, GLASS, e.x, fy, tall * 0.55, 12, 130, 20); L.at(K54.flare, 0xffffff, e.x, fy, tall * 0.6, 20 + 60 * late, 0.8 * late, T * 2); }
-      else if (act === 'gears') { for (const v of [-1, 1]) gear(e.x - dy * v * (r * 1.3 + 16) + dx * 10, fy + dx * v * (r * 1.1 + 12), 40 + 26 * u, 30 * u, T * 16 * u * v); for (let i = 0; i < few(4); i++) { const p = (T * 4 + i / 4) % 1; L.at(K54.flare, BRASS, mx + (h1(i) - 0.5) * 70, my, 40 + 60 * p, 8 * (1 - p), late, i); } }
+      else if (act === 'gears') { for (const v of [-1, 1]) gear(e.x - dy * v * (r * 1.2 + 12) + dx * 10, fy + dx * v * (r * 1.0 + 10), 40 + 26 * u, 23 * u, T * 16 * u * v); for (let i = 0; i < few(4); i++) { const p = (T * 4 + i / 4) % 1; L.at(K54.flare, BRASS, mx + (h1(i) - 0.5) * 70, my, 40 + 60 * p, 8 * (1 - p), late, i); } }
       else if (act === 'beat') { const b = Math.pow(0.5 + 0.5 * Math.cos(T * 12.57), 5); L.at(K54.glow, HEART, e.x, fy + 6, tall * 0.68, 26 + 34 * u + 26 * b * u, 0.9 * u); L.at(K54.ripple, HEART, e.x, fy + 6, tall * 0.68, 120 * (1 - (T * 1.5) % 1) * u, 0.6 * u); }
       else if (act === 'slam' || act === 'combo') { L.at(K54.flare, hue, e.x + dx * 10, fy, tall * (act === 'slam' ? 1.12 : 0.62), 24 + 40 * late, 0.9 * u, T * 2); }
       return;
@@ -179,6 +183,7 @@ export function foeFx(H: FoeFxHost) {
       case 'slag': tail(R * 1.6, 58, 0.8); L.at(K54.glow, hue, s.x, s.y, h, R * 2.6, 0.6); L.at(K54.rock, 0x4a3530, s.x, s.y, h, R * 1.5, 1, T * 4 + sd * 9, sd); L.at(K54.flame, 0xffb04a, s.x, s.y, h + 6, R * 1.35, 0.9, a, sd); for (let i = 1; i < 3; i++) L.at(K54.glob, 0xff8a2c, s.x - dx * i * 17 * run, s.y - dy * i * 17 * run, h - i * 9, R * (0.55 - i * 0.12), 1, 0, sd + i); break;
       case 'ghost': for (let i = 3; i > 0; i--) L.at(K54.smoke, hue, s.x - dx * i * 12 * run - dy * Math.sin(T * 6 + i) * 5, s.y - dy * i * 12 * run + dx * Math.sin(T * 6 + i) * 5, h, R * (1.7 - i * 0.28), 0.75 - i * 0.14, 0, sd + i * 0.3); L.at(K54.glow, hue, s.x, s.y, h, R * 2.2, 0.35); L.at(K54.eye, hue, s.x, s.y, h, R * 1.6, 1, 0, sd); break;
       case 'rivet': tail(R * 1.1, 78, 0.95); L.at(K54.glow, 0xff7a1e, s.x - dx * 6, s.y - dy * 6, h, R * 2, 0.75); L.at(K54.rock, 0x565d6a, s.x, s.y, h, R * 1.35, 1, a, sd); L.at(K54.glob, 0xff8a2c, s.x + dx * R * 0.9, s.y + dy * R * 0.9, h, R * 0.6, 1, 0, sd); break;
+      case 'fang': for (let i = 1; i < 5; i++) L.at(K54.glob, ACID, s.x - dx * i * 13 * run - dy * Math.sin(T * 8 + i + sd * 9) * 3, s.y - dy * i * 13 * run + dx * Math.sin(T * 8 + i + sd * 9) * 3, h - i * 2.4, R * (0.72 - i * 0.12), 0.95, 0, sd + i * 0.2); tail(R * 1.2, 60, 0.6); L.at(K54.tooth, BONE, s.x, s.y, h, R * 2.5, 1, a - Math.PI / 2, sd); break; // a bone tooth, wet with acid
       case 'venom': for (let i = 1; i < 4; i++) L.at(K54.glob, hue, s.x - dx * i * 12 * run, s.y - dy * i * 12 * run, h - i * i * 1.4, R * (0.85 - i * 0.18), 0.95, 0, sd + i * 0.2); L.at(K54.glow, hue, s.x, s.y, h, R * 2.4, 0.4); L.at(K54.glob, hue, s.x, s.y, h, R * 1.5, 1, 0, sd); break;
     }
   }
@@ -187,6 +192,7 @@ export function foeFx(H: FoeFxHost) {
     const k = s.fs ?? 'gem', hue = SHOT_HUE[k], x = s.x, y = s.y;
     if (k === 'fire' || k === 'slag') { spray(K54.flame, hue, x, y, 28, 6, 110, 15, 0.35, 50, 0); mote(K54.smoke, 0x6a5f58, x, y, 34, 18, 0.5, 0, 0, 50); }
     else if (k === 'gem' || k === 'glass') spray(K54.shard, hue, x, y, 32, 6, 150, 10, 0.4, 110, -480);
+    else if (k === 'fang') { spray(K54.tooth, BONE, x, y, 30, 5, 130, 9, 0.4, 110, -480); spray(K54.glob, ACID, x, y, 28, 4, 110, 5, 0.4, 90, -480); }
     else if (k === 'venom') spray(K54.glob, hue, x, y, 30, 7, 120, 6, 0.45, 110, -560);
     else if (k === 'bolt' || k === 'rivet') spray(K54.flare, 0xffd9a0, x, y, 34, 5, 170, 8, 0.25, 80, -400);
     else if (k === 'storm') { for (let i = 0; i < 3; i++) mote(K54.flare, hue, x + (rnd() - 0.5) * 24, y, 24 + rnd() * 24, 14, 0.2); mark(K54.scorch, hue, x, y, 26, 28, 0.8, 0.5); }
@@ -240,13 +246,25 @@ export function foeFx(H: FoeFxHost) {
     else if (act === 'coil') { if (!calm && rnd() < dt * 45) { mote(K54.smoke, DUST, e.x - dx * r, fy - dy * r, 8, 24, 0.5, 0, 0, 26, 0, 0, 0.8); mote(K54.glob, ACID, e.x - dx * r, fy - dy * r, 20, 6, 0.5, -dx * 60, -dy * 60, 90, -420); } L.line(K54.streak, GHOST, e.x - dx * 120, fy - dy * 120, 22, e.x, fy, 26, 24, 0.6); }
     else if (act === 'beat') { const b = calm ? 0.4 : Math.exp(-((k * 4) % 1) * 5); L.at(K54.glow, HEART, e.x, fy + 6, tall * 0.68, 60 + 60 * b, 0.9); const hx = H.hero.x, hy = H.hero.y; for (let i = 0; i < 3; i++) { const p = ((calm ? 0.2 : now * 1.6) + i / 3) % 1; L.at(K54.flare, HEART, hx + (e.x - hx) * p, hy + (fy - hy) * p, 36 + (tall * 0.68 - 36) * p + 14 * Math.sin(p * 9 + i), 13 * Math.sin(Math.PI * p), 1, p * 4 + i); L.line(K54.thread, HEART, hx + (e.x - hx) * i / 3, hy + (fy - hy) * i / 3, 36 + (tall * 0.68 - 36) * i / 3, hx + (e.x - hx) * (i + 1) / 3, hy + (fy - hy) * (i + 1) / 3, 36 + (tall * 0.68 - 36) * (i + 1) / 3, 2 + 3 * b, 0.35 + 0.5 * b); } }
   }
+  /** v128: a heavy blow of one of the six new bodies: the hall answers with what that body is made of. False: an old body, guardfx.ts answers. */
+  function smash(e: FxFoe, r: number, depth: number) {
+    const b = worldAt(depth).body, x = e.x, y = e.y + e.d.r * 0.5; if (b < 4) return false;
+    quake(x, y, r, b === 4 ? 0xff6a1e : b === 5 ? 0x9ad04a : b === 9 ? HEART : 0xffc98a, 16, 9, 0x8d8272); mark(K54.ripple, BONE, x, y, r * 0.35, r * 1.3, 0.35, 0.4); H.cue('slam', x, 0.9, 0.8);
+    if (b === 4) { for (let i = 0, n = few(16); i < n; i++) { const a = i / n * TAU, q = r * (0.55 + 0.45 * h1(i)); mote(K54.flame, i % 3 ? FIRE : 0xffb04a, x + Math.cos(a) * q * 0.5, y + Math.sin(a) * q * 0.42, 14, 20 + 12 * h1(i, 2), 0.55 + 0.25 * h1(i, 3), Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.75, 18, 0, 0, 1); } mark(K54.ember, EMBER, x, y, r * 0.7, r * 0.95, 0.95, 1.5, 0); spray(K54.flare, 0xffb04a, x, y, 14, 18, r * 2, 9, 0.8, 300, -520); for (let i = 0; i < few(6); i++) mote(K54.smoke, 0x2a2420, x + (rnd() - 0.5) * r, y + (rnd() - 0.5) * r * 0.7, 20, 34, 0.9, 0, 0, 80, 0, 0, 0.8); }
+    else if (b === 5) { spray(K54.tooth, BONE, x, y, 14, 14, r * 1.7, 17, 0.65, 260, -640); spray(K54.glob, ACID, x, y, 14, 12, r * 1.5, 8, 0.6, 240, -700); }
+    else if (b === 6) { spray(K54.flare, BRASS, x, y, 14, 16, r * 2, 10, 0.6, 220, -560); mark(K54.web, SPILL_HUE.web, x, y, r * 0.5, r * 1.05, 0.8, 0.7, rnd() * 6); mote(K54.glow, BRASS, x, y, 40, r, 0.2); }
+    else if (b === 7) { shatter(x, y, 20); for (let i = 0, n = few(12); i < n; i++) { const a = i / n * TAU + 0.2; mote(K54.shard, i % 2 ? GLASS : 0xd8ecff, x + Math.cos(a) * r * 0.85, y + Math.sin(a) * r * 0.72, 26, 34 + 12 * h1(i), 0.55, 0, 0, 0, 0, Math.cos(a) * -0.4, 1); } }
+    else if (b === 8) { spray(K54.flare, BRASS, x, y, 14, 18, r * 2.2, 10, 0.55, 200, -560); for (let i = 0, n = few(12); i < n; i++) { const a = i / n * TAU; mote(K54.smoke, 0xe9e5dc, x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.34, 14, 30, 0.6, Math.cos(a) * r * 1.7, Math.sin(a) * r * 1.4, 30, 0, 0, 0.85); } }
+    else { spray(K54.flare, HEART, x, y, 30, 14, r * 1.8, 12, 0.6, 160, -300); for (let i = 0, n = few(10); i < n; i++) { const a = i / n * TAU; mote(K54.smoke, 0x7a2a4c, x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.34, 14, 32, 0.8, Math.cos(a) * r * 1.2, Math.sin(a) * r, 40, 0, 0, 0.75); } }
+    return true;
+  }
   /** One beat of the heart: a ring of light that runs in to it, not out. */
   function throb(e: FxFoe, last: boolean) { const fy = e.y + e.d.r * 0.8; if (last) { quake(e.x, fy, 165, HEART, 8); mote(K54.glow, HEART, e.x, fy, 60, 190, 0.22); spray(K54.flare, HEART, e.x, fy, 50, 16, 420, 15, 0.5, 90, -120); H.cue('foeBell', e.x, 1.4, 0.7); } else { mark(K54.ripple, HEART, e.x, fy, 330, 50, 0.9, 0.42); H.cue('foeBell', e.x, 1.1, 0.5); } }
   /** A body of glass goes out of a place, or comes into one. */
   function shatter(x: number, y: number, n = 12) { spray(K54.shard, GLASS, x, y, 50, n, 230, 17, 0.55, 150, -480); spray(K54.shard, 0xd8ecff, x, y, 70, n >> 1, 150, 11, 0.5, 190, -480); mote(K54.flare, 0xe8f6ff, x, y, 60, 70, 0.2); mark(K54.ripple, GLASS, x, y, 20, 90, 0.7, 0.3); }
   interface Saw extends At { vx: number; vy: number; r: number; t: number; turn: number }
   /** The gears that run about the hall: a wheel on its edge, sparks where it cuts the plates. */
-  function saw(z: Saw, dt: number) { const L = H.lights(), u = c01(z.t / 0.35), l = Math.hypot(z.vx, z.vy) || 1; L.on(K54.shade, 0, z.x, z.y, z.r * 1.1, 0.6 * u); gear(z.x, z.y, z.r * 0.95, z.r * u, H.calm() ? 0 : z.turn); L.line(K54.streak, BRASS, z.x - z.vx / l * 80, z.y - z.vy / l * 80, 10, z.x, z.y, 10, 16, 0.6 * u); if (!H.calm() && rnd() < dt * 30) mote(K54.flare, BRASS, z.x, z.y, 6, 8, 0.32, -z.vx * 0.5 + (rnd() - 0.5) * 90, -z.vy * 0.5 + (rnd() - 0.5) * 90, 120, -500); }
+  function saw(z: Saw, dt: number) { const L = H.lights(), u = c01(z.t / 0.35), l = Math.hypot(z.vx, z.vy) || 1; L.on(K54.shade, 0, z.x, z.y, z.r * 1.1, 0.6 * u); gear(z.x, z.y, z.r * 0.85, z.r * 0.82 * u, H.calm() ? 0 : z.turn); L.line(K54.streak, BRASS, z.x - z.vx / l * 80, z.y - z.vy / l * 80, 10, z.x, z.y, 10, 16, 0.6 * u); if (!H.calm() && rnd() < dt * 30) mote(K54.flare, BRASS, z.x, z.y, 6, 8, 0.32, -z.vx * 0.5 + (rnd() - 0.5) * 90, -z.vy * 0.5 + (rnd() - 0.5) * 90, 120, -500); }
   const clank = (x: number, y: number) => { spray(K54.flare, BRASS, x, y, 26, 9, 230, 10, 0.35, 90, -420); H.cue('foeBow', x, 1.1, 0.5); };
   /** A guardian under the plates: a hill of dust and stones that travels. */
   function mound(e: FxFoe, hue: number) {
@@ -267,7 +285,7 @@ export function foeFx(H: FoeFxHost) {
   }
 
   return {
-    wind, strike, dash, shadow, land, shot, burst, haz, arrive, spill, mound, fuse, blast, hold, throb, shatter, saw, clank,
+    wind, strike, dash, shadow, land, shot, burst, haz, arrive, spill, mound, fuse, blast, hold, smash, throb, shatter, saw, clank,
     /** the voice of a shot */ voice: (k: FoeShot, x: number) => H.cue(SHOT_CUE[k], x, 0.8),
     tick(dt: number) {
       now += dt; for (const m of motes) if (m.t < m.life) { m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt; m.h += m.vh * dt; m.vh += m.g * dt; m.rot += m.spin * dt; if (m.h < 3 && m.g < 0) { m.h = 3; m.vh *= -0.25; m.vx *= 0.6; m.vy *= 0.6; m.spin *= 0.5; } }
@@ -275,7 +293,7 @@ export function foeFx(H: FoeFxHost) {
     },
     draw() {
       const L = H.lights(), put = H.put();
-      for (const m of marks) if (m.t < m.life) { const k = m.t / m.life, r = m.r0 + (m.r1 - m.r0) * out3(k), a = m.a * (1 - ss((k - 0.35) / 0.65)); if (m.h < 0) L.on(m.k, m.hue, m.x, m.y, r, a, m.rot, m.k === K54.scorch ? m.rot * 0.1 : k); else L.at(m.k, m.hue, m.x, m.y, m.h, r, a, m.rot, Math.min(1, k * 2.2)); }
+      for (const m of marks) if (m.t < m.life) { const k = m.t / m.life, r = m.r0 + (m.r1 - m.r0) * out3(k), a = m.a * (1 - ss((k - 0.35) / 0.65)); if (m.h < 0) L.on(m.k, m.hue, m.x, m.y, r, a, m.rot, m.k === K54.scorch || m.k === K54.ember || m.k === K54.web ? m.rot * 0.1 : k); else L.at(m.k, m.hue, m.x, m.y, m.h, r, a, m.rot, Math.min(1, k * 2.2)); }
       for (const m of motes) if (m.t < m.life) { const k = m.t / m.life; L.at(m.k, m.hue, m.x, m.y, m.h, m.s * (m.k === K54.smoke ? 0.7 + 0.7 * k : 1 - 0.55 * k), m.a * (1 - ss((k - 0.5) / 0.5)), m.rot, m.seed); }
       if (put) { for (const s of stings) { const u = out3(s.t / 0.08) * (1 - ss((s.t - 0.32) / 0.28)); for (let i = 0; i < 4; i++) { const a = i * 2.1 + s.seed * 6, q = i ? s.r * 0.5 : 0, z = s.r * (i ? 1.0 : 1.75); put('spike', 0xd08a4e, s.x + Math.cos(a) * q, s.y + Math.sin(a) * q * 0.85, -z * (1 - u), z, a, 0.2 * Math.sin(a), -0.2 * Math.cos(a)); } }
         for (const b of bells) { const u = 1 - ss((b.t - 0.5) / 0.25); put('bell', 0xa8702c, b.x, b.y, 0, 92 * u, 0.3, 0, H.calm() ? 0 : 0.16 * Math.sin(b.t * 22) * Math.exp(-b.t * 5)); } }

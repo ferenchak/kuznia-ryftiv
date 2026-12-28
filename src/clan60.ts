@@ -31,8 +31,8 @@ export const BOSSES60 = [
 const DAY = 864e5;
 /** 'YYYY-MM-DD' of a Monday, as a number of weeks. */
 export const weekNo = (week: string) => Math.round(Date.parse(`${week}T00:00:00Z`) / (7 * DAY));
-/** v128: ten of them. The count starts so that the four old ones kept their weeks to the change. */
-export const bossOf = (week: string) => { const n = BOSSES60.length; return BOSSES60[(((weekNo(week) - 2) % n) + n) % n]; };
+/** v128: ten of them. The count starts so that the week of the change kept its boss; the weeks before it (an unpaid prize names its boss) keep the old count of four. */
+export const bossOf = (week: string) => { const w = weekNo(week), n = w < 2972 ? 4 : BOSSES60.length, i = w < 2972 ? w : w - 2; return BOSSES60[((i % n) + n) % n]; };
 
 /** The same numbers for the same words, on every device. */
 export function roll(seed: string) { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
