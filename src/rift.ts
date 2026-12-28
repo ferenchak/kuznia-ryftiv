@@ -148,7 +148,7 @@ for (const a of Object.values(FOE_ATK)) { a.cd *= 0.82; // v37: they come again 
 /** v124: with no mark on the floor the first floors give a longer look at the body before the blow. */
 const patience = (depth: number) => depth <= 2 ? 1.15 : depth <= 5 ? 1.08 : 1;
 // Four guardians, one per floor in turn. Each has a fixed attack order with a one-second tell, and one more attack below half health.
-// v132: ten bodies, each with its own order of attacks (STYLES in foeai.ts, the same order as here).
+// v133: ten bodies, each with its own order of attacks (STYLES in foeai.ts, the same order as here).
 interface Guardian { name: string; art: number; r: number; filter: string }
 // v16: mini-guardians stand in rooms 10, 20, 30 and 40: the guardians' figures at lower health, with an escort.
 // v50: who they are, and which of the ten bodies they wear, belongs to the world (worlds.ts).
@@ -161,7 +161,7 @@ const BOSSES: Guardian[] = [
   { name: 'Quorra, Mother Geode', art: 15, r: 58, filter: 'none' },
   { name: 'Skrixx the Carapace Tyrant', art: 16, r: 60, filter: 'none' },
   { name: 'KX-0, the Hollow Colossus', art: 17, r: 64, filter: 'none' },
-  // v132: six more, art-src/foes/foes.py: a furnace, a bone serpent, a lamp spider, an abbot of glass, an engine knight, a heart moth
+  // v133: six more, art-src/foes/foes.py: a furnace, a bone serpent, a lamp spider, an abbot of glass, an engine knight, a heart moth
   { name: 'Morgrat the Slag Marshal', art: 22, r: 62, filter: 'none' },
   { name: 'Ossara, the Reliquary Mother', art: 23, r: 54, filter: 'none' },
   { name: 'Vashk the Lamp-Eater', art: 24, r: 60, filter: 'none' },
@@ -227,7 +227,7 @@ function procLayout(rnd: () => number): LayoutItem[] {
 }
 interface Enemy extends Mind { ph?: number; /** seconds to the next beat of a guardian's second wind */ wind?: number; /** its lunge came close */ near?: boolean; /** seconds left on a harpoon's line, reeled towards the hero */ drag?: number; /** seconds left stitched to its neighbours */ link?: number;
   /** A guardian's moves: a leap (time left in the air, from, to), digging, turning, blows left in a combo, runs left, time spent running in. */
-  /** v132: an act that lasts (its name, seconds left, of how many, the angle it started at, the spot it runs round); a glass double's seconds left */ chan?: BossAtk; chanT?: number; chan0?: number; ca?: number; cx?: number; cy?: number; echo?: number; /** v132: this sweep of fire has burned the hero already */ lit?: boolean; /** a double is drawn as large as the one it copies */ big?: 'boss' | 'mini'; /** it has just stepped among its doubles and will stand open after the throw */ open?: boolean;
+  /** v133: an act that lasts (its name, seconds left, of how many, the angle it started at, the spot it runs round); a glass double's seconds left */ chan?: BossAtk; chanT?: number; chan0?: number; ca?: number; cx?: number; cy?: number; echo?: number; /** v133: this sweep of fire has burned the hero already */ lit?: boolean; /** a double is drawn as large as the one it copies */ big?: 'boss' | 'mini'; /** it has just stepped among its doubles and will stand open after the throw */ open?: boolean;
   air?: number; sx?: number; sy?: number; tx?: number; ty?: number; dig?: number; spin?: number; spinA?: number; combo?: number; legs?: number; hasteT?: number;
   /** v108: when a power it fears last struck it */ weakAt?: number; k: string; d: EDef; x: number; y: number; hp: number; max: number; slow: number; stun: number; hitCd: number; t: number; poison: number; poisonT: number; intent?: string; intentT?: number; vx?: number; vy?: number; fuse?: number; dead?: boolean; hitFlash?: number; kbx?: number; kby?: number; kbT?: number; touch?: number; chargeT?: number; pop?: number; emerge?: number; hold?: number; g?: Guardian; seqI?: number; enr?: boolean; numFx?: Fx; numAt?: number; burn?: number; burnT?: number; chill?: number; stk?: number; detour?: number; dvx?: number; dvy?: number;
   /** v16 attack state: tell length, recovery left (open to +25% damage), time to the next attack, lunge already hit, spit recoil. */
@@ -1486,7 +1486,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         addFx(z.x, z.y, z.r * 1.15, hex6(guardHue(o.depth)), 0.3, true); sparks(z.x, z.y, hex6(guardHue(o.depth)), 3, 110); snd.slam(z.x, z.k === 'fall' ? 0.8 : 0.55); if (z.k === 'fall') shakeIt(2);
       }
 
-      // v132: the engine knight's gears run about the hall and come back off its walls and pillars.
+      // v133: the engine knight's gears run about the hall and come back off its walls and pillars.
       for (let i = saws.length - 1; i >= 0; i--) { const z = saws[i]; z.t -= dtF; if (z.t <= 0) { saws.splice(i, 1); continue; } z.x += z.vx * dtF; z.y += z.vy * dtF; z.turn += (z.vx < 0 ? 1 : -1) * 11 * dtF; let hitW = false;
         if ((z.x < 60 && z.vx < 0) || (z.x > WW - 60 && z.vx > 0)) { z.vx = -z.vx; hitW = true; } if ((z.y < ROOM_TOP + 40 && z.vy < 0) || (z.y > WH - 56 && z.vy > 0)) { z.vy = -z.vy; hitW = true; }
         for (const q of props) if (q.block) { const nx = z.x - q.x, ny = z.y - q.y, l = Math.hypot(nx, ny) || 1, s = (z.vx * nx + z.vy * ny) / l; if (l < q.r * 0.85 + z.r * 0.7 && s < 0) { z.vx -= 2 * s * nx / l; z.vy -= 2 * s * ny / l; hitW = true; } }
@@ -1544,7 +1544,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         if (e.stun > 0) { e.stun -= dt; if (!e.g) e.air = 0; continue; }
         const slowK = e.slow > 0 ? 0.4 : 1; e.slow -= dt;
         const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
-        if (e.echo !== undefined) { // v132: a glass double of the Abbot: it throws once, together with him, and breaks
+        if (e.echo !== undefined) { // v133: a glass double of the Abbot: it throws once, together with him, and breaks
           e.echo -= dt; e.intentT = Math.max(0, e.echo); e.look = true; if (e.echo > e.tellD! * 0.4) { e.vx = dx / d; e.vy = dy / d; }
           if (e.echo <= 0) { const a = Math.atan2(e.vy!, e.vx!); for (let i = -1; i < 2; i++) foeShot(e.x, e.y, a + i * 0.26, 220, e.d.dmg * eDmg * 0.5, 11); kill(e); } continue; }
         let spd = e.d.spd * (TW.foeSpd ?? 1) * slowK * (EN ? rage.spd : 1 + Math.min(0.6, vt() / 600));
@@ -1620,7 +1620,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
             if (e.dig > 0.6 && e.dig < 1.5) { const q = 1 - Math.exp(-dt * 3.2), [hx, hy] = inRoom(P.x, P.y); e.x += (hx - e.x) * q; e.y += (hy - e.y) * q; if (Math.floor(was * 9) !== Math.floor(e.dig * 9)) puff(e.x, e.y, 0, -0.4); }
             if (was > 0.6 && e.dig <= 0.6) haz.push({ x: e.x, y: e.y, r: 135, t: 0.6, t0: 0.6, dmg: dmgBig, k: 'blast' });
             if (!e.dig) { e.emerge = 0.35; e.lastAct = 'roar'; e.since = 0; e.rec = 0.75; blast(135); if (!in3d()) for (let i = 0; i < 7; i++) fxs.push({ kind: 'crag', x: e.x + Math.cos(i * 0.9) * 105, y: e.y + Math.sin(i * 0.9) * 95, r: 38, a: i, t: 0, life: 0.6, col: '#a86bff' }); for (let i = 0; i < 8; i++) foeShot(e.x, e.y, i * Math.PI / 4 + e.t, 190, dmg, 11); }
-          } else if (e.chan) { // v132: an act that lasts: fire swept across the hall, a ring run round the hero, the pull of a heart
+          } else if (e.chan) { // v133: an act that lasts: fire swept across the hall, a ring run round the hero, the pull of a heart
             const c = e.chan, was = e.chanT!, left = e.chanT = Math.max(0, was - dt), u = 1 - left / e.chan0!, each = (s: number) => Math.floor(was / s) !== Math.floor(left / s); still = true;
             if (c === 'bellows') { const a = e.ca! + 1.7 * u * (e.side ?? 1), off = Math.atan2(Math.sin(Math.atan2(dy, dx) - a), Math.cos(Math.atan2(dy, dx) - a)); e.vx = Math.cos(a); e.vy = Math.sin(a);
               if (u > 0.06 && d < 345 && Math.abs(off) < 0.17 + 22 / d && !e.lit && los(e.x, e.y, P.x, P.y)) { e.lit = true; hurt(dmg, e); } /* one blow a sweep */ if (each(0.26)) { const q = 130 + rnd() * 190, fx = e.x + e.vx * q, fy = e.y + e.vy * q; if (los(e.x, e.y, fx, fy)) spill('fire', fx, fy, 40, 2, dmgBig * 0.16); snd.foe('foeFire', e.x, 1.3, 0.7); } }

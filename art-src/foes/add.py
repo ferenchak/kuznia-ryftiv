@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v132: new figures go to the end of whole/foes.bin, whole/skin.bin and foes.json; those already there keep every byte. Run it after
+"""v133: new figures go to the end of whole/foes.bin, whole/skin.bin and foes.json; those already there keep every byte. Run it after
 `foes.py <out> <set>`, then split.py.   python3 art-src/foes/add.py <out>/<set>
 A figure that is in the files already is replaced and loses its paint: run views.html and paint.py for it again."""
 import json, sys

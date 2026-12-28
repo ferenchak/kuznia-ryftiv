@@ -227,7 +227,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
         case 'bounce':
         case 'charge': // v124: down over the front knee, the whole body wound back on one side and rocking, then thrown forward behind the shield arm
           tx += 0.62 * w + 0.45 * k; armL += (art === 6 ? 0.55 : -0.75) * w - (art === 6 ? 1.5 : 0.7) * k; foreL += -0.6 * w + (art === 6 ? 0.4 * k : 0); armR += 1.5 * w + 0.6 * k; tw += (art === 6 ? -0.85 : 0.65) * w + (art === 6 ? 0.45 : 0) * k; hipsY -= 0.12 * w + 0.04 * k; hipsZ += -0.10 * w + 0.03 * w * sin(p.time * 16) + 0.08 * k; head += -0.60 * w - 0.4 * k; spread += 0.25 * w; break;
-        case 'bellows': // v132: the furnace leans back and draws breath, then stands over its own belly and pours the fire out
+        case 'bellows': // v133: the furnace leans back and draws breath, then stands over its own belly and pours the fire out
           tx += -0.42 * w - 0.16 * k + 0.035 * k * sin(p.time * 30); hipsY += 0.03 * w - 0.07 * k; hipsZ += -0.05 * w + 0.04 * k; armL += 0.55 * w + 0.75 * k; armR += 0.55 * w + 0.75 * k; sideL += 0.25 * w + 0.55 * k; sideR += 0.25 * w + 0.55 * k; foreL += -0.5 * w - 0.3 * k; foreR += -0.5 * w - 0.3 * k; head += 0.30 * w + 0.10 * k; break;
         default: // lunge: coil back on the heels, then the whole body and both claws go forward
           tx += 0.55 * w + 0.35 * k; hipsY += -0.10 * w + 0.02 * k; hipsZ += -0.06 * w + 0.05 * k; armL += 0.9 * w - 1.9 * k; armR += 0.9 * w - 1.9 * k; foreL += -0.7 * w + 0.7 * k; foreR += -0.7 * w + 0.7 * k; head += -0.6 * w - 0.35 * k; spread += 0.35 * w; legK = 1 - 0.7 * k;
@@ -340,7 +340,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
       const headSide = chain[4].x - gx > 0 === cy > 0 ? -1 : 1;
       const RISE = 5, dead = p.still ? 0 : fallen(p.gone), hUp = ((bones ? 0.34 : 0.50) + 0.03 * sin(T0) + 0.14 * w - 0.26 * k - 0.12 * s.slump - 0.10 * a) * (1 - dead) + (p.still ? 0 : 0.22 * sin(PI * c01(p.gone / FLOOR_AT)));
       const hs = (i: number) => i >= RISE ? 0 : hUp * Math.pow(1 - i / RISE, 1.3);
-      if (bones && a < 0.5 && !dead) { // v132: at rest the body comes round beside the head: straight behind it, seen from above, the head hid it all
+      if (bones && a < 0.5 && !dead) { // v133: at rest the body comes round beside the head: straight behind it, seen from above, the head hid it all
         const spring = s.act === 'coil' ? w : 0, q = p.still || fresh ? 1 : 1 - Math.exp(-p.dt * (4.5 + 6 * spring) * (1 - 2 * a)), t = chain[N - 1], sd = (t.x - gx) * cy - (t.z - gz) * sy < 0 ? -1 : 1; let lx = 0, lz = 0;
         for (let i = 1; i < N; i++) { const an = 0.75 + 0.95 * Math.min(1, i / 4) + 1.15 * Math.max(0, (i - 5) / (N - 6)) + 0.10 * sin(T0 * 0.4 - i * 0.5) + 0.62 * sin(i * 1.15) + w * 0.24 * i * (s.act === 'coil' || s.act === 'charge' ? 1 : 0.35); lx += sin(an) * gap * sd; lz -= cos(an) * gap; if (spring > 0) { const st = 0.30 + 0.18 * spring * spring * spring, t = i * st, k0 = Math.min(1, spring * 1.6), R0 = gap / st; lx += ((1 - Math.cos(t)) * R0 * sd - lx) * k0; lz += (-Math.sin(t) * R0 - lz) * k0; } /* a ring laid round the way it will run, pulled tighter as the blow comes */ const c = chain[i]; c.x += (gx + lx * cy + lz * sy - c.x) * q; c.z += (gz - lx * sy + lz * cy - c.z) * q; } }
       for (let i = 1; i < N; i++) { const o = chain[i - 1], c = chain[i], dh = (hs(i - 1) - hs(i)) * scale, g = Math.sqrt(Math.max((gap * 0.35) ** 2, gap * gap - dh * dh)); let dx = c.x - o.x, dz = c.z - o.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d; c.x = o.x + dx * g; c.z = o.z + dz * g; }
@@ -462,7 +462,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
          body.scale.set(scale * sq * co, scale * (2 - sq) * (2 - co), scale * sq * co); if (gone > 0 && !p.still) { const y = dying(gone, p.hx, p.hz); if (r.plan !== 'snake') root.position.y += y; }
         const ash = p.still ? gone : c01((gone - FLOOR_AT - 0.02) / (0.98 - FLOOR_AT));
         u.uDis.value = Math.max(ash > 0 ? 0.04 + ash * 0.96 : 0, p.born < 1 ? (1 - born) * 0.55 : 0); u.uEdge.value.setHex(gone > 0 ? 0xff8a3a : 0x3fe6d0);
-        u.uGlow.value = 0.85 + 0.12 * sin(p.time * 3 + seed) * (p.still ? 0 : 1) + 1.9 * w + 1.2 * k; if (gone > 0) u.uGlow.value *= 1 - 0.75 * ease(gone / FLOOR_AT); FLASH.setHex(p.burn > 0.5 ? 0xff9a4a : 0xffffff); u.uFlash.value.set(FLASH.r, FLASH.g, FLASH.b, p.flash * (art >= 14 && art <= 27 && p.flash > 0.2 && !(p.gone > 0) ? 0.08 : 1)); /* v129: a guardian is struck several times a second: a full flash made glass of it */
+        u.uGlow.value = 0.85 + 0.12 * sin(p.time * 3 + seed) * (p.still ? 0 : 1) + 1.9 * w + 1.2 * k; if (gone > 0) u.uGlow.value *= 1 - 0.75 * ease(gone / FLOOR_AT); FLASH.setHex(p.burn > 0.5 ? 0xff9a4a : art === 25 && p.flash < 0.2 ? 0x9a86ff : 0xffffff); u.uFlash.value.set(FLASH.r, FLASH.g, FLASH.b, p.flash * (art >= 14 && art <= 27 && p.flash > 0.2 && !(p.gone > 0) ? 0.08 : 1)); /* v129: a guardian is struck several times a second: a full flash made glass of it */
         mesh.castShadow = gone < 0.75 && p.born > 0.3; xray.visible = gone <= 0 && p.born >= 1;
       },
       dispose() { sk.dispose(); mat.dispose(); group.removeFromParent(); },

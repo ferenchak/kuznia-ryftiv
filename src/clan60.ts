@@ -31,7 +31,7 @@ export const BOSSES60 = [
 const DAY = 864e5;
 /** 'YYYY-MM-DD' of a Monday, as a number of weeks. */
 export const weekNo = (week: string) => Math.round(Date.parse(`${week}T00:00:00Z`) / (7 * DAY));
-/** v132: ten of them. The count starts so that the week of the change kept its boss; the weeks before it (an unpaid prize names its boss) keep the old count of four. */
+/** v133: ten of them. The count starts so that the week of the change kept its boss; the weeks before it (an unpaid prize names its boss) keep the old count of four. */
 export const bossOf = (week: string) => { const w = weekNo(week), n = w < 2972 ? 4 : BOSSES60.length, i = w < 2972 ? w : w - 2; return BOSSES60[((i % n) + n) % n]; };
 
 /** The same numbers for the same words, on every device. */
