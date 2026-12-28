@@ -7,7 +7,7 @@ def lay(p, y):      # one affine fit, then a smooth local flow
     a = c[y:y + 972]; h, w = a.shape[:2]; ps = cv2.resize(p, (w, h), interpolation=cv2.INTER_AREA); ga, gb = g(a), g(ps); ka, da = s.detectAndCompute(ga, None); kb, db = s.detectAndCompute(gb, None)
     m = [x for x, q in cv2.BFMatcher().knnMatch(da, db, k=2) if x.distance < .85 * q.distance]; A = np.float32([ka[x.queryIdx].pt for x in m]); B = np.float32([kb[x.trainIdx].pt for x in m]); ok = np.linalg.norm(A - B, axis=1) < 70
     M, inl = cv2.estimateAffine2D(A[ok], B[ok], ransacReprojThreshold=5); b2 = cv2.warpAffine(gb, M, (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
-    d = cv2.DISOpticalFlow_create(2); d.setFinestScale(2); d.setPatchSize(16); f = cv2.medianBlur(d.calc(ga, b2, None).astype(np.float32), 5); L = np.linalg.norm(f, axis=2); k = (L < 14).astype(np.float32)
+    d = cv2.DISOpticalFlow_create(2); d.setFinestScale(2); d.setPatchSize(16); f = cv2.medianBlur(d.calc(ga, b2, None).astype(np.float32), 5); L = np.linalg.norm(f, axis=2); k = (L < 5).astype(np.float32)
     f = cv2.GaussianBlur(f * k[..., None], (0, 0), 9) / np.maximum(cv2.GaussianBlur(k, (0, 0), 9), .35)[..., None]; print(int(ok.sum()), int(inl.sum()), M.round(3).tolist(), 'flow', np.percentile(np.linalg.norm(f, axis=2), [50, 95, 100]).round(1))
     W, H = int(w * K), int(h * K); F = cv2.resize(f, (W, H)); X, Y = np.meshgrid(np.arange(W, dtype=np.float32) / K, np.arange(H, dtype=np.float32) / K); x, z = X + F[..., 0], Y + F[..., 1]; kx, ky = p.shape[1] / w, p.shape[0] / h
     return cv2.remap(p, ((M[0, 0] * x + M[0, 1] * z + M[0, 2]) * kx).astype(np.float32), ((M[1, 0] * x + M[1, 1] * z + M[1, 2]) * ky).astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
