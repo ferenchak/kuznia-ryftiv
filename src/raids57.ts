@@ -8,13 +8,13 @@ import { grow73 } from './halls73';
 import { countRaid, guardianChest, partOf, raidLine, raidPay, RAIDS_FULL, raidsToday } from './econ55';
 import { works } from './posts';
 import { faceImg } from './avatars';
-import { matImg, img } from './cards';
+import { itemImg, matImg, img } from './cards';
 import { grantRelics, relicImg, rollRelic } from './relics';
 import { cx, chips, fmtClock, fmtLeft, fmtN, raidSlots, sheet, talent, type EHero, type QRaid } from './econ';
 import { B_MAX, CLASSES, ELEMENTS, RARITY, RARITY_COLOR, RECIPES, RIFTS, shortName, TIER_COLOR, type BId, type El, type HeroClass, type Rarity, type Rift } from './data';
 import { clash, GUARDIANS } from './combat';
 import { sfx } from './sound';
-import { givePrize, PRIZES, freePrize, prizeTaken } from './prizes';
+import { givePrize, PRIZES, freePrize, prizeTaken, type Won } from './prizes';
 import { hires } from './hire';
 import { roadStep } from './lands65';
 import type { CHero } from './ctx';
@@ -46,6 +46,8 @@ export const slots = () => raidSlots(works('gate'));
 export const onRaid = (heroId: string) => raids().some(r => r.heroes.includes(heroId));
 export const raidsOut = () => raids().length;
 export const raidsReady = () => raids().filter(back).length;
+/** Those of them that have nothing to ask and nobody to fight. */
+export const raidsPlain = () => raids().filter(r => back(r) && !asks(r) && !fights(r)).length;
 /** It came home with a question about what it met on the road. */
 const asks = (r: QRaid) => !!r.ev && !r.got && !!eventOf(r.ev);
 /** Its guardian is still to be fought. */
@@ -57,11 +59,11 @@ function send(x: Rift, hs: EHero[]) {
   if (hs.length !== x.party || new Set(hs.map(h => h.id)).size !== x.party || hs.some(h => cx().busy(h.id)) || raids().length >= slots()) return null;
   const power = powerOf(hs); if (power < x.minPower) return null;
   const r: QRaid = { id: Math.random().toString(36).slice(2, 8), rift: x.id, heroes: hs.map(h => h.id), power, starts: Date.now(), ends: Date.now() + raidMs(x.id), pay: raidPay(), ...(x.party > 1 ? { fight: {} } : rnd() < 1 / 3 ? { ev: dealRoad(x.id) } : {}) };
-  countRaid(); raids().push(r); picks[x.id] = []; save(); sfx('horn'); sfx('march', { after: 0.7 }); d.buzz(30); track('raid_started', { rift: x.id, heroes: hs.length }); return r;
+  countRaid(); raids().push(r); picks[x.id] = hs.map(h => h.id); /* v146: the same squad is offered when it is home again */ save(); sfx('horn'); sfx('march', { after: 0.7 }); d.buzz(30); track('raid_started', { rift: x.id, heroes: hs.length }); return r;
 }
 
 // ---------- coming home ----------
-interface Home { r: QRaid; x: Rift; ore: [El, Rarity][]; gold: number; dust: number; relic?: ReturnType<typeof grantRelics>[number]; scroll: string; prize: string; chest: boolean; won: boolean }
+interface Home { r: QRaid; x: Rift; ore: [El, Rarity][]; gold: number; dust: number; relic?: ReturnType<typeof grantRelics>[number]; scroll: string; prize: Won | null; chest: boolean; won: boolean }
 /** Pays out one raid that has nothing left to ask. A lost fight brings a third of the haul and no prize. */
 function payOut(r: QRaid): Home | null {
   if (!raids().includes(r) || !back(r) || asks(r) || fights(r)) return null;
@@ -72,41 +74,49 @@ function payOut(r: QRaid): Home | null {
   const gold = h.gold + Math.round((r.got?.gold ?? 0) * pay), dust = h.dust; S.gold += gold; S.dust = (S.dust ?? 0) + dust;
   let scroll = ''; if (r.got?.scroll) { const left = RECIPES.filter(q => !S.found[q.key] && !S.scrolls.includes(q.key)); if (left.length) { const q = pick(left); S.scrolls.push(q.key); scroll = q.name; } }
   const relic = rnd() < (x.party === 1 ? .33 : x.party === 3 ? .5 : .7) * pay ? grantRelics([rollRelic(1 + RIFTS.indexOf(x))])[0] : undefined;
-  const prize = won ? givePrize(x.id, r.heroes.map(heroAt).filter((q): q is EHero => !!q)) : '', chest = !!r.fight?.win && guardianChest(x.id, r.pay ?? 1); if (chest) d.addChests(1);
+  const prize = won ? givePrize(x.id, r.heroes.map(heroAt).filter((q): q is EHero => !!q)) : null, chest = !!r.fight?.win && guardianChest(x.id, r.pay ?? 1); if (chest) d.addChests(1);
   S.qraids = raids().filter(q => q !== r); S.flags.oreRun = true; S.flags.raid = true; S.flags.raids = +(S.flags.raids ?? 0) + 1; roadHome(); grow73('raids'); cx().gainXp('raid', r.pay ?? 1);
   roadStep(r.heroes.map(heroAt).filter(Boolean) as CHero[], { raids: 1 });
   track('raid_finished', { rift: x.id, items: got.length, won }); save(); return { r, x, ore: got, gold, dust, relic, scroll, prize, chest, won };
 }
 /** A single hero's haul fits into one line. */
 const oneLine = (h: Home): { text: string; gains: Gain[] } => { const top = Math.max(...h.ore.map(o => o[1])) as Rarity;
-  return { text: `Back from ${h.x.name}${h.prize ? `. Today's prize: ${h.prize}` : ''}${h.scroll ? `. A recipe scroll: ${h.scroll}` : ''}`,
+  return { text: `Back from ${h.x.name}${h.prize ? `. Today's prize: ${PRIZES[h.x.id].what}` : ''}${h.scroll ? `. A recipe scroll: ${h.scroll}` : ''}`,
     gains: [{ icon: matImg(h.x.els[0]), n: h.ore.length, name: top ? `ore, best ${RARITY[top].toLowerCase()}` : 'ore' }, { icon: '<i class="coin"></i>', n: h.gold, name: 'gold' }, { icon: '<i class="dust"></i>', n: h.dust, name: 'dust' }, ...(h.relic ? [{ icon: relicImg(h.relic, 'mimg'), n: 1, name: 'relic' }] : [])] }; };
-function showHaul(h: Home) {
-  sfx('loot'); d.buzz([30, 30, 80]); const sum = new Map<string, number>(); for (const [el, r] of h.ore) sum.set(`${el}:${r}`, (sum.get(`${el}:${r}`) ?? 0) + 1);
-  const tiles = [...sum].sort((a, b) => +b[0].split(':')[1] - +a[0].split(':')[1]);
-  const m = cx().modal(`<div class="panel haul r57-haul"><h2>${h.won ? `${h.x.name} is yours today` : 'Home with what they could carry'}</h2>
-    ${h.prize ? `<p class="r57-won"><img src="/img/${PRIZES[h.x.id].pic}.webp?v=1" alt=""><span><b>Today's prize</b>${h.prize}</span></p>` : ''}
-    <div class="haul-grid">${tiles.map(([k, n], i) => { const [el, r] = k.split(':') as [El, string]; return `<span class="htile r${r}" style="--i:${i};--rc:${RARITY_COLOR[+r]}">${matImg(el)}<small>${ELEMENTS[el].name} ×${n}</small><em data-of="ore">${RARITY[+r]}</em></span>`; }).join('')}
-    <span class="htile gold" role="img" aria-label="${fmtN(h.gold)} gold"><i class="coin big"></i><small class="n143">+${fmtN(h.gold)}</small></span><span class="htile" role="img" aria-label="${fmtN(h.dust)} dust"><i class="dust big"></i><small class="n143">+${fmtN(h.dust)}</small></span>${h.relic ? `<span class="htile relic t${h.relic.r}" style="--rc:${TIER_COLOR[h.relic.r]}">${relicImg(h.relic, 'mimg')}<small>${h.relic.name}</small><em>${h.relic.fresh ? 'New relic' : 'Relic'}</em></span>` : ''}</div>
-    ${h.chest ? '<p class="r57-line">The guardian left a chest. It waits in the Temple.</p>' : ''}<button class="btn primary big" data-ok>Take it home</button></div>`);
+/** v146: everything that came home on one sheet, as at the end of a run: what is rare first, one tile per ore with a dot for each
+ *  piece, gold and dust last. The day's prizes lie among the rest. */
+function showHaul(hs: Home[], story = '') {
+  sfx('loot'); d.buzz([30, 30, 80]); const by = new Map<El, Rarity[]>(), won = hs.flatMap(h => h.prize ?? []), sum = (f: (w: Won) => number | undefined) => won.reduce((a, w) => a + (f(w) ?? 0), 0);
+  for (const [el, r] of [...hs.flatMap(h => h.ore), ...won.flatMap(w => w.ore ?? [])]) by.set(el, [...(by.get(el) ?? []), r]);
+  const ores = [...by].map(([el, rs]) => [el, rs.sort((a, b) => b - a)] as const).sort((a, b) => b[1][0] - a[1][0]);
+  const gold = hs.reduce((a, h) => a + h.gold, 0), dust = hs.reduce((a, h) => a + h.dust, 0) + sum(w => w.dust), glass = sum(w => w.glass), chests = hs.filter(h => h.chest).length, one = hs.length === 1 ? hs[0] : null;
+  const tile = (cls: string, rc: string, pic: string, name: string, note = '', label = '') => `<span class="htile ${cls}" style="--rc:${rc}"${label ? ` role="img" aria-label="${label}"` : ''}>${pic}<small>${name}</small>${note}</span>`, pic = (src: string) => `<img class="mimg" src="/img/${src}.webp?v=1" alt="">`;
+  const relic = (r: NonNullable<Home['relic']>, prize: boolean) => tile(`relic t${r.r}`, TIER_COLOR[r.r], relicImg(r, 'mimg'), r.name, `<em>${prize ? "Today's prize" : r.fresh ? 'New relic' : 'Relic'}</em>`), prize = "<em>Today's prize</em>";
+  const said = (rs: readonly Rarity[]) => RARITY.map((n, i) => { const c = rs.filter(x => x === i).length; return c ? `${c} ${n}` : ''; }).filter(Boolean).join(', ');
+  const tiles = [
+    ...won.flatMap(w => w.item ? [tile('', RARITY_COLOR[w.item.rarity as Rarity], itemImg(w.item.icon, 'mimg'), w.item.name, prize)] : []), ...(glass ? [tile('', '#ff5fa8', pic('v44/r-minisol'), `+${glass} Minisol`, prize)] : []),
+    ...won.flatMap(w => w.gear ? [tile('', '#ffc247', pic('v44/chest-gear-s'), 'Gear chest', prize)] : []), ...(chests ? [tile('', '#ffc247', pic('v44/chest-res-s'), `Supply chest${chests > 1 ? ` ×${chests}` : ''}`)] : []),
+    ...won.flatMap(w => (w.relics ?? []).map(r => relic(r, true))), ...hs.flatMap(h => h.relic ? [relic(h.relic, false)] : []), ...hs.flatMap(h => h.scroll ? [tile('', '#ffc247', pic('v44/r-book'), h.scroll, '<em>Recipe</em>')] : []),
+    ...ores.map(([el, rs]) => tile(`ore r${rs[0]}`, RARITY_COLOR[rs[0]], matImg(el), `${ELEMENTS[el].name}${rs.length > 1 ? ` ×${rs.length}` : ''}`, `<span class="pips" aria-hidden="true">${rs.map(x => `<i style="--pc:${RARITY_COLOR[x]}"></i>`).join('')}</span>`, `${ELEMENTS[el].name} ore: ${said(rs)}`)),
+    `<span class="htile gold" role="img" aria-label="${fmtN(gold)} gold"><i class="coin big"></i><small class="n143">+${fmtN(gold)}</small></span>`, `<span class="htile tdust" role="img" aria-label="${fmtN(dust)} dust"><i class="dust big"></i><small class="n143">+${fmtN(dust)}</small></span>`];
+  const m = cx().modal(`<div class="panel haul r57-haul"><h2>${one ? one.won ? `${one.x.name} is yours today` : 'The guardian held' : `${hs.length} raids are home`}</h2>${story ? `<p class="r57-line" role="status">${story}</p>` : ''}<div class="haul-grid">${tiles.join('')}</div><button class="btn ${one && !one.won ? '' : 'primary'} big" data-ok>Take it home</button></div>`);
   const ok = m.querySelector<HTMLButtonElement>('[data-ok]')!, shut = () => { cx().closeModal(m); cx().render(); }; ok.onclick = shut; ok.focus({ preventScroll: true }); m.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
 }
-/** Every raid that is home and has nothing to ask, in one go. */
-export function collectAllRaids() {
-  const lines = raids().filter(back).map(payOut).filter((h): h is Home => !!h).map(oneLine); if (lines.length) sfx('loot'); return lines;
-}
-/** What waits at the Raid Gate, on one tap: hauls first, then a question from the road or a guardian. False: nothing is home. */
-export function meetRaid(id?: string, told = false): boolean {
+/** What waits at the Raid Gate, on one tap: hauls first, then a question from the road or a guardian. False: nothing is home.
+ *  A lone hero's haul is a notice; with others, after a question (`story`) or beside other gains (`sheet`) it is the haul sheet. */
+export function meetRaid(id?: string, sheet = false, story = ''): boolean {
   const list = raids().filter(r => back(r) && (!id || r.id === id)); if (!list.length) return false;
-  const plain = list.filter(r => !asks(r) && !fights(r)); for (const r of plain) { const h = payOut(r); if (h) { if (r.fight || told) showHaul(h); else { const t = oneLine(h); sfx('loot'); cx().toast(t.text, h.prize ? 'epic' : 'ok', { gains: t.gains }); } } }
+  const plain = list.filter(r => !asks(r) && !fights(r)), home = plain.map(payOut).filter((h): h is Home => !!h), h = home.length === 1 && !home[0].r.fight && !sheet ? home[0] : null;
+  if (h) { const t = oneLine(h); sfx('loot'); cx().toast(t.text, h.prize ? 'epic' : 'ok', { gains: t.gains }); } else if (home.length) showHaul(home, story);
+  if (home.length) open = home[home.length - 1].x.id; // the page stays where they came from, with the same squad ready
   if (plain.length) { cx().render(); return true; }
   const r = list[0]; if (asks(r)) question(r); else void fight(r); return true;
 }
 function question(r: QRaid) {
   const crew = r.heroes.map(heroAt);
-  askRoad(eventOf(r.ev!)!, { modal: cx().modal, closeModal: cx().closeModal, power: r.power, has: (c: HeroClass) => crew.some(h => h?.cls === c), quick: true, sound: win => sfx(win ? 'good' : 'bad'),
+  askRoad(eventOf(r.ev!)!, { modal: cx().modal, closeModal: cx().closeModal, power: r.power, has: (c: HeroClass) => crew.some(h => h?.cls === c), quick: true, straight: !r.fight, sound: win => sfx(win ? 'good' : 'bad'),
     done: a => { r.got = { ore: roadOre(a.eff), rare: a.eff.rare ?? 0, gold: a.eff.gold ?? 0, scroll: a.eff.scroll }; },
-    after: () => { if (r.got) meetRaid(r.id, true); cx().render(); } });
+    after: story => { if (r.got) meetRaid(r.id, true, story); cx().render(); } });
 }
 let clashing = false;
 async function fight(r: QRaid) {
@@ -118,7 +128,7 @@ async function fight(r: QRaid) {
     try { const res = await clash(x, crew.map(h => ({ cls: h.cls as HeroClass, hid: h.hid, name: shortName(h.name), power: cx().heroPower(h), rarity: h.rarity })), { modal: cx().modal, closeModal: cx().closeModal, sfx, buzz: d.buzz, track, rnd, settled: q => { r.fight!.win = q.win; if (q.win) d.gainXp('win'); save(); } }); r.fight.win = res.win; } finally { clashing = false; }
     save();
   }
-  const h = payOut(r); cx().render(); if (h) setTimeout(() => showHaul(h), 240);
+  const h = payOut(r); if (h) open = r.rift; cx().render(); if (h) setTimeout(() => showHaul([h]), 240);
 }
 
 // ---------- the page ----------
@@ -138,15 +148,15 @@ export function partyFor(x: Rift): (EHero | undefined)[] {
 }
 const can = (x: Rift) => { const p = partyFor(x); return p.every(Boolean) && powerOf(p) >= x.minPower; };
 export const raidOpen = () => raids().length < slots() && RIFTS.some(can);
-const runRow = (r: QRaid) => { const x = riftOf(r.rift), home = back(r), say = asks(r) ? 'They met something on the road' : fights(r) ? `${GUARDIANS[x.id].name} stands before them` : 'Home with the haul';
+const runRow = (r: QRaid, i: number, l: QRaid[]) => { const x = riftOf(r.rift), home = back(r), say = asks(r) ? 'They met something on the road' : fights(r) ? `${GUARDIANS[x.id].name} stands before them` : 'Home with the haul';
   return `<li class="r57-run ${home ? 'is-home' : ''}"><span class="r57-faces">${r.heroes.map(id => { const h = heroAt(id); return h ? faceImg(h) : ''; }).join('')}</span><span class="r57-rt"><b>${x.name}</b><small>${home ? say : `Home in <span data-r57-t="${r.ends}">${fmtClock(r.ends - Date.now())}</span>`}</small></span>
-    ${home ? `<button class="btn primary" data-r57-meet="${r.id}">${asks(r) ? 'Answer' : fights(r) ? 'Fight' : 'Collect'}</button>` : `<span class="r57-bar" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, 100 * (Date.now() - r.starts) / (r.ends - r.starts)))}%"></i></span>`}</li>`; };
+    ${home ? `<button class="btn ${l.findIndex(back) === i ? 'primary' : ''}" data-r57-meet="${r.id}">${asks(r) ? 'Answer' : fights(r) ? 'Fight' : 'Collect'}</button>` : `<span class="r57-bar" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, 100 * (Date.now() - r.starts) / (r.ends - r.starts)))}%"></i></span>`}</li>`; };
 export function mapView() {
   const gate = cx().bl('gate'), n = slots(), out = raids(), away = out.filter(r => !back(r)).length, head = `<div class="vhead r57-head"><h1>Raids</h1>${gate ? `<p>${out.length ? away ? out.length > away ? `${out.length - away} home, ${away} out` : `${away} of ${n} out` : `${out.length} home` : n === 1 ? 'One raid at a time' : `Up to ${n} raids at a time`}</p>` : ''}</div>`;
   if (!gate) return `${head}<section class="r57 none"><p>Heroes leave for the far rifts through the Raid Gate. Build it in Town first.</p><button class="btn primary big" data-tab="home">Go to Town</button></section>`;
   const sel = riftOf(open || '') ?? [...RIFTS].reverse().find(can) ?? RIFTS[0]; open = sel.id;
   const pins = RIFTS.map(x => { const ok = can(x), here = out.some(r => r.rift === x.id), won = prizeTaken(x.id);
-    return `<button class="mp-pin r57-pin ${ok ? '' : 'locked'} ${here ? 'active' : ''} ${x === sel ? 'sel' : ''}" data-rift="${x.id}" aria-pressed="${x === sel}" style="left:${PLACE[x.id][0]}%;top:${PLACE[x.id][1]}%" aria-label="${x.name}. ${x.party === 1 ? 'One hero goes' : `${x.party} heroes go`}, power ${x.minPower}${won ? ". Today's prize is taken" : ''}"><i aria-hidden="true">${ONE}${x.party}</i><span class="mp-tag" aria-hidden="true"><b>${x.name}</b></span></button>`; }).join('');
+    return `<button class="mp-pin r57-pin ${ok ? '' : 'locked'} ${here ? 'active' : ''} ${x === sel ? 'sel' : ''}" data-rift="${x.id}" aria-pressed="${x === sel}" style="left:${PLACE[x.id][0]}%;top:${PLACE[x.id][1]}%" aria-label="${x.name}. ${x.party === 1 ? 'One hero goes' : `${x.party} heroes go`}, power ${x.minPower}${won ? ". Today's prize is taken" : ''}"><i aria-hidden="true">${ONE}${x.party}</i>${ok && !won && !here ? '<u class="r57-dot" aria-hidden="true"></u>' : ''}<span class="mp-tag" aria-hidden="true"><b>${x.name}</b></span></button>`; }).join('');
   return `${head}<section class="r57">
     ${out.length ? `<ul class="r57-runs" aria-label="Raids out now">${[...out].sort((a, b) => a.ends - b.ends).map(runRow).join('')}</ul>` : ''}
     <div class="r57-two"><div class="mp-map"><img class="mp-pic" src="${MAP}" alt="" decoding="async">${pins}</div>${panel(sel, n, out.length)}</div>
@@ -161,8 +171,8 @@ function panel(x: Rift, n: number, out: number) {
   const gone = raids().filter(r => r.rift === x.id && !back(r)).sort((a, b) => a.ends - b.ends)[0], weak = miss || p < x.minPower;
   const go = out >= n ? `<button class="btn big" disabled>${n === 1 ? 'Your raid is out' : 'All your raids are out'}<small>One place opens when a party is home</small></button>`
     : gone && weak ? `<button class="btn big" disabled>Your party is on its way<small>Home in <span data-r57-t="${gone.ends}">${fmtClock(gone.ends - Date.now())}</span></small></button>`
-    : miss && hires().length >= miss && p + help >= x.minPower ? `<button class="btn primary big" data-tab="market">${miss === 1 ? 'Hire one more blade' : `Hire ${miss} more blades`}<small>The Market lends them for a day</small></button>`
-    : miss || p < x.minPower ? `<button class="btn primary big" data-tab="squad">${p < x.minPower ? `Get ${(x.minPower - p).toLocaleString('en')} more power` : miss === 1 ? 'One more hero is needed' : `${miss} more heroes are needed`}<small>${miss ? 'Or begin with a nearer rift' : 'Train and equip your heroes'}</small></button>`
+    : miss && hires().length >= miss && p + help >= x.minPower ? `<button class="btn ${raids().some(back) ? '' : 'primary'} big" data-tab="market">${miss === 1 ? 'Hire one more blade' : `Hire ${miss} more blades`}<small>The Market lends them for a day</small></button>`
+    : miss || p < x.minPower ? `<button class="btn big" data-tab="squad">${p < x.minPower ? `Get ${(x.minPower - p).toLocaleString('en')} more power` : miss === 1 ? 'One more hero is needed' : `${miss} more heroes are needed`}<small>${miss ? 'Or begin with a nearer rift' : 'Train and equip your heroes'}</small></button>`
     : `<button class="btn ${raids().some(back) ? '' : 'primary'} big" id="r57-send">Send ${x.party === 1 ? shortName(party[0]!.name) : `all ${x.party}`}<small>${x.party === 1 ? `Home in ${fmtLeft(raidMs(x.id))}` : `Home in ${fmtLeft(raidMs(x.id))}, then you lead the fight`}</small></button>`;
   const stays = !miss && p >= x.minPower && out < n && party.some(q => q!.id === lead) && !free().some(q => !party.some(o => o!.id === q.id));
   return `<div class="r57-panel" aria-live="polite">
@@ -187,7 +197,7 @@ export function bindRaids(app: HTMLElement) {
   app.querySelectorAll<HTMLButtonElement>('[data-rift]').forEach(b => b.onclick = () => look(b.dataset.rift!));
   app.querySelectorAll<HTMLButtonElement>('[data-r57-step]').forEach(b => b.onclick = () => look(RIFTS[RIFTS.indexOf(x) + +b.dataset.r57Step!]?.id ?? open));
   app.querySelectorAll<HTMLButtonElement>('[data-sock]').forEach(b => b.onclick = () => { sfx('tap'); chooser(x, +b.dataset.sock!); });
-  app.querySelectorAll<HTMLButtonElement>('[data-r57-meet]').forEach(b => b.onclick = () => { sfx('tap'); meetRaid(b.dataset.r57Meet!); });
+  app.querySelectorAll<HTMLButtonElement>('[data-r57-meet]').forEach(b => b.onclick = () => { sfx('tap'); const r = raids().find(q => q.id === b.dataset.r57Meet), plain = r && !asks(r) && !fights(r); meetRaid(plain ? undefined : b.dataset.r57Meet); }); // v146: one press brings in every haul that has nothing to ask
   app.querySelector<HTMLButtonElement>('#r57-send')?.addEventListener('click', () => { const hs = partyFor(x); if (hs.every(Boolean) && send(x, hs as EHero[])) { open = ''; /* the card goes on to the furthest rift the others can take */ cx().render(); cx().toast(hs.length === 1 ? `${shortName(hs[0]!.name)} is off to ${x.name}.` : `The party is off to ${x.name}.`); } });
 }
 /** Once a second while the page is open: the clocks, and a redraw when somebody is home. */

@@ -530,6 +530,25 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - New in `weapon.mjs`: `plumb` straightens a pistol grip that Tripo set askew, `long` lengthens the lower end of a staff. A staff's `foot` (weapons3d.ts) must match its lower end, or the hand slides along it between poses.
 - `fist`: change the thumb and the curl by little. More than about 0.4 opens some fists while it closes others; look at every pose at both sizes after it.
 
+## v148: Miael and Viriel, two more on Brunna's body
+
+- `bash art-src/heroes139/kit.sh mia` and `... vira`, no model service, no credits. `brunna(face, rgb, bright, skin_rgb)` puts the face and the hair colour of a card on Brunna's head.
+- `there(u, v)` is 0 where the card is empty, so that its ground is not painted on the armour. `window(mask, box)` cuts the lit windows of a bracer from the card.
+- A cable (`hose('cable', ...)`) has ONE point of the atlas for all of it: when `hero.mjs` merges triangles, a strip as narrow as a cable slides off its patch and grey bands appear.
+- Glowing plates (`mia-tablet`, `vira-page`) come from `pane` in `heroes127/gear.py`: a picture cut from the card, bent, beside a short rod that the fist closes on. `OWN[id].offAt` in `ownmodels.ts` says where the left hand holds it.
+- Their cards are turned over, so that the weapon is in the right hand as in the fight: `python3 art-src/heroes145/turn.py <hid>`, then `python3 art-src/avif/make.py v47/h/`. The face crops (`FACE`, `faces.py`) move with them.
+- On the card Viriel's page floats over an open hand; in the fight a fist holds its rod.
+
+## v144: Halanor and Gromdin, two with bare heads
+
+- `bash art-src/heroes139/kit.sh halyna` and `... stepan`. Halanor comes out of Brunna's rigged body (`yevka-rig.glb`, raw file of the heroes made in Tripo), Gromdin out of Gorhak's. No model service, no credits.
+- New in `kit.py`: `bob` (hair as a shell of strands round the short hair of the body), `beard` (wrapped round the jaw; its upper edge sinks into the cheeks, or it reads as a mask from above), `decal` (a plate with its own picture laid over the armour by rays), `plaque` (a round boss), `panel` (a flat piece cut out of the card), `metal(pure=, spare=)` (warm light on steel stays steel).
+- `collar(..., wide=1.34)`: a wide collar needs its faces turned the other way, or one looks through its front at its inside. Runes on it are drawn, on the card they are 20 points wide.
+- Bare skin that turns brown on a forehead: look at the raw paint first (`bare`), the hair mask takes all that lies above the brows.
+- Shields made by `gear.py` have their bar at zero, so `HANDLE` has `z: 0` for them; with the -0.15 of the class shield the bar stands beside the fist.
+- Gromdin's card is the one with the hammer (`HERO_WEAPON` no longer lends him the two-handed swing of the smith); picture version `?v=5`.
+- Held back: Old Vixen's card with the harpoon in both hands (the rear hand lies open on the stock).
+
 ## v142: Skarn and MR-10 in plate, by one script
 
 - `art-src/heroes139/kit.py <id>` keeps the tools (`take`, `paint`, `metal`, `cloth`, `helm`, `collar`, `gauntlets`, `domes`, `turned`) and one short function per hero; `kit.sh <id>` runs it with the usual steps after it, about 40 s. A new hero in plate is a new function.
@@ -620,6 +639,48 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## A lack is not orange (v153)
+
+- Raids: "more power needed" is a plain button, and hiring from the Market waits (plain) while a party stands at home with its haul.
+- The week's and the month's bars: one press on any prize that is ready takes all that are ready on that bar. A finished week says "All taken" where its button was.
+- The hero of the month's run has no "0" beside a bolt: a price of nothing is not written.
+
+## The evening of a day (v152)
+
+- Used-up fights: the friendly fight stays, as a plain button. Orange means there is something to win.
+- The Forge's result: when a stronger free piece of the kind lies in the bag for that hero, "Forge another" leads and Equip is plain.
+- A hero's page has one orange button. A level, if the purse reaches; else the barracks, if they can be raised; else a run. The way to a run stands there once.
+- Three finished tasks are one press, "Open", and it pays every part not taken yet. A part is taken on its own only while a task is still open.
+- Raids on the smallest phones on their side (up to 720 px): one line for the land, one for the button, the three left pins apart.
+
+## A lighter way in (v151)
+
+- The build ends with `share/pack.mjs`: every script, style and language file gets a brotli twin (`.br`) beside it. `server.mjs` sends the twin to a browser that reads brotli, gzip to the others. A twin that is missing is never an error.
+- `src/lang/unused.json` is a list to act on, not a museum: every text a language file holds is downloaded by each player of that language. Drop what no code says any more; keep what is put together from pieces the code still has (a text can be read as one sentence on the screen although no line holds it whole). A test fails above 400.
+
+## One way for raids to come home (v149)
+
+- Collect on the Rift page opens the haul sheet of the raid map for every raid that has nothing to ask, after the notice with the rest. `collectAllRaids` paid them without naming what they brought and is gone. A question from the road or a guardian waits for its own press there (`raidsPlain`).
+- A road event of a raid without a fight ends on the haul sheet: the end of the story stands above the tiles, the gain is said once, one button (`straight` in road.ts). A raid that still has a fight keeps the step between.
+- A lost fight is titled "The guardian held" and its button is plain. Of several raids at home only the first has the orange button.
+- Every road event has its own painted picture now (`tracks` was the last).
+- Room chests that wait glow and keep their room's number; the word "Open" four times in a row ran into itself on a narrow phone.
+
+## The Market does not sell what you already have (v147)
+
+- The sheet of a piece on the stall looks into the inventory first (`better` in market.ts, `bagBest` in shop94.ts). When a free piece there is as strong or stronger, the sheet shows that one and the button is "Wear yours", without a price.
+- Selling is held, not tapped, for Mythic and Legendary pieces and for any piece that would make one of the five stronger (`dear`).
+- When the last helpful piece of a kind is bought, the list goes back to All by itself. Own price lives in one place: Sell on the piece's own sheet.
+- Heroes, Gear: the row of the worn piece opens that piece, where levels, tempering and Unequip are.
+- A pasted save says how many heroes, which Keep level and how much gold it holds before it replaces the base (`peekSave`).
+- Words that rise over a button (`rise`) are measured again after the translation, so they stay on the screen in every language.
+
+## Raids and the Deep run come home the same way (v146)
+
+- A raid's haul follows the end of a run: the guardian's chest and a relic first, one tile per ore with a dot for each piece, gold and dust last. The chest is a tile, not a sentence.
+- One press on Collect brings in every raid that has nothing to ask, on one sheet. The day's prize (`givePrize` now returns `Won`) lies among the tiles; a recipe from the road has its own. The page stays at the land they came from and offers the same squad; a gold dot on the map marks a land with its prize still open.
+- The Deep run says "New best: room 33", offers another go,; its two chests are one tile. With every prize of the week taken, one line stands where the row of prizes was.
+
 ## A whole haul on one screen (v143)
 
 - The result of a run was seen for the first time with real loot (the test address had made every run a practice one). A cleared floor brings up to twelve things; they now fit on a phone without scrolling.
@@ -678,6 +739,30 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - `public/sw.js` keeps one copy of the page and drops the build files a new version no longer names (they used to pile up on the phone with every release).
 - A phone on its side (last block of `tidy123.css`): the main press is on the first screen of gifts, clan and squad; a notice stands at the right; the choice of three gives the words two thirds of a card.
 - To look at another day of the clan's week in a test page: `?debug3d&clanday=4.4`.
+
+## Gauntlets for the furnace, a fire in the lantern (v150)
+- `gauntlet()` in `foes.py` hangs a finished hero's forearm and fist from any elbow (lean, width and length to taste, `burnt()` for the colour). The furnace has two; the right one carries the ladle.
+- Rivets of the furnace are laid on their plates by the plate's own radius. Before, they hung in the air round the shoulders.
+- The spider's lantern: dark amber glass, tongues of fire, a cage of thin bars; its thorax is dark iron with brass veins instead of a gold dome. In the shader the lantern lights the metal that faces it, and the furnace's fire its own mouth.
+
+## Iron that is iron, not glass (v149)
+- Reviewers kept calling the guardians' iron "glass with the floor showing through". Two causes in `src/foes3d.ts`: a running-bond grid of seams, made for small foes, lay over round bodies and looked like paving; a pale blue rim lay over the metal like a film. Figures 22 to 27 (`uDeep` above 0) have neither now. Plates and rivets belong in the shape.
+- In its place: a thin light on the upper edges of metal only, and soot by noise instead of along the grid.
+- `views.html` leaves the grid out as well, or it is baked into a sheet that is taken from the figure itself, as the knight's is.
+
+## The Engine Knight in a suit of plate (v147)
+- Shapes built from code stop looking real at a chest, an arm and a helm. The knight's torso, arms and helm are now taken from a finished hero model (Belthar), at no cost: `art-src/foes/plate_body.py <unpacked hero .glb> art-src/foes/plate-body.npz` keeps the part above the hips, flattens the shoulder spires and bends the forearms forward; `graft()` in `foes.py` puts it on the figure's own bones, `tone()` recolours it (blued iron, brass, ember instead of cyan).
+- What keeps it from being a copy of the hero: the crest, two smokestacks behind the shoulders, the gear for a shield, the drill lance, the boiler, a firebox grille at the waist and four plated legs set wider than the boiler.
+- Its sheet is its own render, not a painted one, so a change of shape needs no new picture. `uDeep` .985 marks its iron in the shader: less mirrored sky, or dark plate reads as glass.
+- The clan picture is taken from the figure itself: `portrait3d.cjs`, then `portrait3d.py`.
+- When one figure is rebuilt with `foes.py new127`, all six come out unpainted: run `paint.py` for all six before `split.py`.
+
+## The serpent and the abbot once more (v145)
+
+- A new painted sheet for the two (`D`, kept outside the repo with the other sheets) did not beat the old one on the figures: smoother bone, less pattern in the cloth. The figures keep the old sheets; `D` gives only their pictures for the clan and the fall sheet (`art-src/foes49/portraits.py`).
+- What a player tells apart at phone size is the face. So the serpent's fire is green with a dark rim, and the abbot's mask has dark slits with cold light in them, both in the shader (`uDeep` 1.7 and 1.015) with the abbot's slits built in `foes.py`.
+- The abbot's mask and claws take their colour from the build, not from the sheet; his robe has two lighter panels in four and is no longer darker toward the floor.
+- Checked side by side with the version before by a separate reviewer who was not told which was which. Darker, yellower bone was tried and looked like wood.
 
 ## Guardians: iron, bone and cloth (v138)
 - Soft blots of a painted sheet on plate read as glass: iron of the six keeps its built tone, and wear (`nick`, `worn`, `oil`) is drawn in the shader at a size a phone can show. Old bone has stains, the abbot's cloth a woven figure.
@@ -743,3 +828,14 @@ Same bodies, bones and attacks as v133; better shapes and surfaces, no paid gene
 - A run with more than six prizes lays them four in a row. The hero's reveal goes on with "Continue". A lost arena fight has no rank bar.
 - The forge on a sideways phone: from 821 px the strike stands beside the picture, below that it takes the middle of a dark screen; the forged piece stands left, its words and buttons right.
 - How a special room plays is told the first two times (`newTip`, `rift.ts`), then only its name.
+
+## v152: the Glass Abbot in a finished hero's coat
+- `art-src/foes/robe_body.py <hero.glb> robe-body.npz` cuts the cowl, coat and arms out of a hero model (`eos`): no legs, no crumbs, forearms bent forward, hands lengthened. Besides points, faces and colours it holds `k` (the kind of each face, so that hands are ice and buckles metal) and `tip` (where each finger ends and points: the talons are set there). `graft()` in `foes.py` takes both.
+- Around it by hand: torn panels with gold braid, the stole, sleeves, mask, rose window, splinters. Keep splinters few and thin behind the cowl, or the window cannot be read from above.
+- `views.html` draws the abbot without the rows of scales of a beast's hide and with crystals in their own colour, because his sheet is baked from that page.
+- `foes.py` stops with an error and the old files stay: look at its output before judging a picture.
+
+## v154: Orisae on Danael's body, and a repainted card that stays sharp
+- `bash art-src/heroes139/kit.sh orysia` (`heroes139/orysia.py`), no model service, no credits: Danael's rigged body, own head and gauntlets, smoke pistol in the right hand, Oversmoke lantern in the left. An old sleeve must be shrunk inside a new gauntlet, or it comes through when the arm bends.
+- A card repainted by an image model comes back softer than the old one. `art-src/heroes154/sharp.py` bends the old sharp card onto the new pose (affine from matching points, then optical flow) and `hand.py` keeps the new picture only where something changed (her fist and pistol). Then `heroes124/cards.py`; `EDGE` there leaves air beside a weapon that would touch the border.
+- The Old Vixen's repainted card is held: her pose changed too much for this, and two thirds of the fine detail is lost.

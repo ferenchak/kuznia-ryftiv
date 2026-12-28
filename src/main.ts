@@ -37,11 +37,11 @@ import { keepPicture, roomBg, roomPicture, roomSrc, type Room } from './rooms47'
 import { boltIcon, glassIcon, resIcon } from './econ';
 import { bookView, faqView, storyView } from './pages';
 import { strikeCol, strikeOn } from './strike109';
-import { wishWaits } from './shop94';
+import { bagBest, wishWaits } from './shop94';
 import { chance, drawPiece, hammer, PINCH, SET, SET_AT, type Strike } from './recipes100';
 import { checkPages } from './notebook';
 import { nightNote } from './night';
-import { S, dayKey, localDay, newDay, sameDay, WEEK_AHEAD, pick, rnd, save, saveText, putSave, tabAsleep, type Daily, type Hero, type Item, uidGen } from './state';
+import { S, dayKey, localDay, newDay, sameDay, WEEK_AHEAD, pick, rnd, save, saveText, putSave, peekSave, tabAsleep, type Daily, type Hero, type Item, uidGen } from './state';
 import { type Reward, setCtx, costN, fmtN, fmtLeft, effectLine, BUILD_WHAT, chips, talent } from './econ';
 import { giveShards, KEY_SHARDS, keysHeld, room, sayMoved, SHARD_DUST, SHARD_PIC, shards, shardsText } from './keys62';
 import { countRun, freshest, payOf, restLine } from './rest62';
@@ -80,7 +80,7 @@ import './v27.css';
 import './v28.css';
 import { giftSheet, giftsReady, grant, saysOf } from './gifts';
 import { MARK_EVERY, MARK_MAX, markOf } from './marks70';
-import { bindRaids, collectAllRaids, mapView, meetRaid, onRaid, pickRift, raidInit, raidOpen, raidsOut, raidsReady, tickRaids } from './raids57';
+import { bindRaids, mapView, meetRaid, onRaid, pickRift, raidInit, raidOpen, raidsOut, raidsPlain, raidsReady, tickRaids } from './raids57';
 import { floorRooms, needPower, roomKind } from './rooms';
 import { ARM_BASE, ARM_BONUS, ARMS_CLS, ARSENAL, armIcon, armKey, armTier, canWear, foundArms } from './arsenal';
 import './v26.css';
@@ -993,8 +993,8 @@ const STEP_PIC: Partial<Record<keyof Reward, string>> = { dust: '/img/v44/r-dust
 function barsNow(): Bar[] {
   if (!rhythmOpen()) return [];
   const w = weekNow(), m = monthNow(), prizes = (l: StepNow[]) => l.map(s => { const k = Object.keys(s.r)[0] as keyof Reward; return { at: s.at, pic: STEP_PIC[k]!, what: saysOf(s.r), n: s.r[k], got: s.got, due: s.due }; }), days = (ms: number) => { const n = Math.ceil(ms / 864e5); return n > 1 ? `${n} days left` : 'Last day'; };
-  const t = w.theme, open = t.to === 'map' ? !!bl('gate') && placeOpen('gate') : isOpen(t.to as Tab), out: Bar[] = [{ k: 'w', title: 'This week', left: days(w.left), art: t.art, twice: t.id === 'last' ? [] : t.twice.map(k => TWICE_PIC[k]), name: t.name, say: t.say, have: w.pts, unit: 'points', prizes: prizes(w.steps), go: open ? 'Go' : undefined, goSay: `${t.name}: go there` }];
-  if (m) { const d = HEROES.find(x => x.id === m.hero)!, who = shortName(d.name); out.push({ k: 'm', title: 'This month', left: days(m.left), art: ART(heroCut({ cls: d.cls, hid: d.id })), face: true, name: who, say: `Once a day ${who} makes a run for you, as strong as your best hero. It needs no energy and brings half the gold, dust and ore.`, have: m.stars, unit: 'stars', prizes: prizes(m.steps), done: m.lent ? 'Tomorrow' : undefined, go: m.lent || !S.heroes.length ? undefined : 'Try', free: true, goSay: `One free run with ${who}` }); }
+  const t = w.theme, open = t.to === 'map' ? !!bl('gate') && placeOpen('gate') : isOpen(t.to as Tab), out: Bar[] = [{ k: 'w', title: 'This week', left: days(w.left), art: t.art, twice: t.id === 'last' ? [] : t.twice.map(k => TWICE_PIC[k]), name: t.name, say: t.say, have: w.pts, unit: 'points', prizes: prizes(w.steps), ...(w.steps.every(s => s.got) ? { done: 'All taken' } : { go: open ? 'Go' : undefined }), goSay: `${t.name}: go there` }];
+  if (m) { const d = HEROES.find(x => x.id === m.hero)!, who = shortName(d.name); out.push({ k: 'm', title: 'This month', left: days(m.left), art: ART(heroCut({ cls: d.cls, hid: d.id })), face: true, name: who, say: `Once a day ${who} makes a run for you, as strong as your best hero. It needs no energy and brings half the gold, dust and ore.`, have: m.stars, unit: 'stars', prizes: prizes(m.steps), done: m.lent ? 'Tomorrow' : undefined, go: m.lent || !S.heroes.length ? undefined : 'Try', goSay: `One free run with ${who}` }); }
   return out;
 }
 const LENT = 'lent116';
@@ -1007,7 +1007,8 @@ function lentRun() { const h = lentLeft() ? lentHero() : undefined; if (h) void 
 function openGoals(only: boolean) {
   goalsSheet({
     data: () => ({ day: dayNow(), goal: only ? undefined : goalNow(), bars: only ? [] : barsNow() }), bar: k => k === 'm' ? lentRun() : go(weekNow().theme.to as Tab),
-    prize: (k, i, at) => { const r = takeStep(k, i); if (!r) return; grant(r, k === 'w' ? 'week' : 'month'); save(); climb('coin'); render(); rise(at, saysOf(r)); }, toTask: taskGo, claim: () => { claimTasks(); render(); },
+    prize: (k, i, at) => { // v153: one press takes all that the bar has ready
+      const r: Reward = {}; for (const j of [i, ...((k === 'w' ? weekNow() : monthNow())?.steps ?? []).map((_, n) => n)]) { const x = takeStep(k, j); if (x) { grant(x, k === 'w' ? 'week' : 'month'); for (const [q, v] of Object.entries(x) as [keyof Reward, number][]) r[q] = (r[q] ?? 0) + v; } } if (!Object.keys(r).length) return; save(); climb('coin'); render(); rise(at, saysOf(r)); }, toTask: taskGo, claim: () => { claimTasks(); render(); },
     take: (k, at) => { const t = dayTasks().find(x => x.k === k); if (!t || !partReady(t)) return; const p = taskPart(), d = rollDay(); (d.got ??= []).push(k); d.part = { gold: (d.part?.gold ?? 0) + p.gold, dust: (d.part?.dust ?? 0) + p.dust }; S.gold += p.gold; S.dust = (S.dust ?? 0) + p.dust; save(); track('task_part_taken', { task: k }); climb('coin'); render(); rise(at, `+${p.gold} gold, +${p.dust} dust`); },
     swap: k => { const t = dayTasks().find(x => x.k === k), to = t && swapFor(t), d = rollDay(); if (!t || !to) return; d.tasks = d.tasks!.map(q => q === k ? to.k : q); d.swap = true; save(); track('task_swapped', { from: k, to: to.k }); sfx('good'); },
   }, only);
@@ -1299,13 +1300,14 @@ function collectAll() {
   if (c.sluice.ore) { const got = takeSluice(true); gold += got.gold; for (const [el, k] of Object.entries(got.ore) as [El, number][]) ores[el] = (ores[el] ?? 0) + k; }
   if (c.taps) dust += collectTaps();
   for (const b of c.builds) finishBuild(b.id, true);
-  const raids = c.qr ? collectAllRaids() : [];
-  save(); sfx('coin'); buzz(30); track('collect_all', { chests: c.ms.length, builds: c.builds.length, raids: raids.length });
-  const parts = [c.builds.length && `${c.builds.length} ${c.builds.length === 1 ? 'upgrade' : 'upgrades'} done`, raids.length && `${raids.length} ${raids.length === 1 ? 'raid' : 'raids'} back`].filter(Boolean);
+  const raids = raidsPlain();
+  save(); sfx('coin'); buzz(30); track('collect_all', { chests: c.ms.length, builds: c.builds.length, raids });
+  const parts = [c.builds.length && `${c.builds.length} ${c.builds.length === 1 ? 'upgrade' : 'upgrades'} done`].filter(Boolean);
   const kinds = Object.entries(ores) as [El, number][], oreN = kinds.reduce((a, [, k]) => a + k, 0); // v129: more than two kinds of ore are one number
   const gains = [...gainsOf(gold, dust, glass), ...(kinds.length > 2 ? [{ icon: resIcon('ore', 22), n: oreN, name: 'ore' }] : kinds.flatMap(([el, k]) => gainsOf(0, 0, 0, k, el)))];
-  render(); if (parts.length || gains.length) toast(parts.length ? parts.join(', ') : 'Collected', 'ok', { gains });
-  if (raidsReady()) meetRaid();
+  const more = parts.length + gains.length > 0;
+  render(); if (more) toast(parts.length ? parts.join(', ') : 'Collected', 'ok', { gains });
+  if (raids || !more) meetRaid(undefined, more); // hauls on their sheet; a question from the road waits for its own press
 }
 /** v47: what it costs and exactly what it brings, before the energy goes. */
 function quickPatrol() {
@@ -1670,17 +1672,17 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     if (r.hearts) tile('', `${img('heart-sm', 'mimg')}<small>Rift Heart${r.hearts > 1 ? ` ×${r.hearts}` : ''}</small>`);
     if (seat) tile('gkey', `<img class="mimg" src="${SHARD_PIC}" alt=""><small>${seat.got ? 'Key shard' : 'Muster'}</small><em>${seat.got ? 'Muster' : `${seat.n} of 5`}</em>`, '#ffc247', `A seat at the Muster, ${seat.n} of 5 filled${seat.got ? ': a key shard' : ''}`);
     if (r.gkeys) tile('gkey', `<img class="mimg" src="${SHARD_PIC}" alt=""><small>Key shard</small>`);
-    if (chest) tile('', `${img('chest-sm', 'mimg')}<small>Supply chest</small>`);
+    if (chest) tile('', `${img('chest-sm', 'mimg')}<small>Supply chest${deep ? ' ×2' : ''}</small>`);
     for (const p of waves.won) if (!p.gone) tile('', `<img class="mimg" src="${p.pic}" alt=""><small>${p.name}</small><em>${deep ? `Room ${p.at}` : `${p.at}:00`}</em>`, '#ffc247');
     if (landGot) tile('land', `<img class="mimg" src="/img/v20/town/crystals.webp?v=1" alt=""><small>${landGot === 2 ? 'New plot' : 'Driftstone'}</small><em>${landGot === 2 ? 'Room for a Rift Tap' : `${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)}`}</em>`, '#3fe6ff', landGot === 2 ? 'A row of land: the shard grows' : `Driftstone, ${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`);
     for (const x of [...relicsGot, ...waves.won.flatMap(p => p.relics ?? [])]) tile(`relic t${x.r}`, `${relicImg(x, 'mimg')}<small>${x.name}</small><em>${x.fresh ? 'New relic' : 'Relic'}</em>`, TIER_COLOR[x.r]);
   }
   const tiles = row.sort((a, b) => a.w - b.w).map((x, i) => x.t(i));
   const wonHall = far ? (farGot?.marks === 2 ? `${hl!.name}: both marks` : `${hl!.name}: the first mark`) : hl ? [`${hl.name}: the first seal`, `${hl.name}: the second seal`, `${hl.name}: the third seal`][hall!.k] : '';
-  const title = hl ? (farGot ? wonHall : r.floorCleared ? seal ? wonHall : `${hl.name} cleared` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : deep ? (r.floorCleared ? 'The Deep run, all 50 rooms' : record ? `Deep run, new best: room ${reached}` : r.left ? `Left the Deep run in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1} of 50`) : delve ? (r.floorCleared ? (tutorial ? 'You drove the Breachguard back' : `${FLOORS[depth - 1]} cleared`) : record ? `New best: room ${reached}` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : record ? `New best: ${fmtSec(r.seconds)}` : `You held for ${fmtSec(r.seconds)}`;
-  const lastRead = !practice && delve && !side && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip'), again = !practice && !tutorial && !side && canRun(); // v143: Survival too
+  const title = hl ? (farGot ? wonHall : r.floorCleared ? seal ? wonHall : `${hl.name} cleared` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : deep ? (r.floorCleared ? 'The Deep run, all 50 rooms' : record ? `New best: room ${reached}` : r.left ? `Left the Deep run in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1} of 50`) : delve ? (r.floorCleared ? (tutorial ? 'You drove the Breachguard back' : `${FLOORS[depth - 1]} cleared`) : record ? `New best: room ${reached}` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : record ? `New best: ${fmtSec(r.seconds)}` : `You held for ${fmtSec(r.seconds)}`;
+  const lastRead = !practice && delve && !side && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip'), again = !practice && !tutorial && !hall && !lent && canRun(); // v143: Survival too, v146: and the Deep run
   // v97: a loss far below the ask shows one foe, one bar and two buttons; the way back is the cross. The question about the game waits for a better moment.
-  const cross = weak && again, asked = !practice && !weak && !(died && (lost ?? 1) <= 1) && tiles.length <= 6; // v143: nor does it push a rich haul's buttons away
+  const cross = weak && again, asked = !practice && !weak && !(died && (lost ?? 1) <= 1) && tiles.length <= 6 && !deep; // v143: nor does it push a rich haul's buttons away
   // v86: two lines at the most. What was won and what opened comes first, the story and the reminders after it.
   const notes = [
     practice ? 'Practice run, no rewards.' : '',
@@ -1697,7 +1699,6 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     !practice && delve && !side && !heard ? () => nightNote(h, depth, reached, tutorial) : '', // v53: the night this floor fell. It is told once, so it is asked for only when a line is free
     !practice && delve && !side && r.floorCleared && !tutorial && !S.gifts?.got?.includes(`fc:${depth}`) ? 'A floor gift waits in Gifts.' : '',
     lent ? '' : pay === 0.5 ? 'This run paid half: the first six of a day pay in full.' : pay < 0.5 ? 'This run paid a tenth: the first twelve of a day pay more.' : '',
-    !practice && deep && chest ? 'Two chests wait in the Temple.' : '',
     seasonLine,
   ].reduce<string[]>((out, x) => { const t = out.length < 2 && x ? typeof x === 'function' ? x() : x : ''; return t ? [...out, t] : out; }, []).map(t => `<p class="hr-note ${t.startsWith('Floor') ? 'epic' : ''}">${t}</p>`).join('');
   // v47: the next run starts from here. A clear that opened a floor offers that floor.
@@ -1711,10 +1712,10 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     ${notes}
     ${asked ? askHTML() : ''}
     ${short && !tip ? `<${weak ? 'p' : 'button'} class="near70 up96" ${weak ? '' : 'data-up'}><span>Your power</span>${weak ? '' : '<b>Get stronger</b>'}<i aria-hidden="true"><u style="width:${powNow / powAsk * 100}%"></u></i><em>${powNow} of ${powAsk}</em>${weak ? '' : svg('<path d="M9 6l6 6-6 6"/>', 18)}</${weak ? 'p' : 'button'}>` : ''}
-    ${near && !tip && !short && !weak && delve && !(askDue() && asked) ? `<${near.go ? 'button' : 'p'} class="near70"${near.go ? ' id="hr-near"' : ''}><span>Almost there</span><b>${near.what}</b><i aria-hidden="true"><u style="width:${near.have / near.need * 100}%"></u></i><em>${near.have} of ${near.need}</em>${near.go ? svg('<path d="M9 6l6 6-6 6"/>', 18) : ''}</${near.go ? 'button' : 'p'}>` : ''}
+    ${near && !tip && !short && !weak && delve && !deep && !(askDue() && asked) ? `<${near.go ? 'button' : 'p'} class="near70"${near.go ? ' id="hr-near"' : ''}><span>Almost there</span><b>${near.what}</b><i aria-hidden="true"><u style="width:${near.have / near.need * 100}%"></u></i><em>${near.have} of ${near.need}</em>${near.go ? svg('<path d="M9 6l6 6-6 6"/>', 18) : ''}</${near.go ? 'button' : 'p'}>` : ''}
     ${tip ? `<div class="hr-tip"><p>${tip.text}</p>${tip.tab === 'forge' && ore.length && forgeable ? '' : `<button class="btn teal sm" id="hr-tip">${tip.btn}</button>`}</div>` : ''}
-    <div class="bs-act">${heard ? '<button class="btn primary big" id="hr-heard">Open the chest</button>' : ''}${lastRead ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${hl ? `<button class="btn ${heard ? 'ghost' : 'primary big'}" id="hr-halls">${far ? 'Back to the far side' : 'Back to the halls'}</button>` : ''}${weak ? '<button class="btn primary big" data-up>Get stronger</button>' : ''}${again ? `<button class="btn ${lastRead || heard || weak ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : delve ? 'Run again' : 'Survival again'}<small>${boltIcon(14)}<span>${RUN_COST} energy</span></small></button>` : ''}${cross ? '' : `<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || weak || hl || lastRead || heard ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || weak || hl || lastRead || heard || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div>`}</div>${cross ? `<button class="iconbtn x" id="hr-home" aria-label="Back to the Rift">${svg(ICON.close, 18)}</button>` : ''}</div>`);
-  bindAsk(m); m.querySelector('#hr-halls')?.addEventListener('click', () => { leave('rift'); setTimeout(() => far ? openFar({ n: far }) : openSeason({ week: hall!.week }), 380); }); m.querySelector('#hr-again')?.addEventListener('click', () => { leave('rift'); const hero = S.heroes.find(x => x.id === h.id) ?? h; if (opened) viewDepth = opened; void holdRun(hero, opened || depth, false, false, mode); });
+    <div class="bs-act">${heard ? '<button class="btn primary big" id="hr-heard">Open the chest</button>' : ''}${lastRead ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${hl ? `<button class="btn ${heard ? 'ghost' : 'primary big'}" id="hr-halls">${far ? 'Back to the far side' : 'Back to the halls'}</button>` : ''}${weak ? '<button class="btn primary big" data-up>Get stronger</button>' : ''}${again ? `<button class="btn ${lastRead || heard || weak ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : deep ? 'Deep run again' : delve ? 'Run again' : 'Survival again'}<small>${boltIcon(14)}<span>${RUN_COST} energy</span></small></button>` : ''}${cross ? '' : `<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || weak || hl || lastRead || heard ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || weak || hl || lastRead || heard || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div>`}</div>${cross ? `<button class="iconbtn x" id="hr-home" aria-label="Back to the Rift">${svg(ICON.close, 18)}</button>` : ''}</div>`);
+  bindAsk(m); m.querySelector('#hr-halls')?.addEventListener('click', () => { leave('rift'); setTimeout(() => far ? openFar({ n: far }) : openSeason({ week: hall!.week }), 380); }); m.querySelector('#hr-again')?.addEventListener('click', () => { leave('rift'); const hero = S.heroes.find(x => x.id === h.id) ?? h; if (opened) viewDepth = opened; void holdRun(hero, deep ? Number(S.flags.lastDepth) || 1 : opened || depth, false, false, mode); });
   // The unlock toast waits until the result closes, and shows once.
   const leave = (t: Tab) => { flyLoot(m); closeModal(m); holdingToasts = false; if (t === 'rift') { tab = 'rift'; render(); } else go(t); if (newlyOpen.length) render(); if (cross && refund) toast('Your energy is back. One early fall a day is free.'); };
   m.querySelector('[data-up]')?.addEventListener('click', () => { leave('rift'); setTimeout(() => strongerSheet(depth), 380); });
@@ -1742,11 +1743,11 @@ addEventListener('rf-save-failed', () => toast('This browser is not saving your 
 /** v51: the save as text. With a text it is there to be copied by hand; without one it takes a text in. */
 function saveSheet(out = '') {
   const m = modal(`<div class="panel ec-sheet save51-s"><div class="ec-head"><h2>${out ? 'Your save' : 'Restore a save'}</h2><button class="iconbtn x" data-x aria-label="Close">${svg(ICON.close, 18)}</button></div><div class="ec-body">
-    <label for="sv-t" class="ec-line">${out ? 'Copy all of it, from RF1 to the end. Whoever has this text has your base and its heroes.' : 'Paste the text you copied. It takes the place of the base in this browser, which is then gone.'}</label><textarea id="sv-t" rows="6" spellcheck="false" autocomplete="off" ${out ? 'readonly' : ''}>${out}</textarea>
+    <label for="sv-t" class="ec-line" id="sv-l">${out ? 'Copy all of it, from RF1 to the end. Whoever has this text has your base and its heroes.' : 'Paste the text you copied. It takes the place of the base in this browser, which is then gone.'}</label><textarea id="sv-t" rows="6" spellcheck="false" autocomplete="off" ${out ? 'readonly' : ''}>${out}</textarea>
     <p class="ec-line sv-why" role="alert"></p>${out ? '' : '<button class="btn primary big" data-ok>Restore</button>'}</div></div>`);
   const t = m.querySelector('textarea')!, why = m.querySelector('.sv-why')!; m.querySelector('[data-x]')!.addEventListener('click', () => closeModal(m)); m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') closeModal(m); });
   if (out) t.select(); requestAnimationFrame(() => t.focus({ preventScroll: true }));
-  t.addEventListener('input', () => { const b = m.querySelector<HTMLButtonElement>('[data-ok]'); why.textContent = ''; if (b) { delete b.dataset.sure; b.textContent = 'Restore'; } });
+  t.addEventListener('input', () => { const b = m.querySelector<HTMLButtonElement>('[data-ok]'); why.textContent = ''; const p = out ? undefined : peekSave(t.value); if (p) m.querySelector('#sv-l')!.textContent = `This save has ${p.heroes} heroes, Keep level ${p.keep} and ${p.gold.toLocaleString('en')} gold. It replaces the base in this browser.`; if (b) { delete b.dataset.sure; b.textContent = 'Restore'; } });
   m.querySelector<HTMLButtonElement>('[data-ok]')?.addEventListener('click', e => { const b = e.currentTarget as HTMLButtonElement; if (!t.value.trim()) { why.textContent = 'Paste a save first.'; t.focus(); return; }
     if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to replace this base'; return; } const bad = putSave(t.value); if (bad) { why.textContent = bad; delete b.dataset.sure; b.textContent = 'Restore'; return; } location.reload(); });
 }
@@ -1887,7 +1888,7 @@ function forged113({ els, sure, ore, pinch, dice }: Strike, quality: number) {
   save(); render();
   // v47: the button puts the piece on the hero right here when it makes them stronger; else it only shows the way
   const it = S.items.find(i => i.id === made)!, who = gearHero(), cur = who && wornIn(who, rec.slot), up = who && canWear(it, who) ? itemPower(it) - (cur ? itemPower(cur) : 0) : 0;
-  const m = modal(forgedHtml({ equip: up > 0 ? { label: `Equip on ${who.name.split(',')[0]}`, gain: up } : undefined, icon: rec.icon, name: rec.name, rarity, slot: slotName(rec.slot), quality, power: it.power, best, head: serial ? `Legendary number ${serial}` : lucky ? 'One rarity better' : first ? 'New in your Book' : 'Forged' }, itemImg)); m.classList.add('fgr-m');
+  const m = modal(forgedHtml({ equip: up > 0 ? { label: `Equip on ${who.name.split(',')[0]}`, gain: up, /* v152: a stronger free one lies in the bag */ weak: itemPower(bagBest(who, rec.slot) ?? it) > itemPower(it) } : undefined, icon: rec.icon, name: rec.name, rarity, slot: slotName(rec.slot), quality, power: it.power, best, head: serial ? `Legendary number ${serial}` : lucky ? 'One rarity better' : first ? 'New in your Book' : 'Forged' }, itemImg)); m.classList.add('fgr-m');
   playForged(m, () => { sfx(serial || first ? 'epic' : 'good'); buzz(serial || first ? [30, 40, 60] : 25); if (serial || first) fx.then(f => f.burst(m.querySelector('.fgr-art') as HTMLElement, serial ? 0xffd166 : 0x4fd6c8)).catch(() => {}); });
   m.querySelector('#ok')!.addEventListener('click', () => {
     closeModal(m); if (up <= 0) { go('squad'); return; }
@@ -2108,12 +2109,13 @@ function gearPicker(hid: string, slot: string) {
   };
   const rest = free.filter(x => x !== worn);
   const m = modal(`<div class="panel picker"><button class="iconbtn x" id="ok" aria-label="Close">${svg(ICON.close, 18)}</button><h2>${SlotName(slot)} for ${who.name.split(',')[0]}</h2>
-    ${worn ? `<div class="pk-now" style="--rc:${RARITY_COLOR[worn.rarity]}">${itemImg(worn.icon, 'eq-ic')}<span><small>Worn now</small><b>${worn.name}${worn.serial ? ' #' + worn.serial : ''}</b><small>+${itemPower(worn)} power, ${kindName(worn.rarity, worn.slot)}</small>${perkOf(worn) ? `<small class="pk-perk">${perkOf(worn)!.text}</small>` : ''}</span><button class="btn sm" data-pick="">Take off</button></div>` : ''}
+    ${worn ? `<div class="pk-now" style="--rc:${RARITY_COLOR[worn.rarity]}"><button class="pk-open" data-open147 aria-label="Open ${worn.name}">${itemImg(worn.icon, 'eq-ic')}<span><small>Worn now</small><b>${worn.name}${worn.serial ? ' #' + worn.serial : ''}</b><small>+${itemPower(worn)} power, ${kindName(worn.rarity, worn.slot)}</small>${perkOf(worn) ? `<small class="pk-perk">${perkOf(worn)!.text}</small>` : ''}</span>${svg('<path d="M9 5l7 7-7 7"/>', 20)}</button></div>` : ''}
     ${rest.length ? `<div class="pick-list">${rest.map(row).join('')}</div>` : `<p class="muted">${worn ? `No other ${slotName(slot)} fits ${who.name.split(',')[0]} yet.` : `No ${slotName(slot)} yet.`} Forge one: the Book shows which mixes make ${slot === 'armor' ? 'armour' : 'a ' + slot}.</p>`}</div>`);
   m.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach(b => b.onclick = () => {
-    const it = S.items.find(x => x.id === b.dataset.pick); if (it) equip(who, it); else delete kit(who)[slot];
+    const it = S.items.find(x => x.id === b.dataset.pick); if (it) equip(who, it);
     closeModal(m); save(); sfx('equip'); render();
   });
+  m.querySelector('[data-open147]')?.addEventListener('click', () => { closeModal(m); sfx('tap'); void import('./inventory').then(x => setTimeout(() => x.openItem(worn!.id), 240)); });
   m.querySelector('#ok')!.addEventListener('click', () => closeModal(m));
 }
 // v16: Heroes and Inventory grids with the hero card (heroes-grid.ts, inventory.ts).

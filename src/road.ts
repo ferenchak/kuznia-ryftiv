@@ -57,7 +57,7 @@ export const roadHome = () => { tale().roads++; };
 
 const ODDS = (p: number, need: number) => (p >= need ? 1 : (p / need) * 0.6);
 export interface Asked { eff: Effect; text: string; win: boolean; choice: Choice; ally?: number }
-interface Dep { modal(html: string): HTMLElement; closeModal(m: HTMLElement): void; power: number; has(c: HeroClass): boolean; quick?: boolean; /** the decision is made: settle and save */ done(a: Asked): void; /** the sheet has gone */ after(): void; sound(win: boolean): void }
+interface Dep { modal(html: string): HTMLElement; closeModal(m: HTMLElement): void; power: number; has(c: HeroClass): boolean; quick?: boolean; /** nobody waits behind the event: the end of the story goes to `after` */ straight?: boolean; /** the decision is made: settle and save */ done(a: Asked): void; /** the sheet has gone */ after(story?: string): void; sound(win: boolean): void }
 /** What the effect means in plain words. A raid that is already home pays in ore for lost time. */
 export function gainsOf(e: Effect, quick: boolean, ally?: number): string[] {
   const n = quick ? roadOre(e) : e.loot ?? 0;
@@ -81,6 +81,7 @@ export function askRoad(ev: Encounter, d: Dep) {
       return `<button class="choice" data-ch="${i}" ${noHero || poor ? 'disabled' : ''}><span>${c.label}</span><span class="rd-row" ${told ? `role="img" aria-label="${told}${risk < 100 ? `. ${risk}%` : c.cost ? `. Costs ${c.cost} gold` : ''}"` : ''}>${wins}${tag}</span></button>`; }).join('')}</div></div></div>`);
   let settled = false;
   const shut = () => { d.closeModal(m); d.after(); };
+  /* v149: a raid that goes straight home tells the end of the story on the sheet of its haul: the gain is said once, with one button */
   m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape' && (settled || d.quick)) shut(); });
   if (d.quick) { const x = document.createElement('button'); x.className = 'btn ghost rd53-later'; x.textContent = 'Decide later'; x.onclick = shut; m.querySelector('.choices')!.append(x); }
   m.querySelectorAll<HTMLButtonElement>('[data-ch]').forEach(b => b.onclick = () => {
@@ -91,6 +92,7 @@ export function askRoad(ev: Encounter, d: Dep) {
     const left = LEAVES[`${ev.id}:${i}${win ? '' : ':fail'}`]; if (left?.mark && t.marks[left.mark] === undefined) t.marks[left.mark] = t.roads; for (const [k, n] of Object.entries(left?.trust ?? {}) as [RivalId, number][]) addTrust(k, n);
     if (ally !== undefined) addTrust(allyOf(ally).id, 1); if (left?.log) note('road', undefined, { text: left.log });
     track('raid_event_choice', { event: ev.id, choice: i, win }); d.done({ eff, text, win, choice: c, ally }); save(); d.sound(win);
+    if (d.straight && ally === undefined) { d.closeModal(m); d.after(text); return; }
     const gains = gainsOf(eff, !!d.quick, ally);
     m.querySelector('.enc-body')!.innerHTML = `<h2>${win ? ev.title : 'It went wrong'}</h2><p role="status">${text}</p>${ally !== undefined ? `<p class="rd53-ally">${sealOf(allyOf(ally).id, 40)}<span><b>${allyOf(ally).guild}</b>${RIVALS[allyOf(ally).id].lead} sent them.</span></p>` : ''}
       ${gains.length ? `<div class="gains">${gains.map((g, k) => `<span style="--i:${k}">${g}</span>`).join('')}</div>` : ''}<button class="btn primary big" data-go>Continue</button>`;

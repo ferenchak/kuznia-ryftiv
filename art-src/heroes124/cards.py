@@ -10,11 +10,13 @@ import os, re, sys, cv2, numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 P = HERE + '/../../'; D = P + 'public/img/v47/h/'
-F = dict(hnat=(554, 172, 258), ostap=(556, 352, 250), zoryana=(526, 218, 255), sava=(545, 292, 262), ivo=(540, 146, 258), taras=(538, 226, 230), yevka=(511, 156, 262), stepan=(543, 285, 235), halyna=(542, 172, 225), kael=(561, 232, 250))
+F = dict(hnat=(554, 172, 258), ostap=(556, 352, 250), zoryana=(526, 218, 255), sava=(545, 292, 262), ivo=(540, 146, 258), taras=(538, 226, 230), yevka=(511, 156, 262), stepan=(543, 285, 235), halyna=(542, 172, 225), kael=(561, 232, 250), orysia=(522, 142, 235), vixen=(449, 212, 290))
 # the small machine that flies beside three of them (mate-<hid>.webp, from the old cards): its middle in the painter's file, and its size
 MATE = dict(sava=(255, 250, .95), ivo=(250, 170, 1.05), taras=(300, 190, 1.35))
 
-SEED = dict(sava=[(881, 480)], hnat=[(808, 507), (289, 480)], ostap=[(403, 640), (773, 350)], zoryana=[(379, 561), (664, 538)], ivo=[(347, 523)], taras=[(257, 685)], stepan=[(470, 1029), (506, 392)], halyna=[(280, 267), (428, 481)], kael=[(445, 248)])  # thin gaps, by hand
+SEED = dict(sava=[(881, 480)], hnat=[(808, 507), (289, 480)], ostap=[(403, 640), (773, 350)], zoryana=[(379, 561), (664, 538)], ivo=[(347, 523)], taras=[(257, 685)], stepan=[(470, 1029), (506, 392)], halyna=[(280, 267), (428, 481)], kael=[(445, 248)], orysia=[(791, 672), (400, 660), (795, 687), (859, 787)], vixen=[(790, 676), (688, 794), (755, 772), (790, 802), (577, 549), (548, 998), (545, 290), (838, 750)])  # thin gaps, by hand
+
+EDGE = dict(orysia=36, vixen=36)  # air beside a weapon that would touch the border
 
 
 def cut(im, seeds=()):
@@ -33,8 +35,12 @@ def cut(im, seeds=()):
         if bg_light and st[i, 4] > 30 and (lab == i).sum() < H * W / 20:
             it = lab == i; back |= (np.abs(im - np.median(im[it], 0)).max(-1) < 9) & (cv2.dilate(it.astype(np.uint8), np.ones((11, 11))) > 0)
     for sx, sy in seeds:  # a sliver too thin for that: everything joined to the point that is as light as it
-        n, lab = cv2.connectedComponents((np.abs(im - im[sy - 1:sy + 2, sx - 1:sx + 2].mean((0, 1))).max(-1) < 16).astype(np.uint8) * ~back, connectivity=4); it = lab == lab[sy, sx]; print('  sliver', it.sum())
+        for near in (16, 11):  # on the dark ground a sliver may run into dark steel: then only what is closer to it
+            n, lab = cv2.connectedComponents((np.abs(im - im[sy - 1:sy + 2, sx - 1:sx + 2].mean((0, 1))).max(-1) < near).astype(np.uint8) * ~back, connectivity=4); it = lab == lab[sy, sx]
+            if bg_light or it.sum() < 4000: break
+        print('  sliver', it.sum())
         if lab[sy, sx] and it.sum() < 40000: back |= it
+    if not bg_light: back = (cv2.GaussianBlur((d < 13).astype(np.float32) * cv2.dilate(back.astype(np.uint8), np.ones((5, 5))) , (0, 0), 1.6) > .42) | (cv2.GaussianBlur(back.astype(np.float32), (0, 0), 1.6) > .45)  # a clean line: the grain of the dark ground left teeth
     a = cv2.GaussianBlur(cv2.erode((~back).astype(np.uint8), np.ones((3, 3)), iterations=2).astype(np.float32), (0, 0), 1.1)
     n, lab, st, _ = cv2.connectedComponentsWithStats((a > .5).astype(np.uint8)); a *= cv2.dilate(np.isin(lab, [i for i in range(1, n) if st[i, 4] > H * W * 4e-4]).astype(np.uint8), np.ones((7, 7)))
     col = np.clip((im - A @ c * (1 - a[..., None])) / np.maximum(a[..., None], .05), 0, 255); return np.dstack([col, a * 255]).astype(np.uint8)
@@ -45,11 +51,11 @@ def put(k, src):
     if k in MATE:
         x, y, z = MATE[k]; m = Image.open(f'{HERE}/mate-{k}.webp').convert('RGBA'); m = m.resize((round(m.width * z), round(m.height * z)), Image.LANCZOS); t = Image.fromarray(a); t.alpha_composite(m, (x - m.width // 2, y - m.height // 2)); a = np.asarray(t)
     ys, xs = np.where(a[..., 3] > 40); y0, y1 = ys.min(), ys.max() + 1; H = y1 - y0
-    foot = np.where((a[y1 - int(H * .12):y1, :, 3] > 40).any(0))[0]; cx = int(round((foot.min() + foot.max()) / 2)); half = max(cx - xs.min(), xs.max() + 1 - cx) + 2
-    pic = Image.fromarray(a); big = pic.crop((cx - half, y0, cx + half, y1)); q = 1180 / H; big = big.resize((round(big.width * q), round(H * q)), Image.LANCZOS)
-    b = pic.crop((xs.min(), y0, xs.max() + 1, y1)); fw = max(b.width, round(H * .75)); off = (fw - b.width) // 2; t = Image.new('RGBA', (fw, H)); t.paste(b, (off, 0)); sm = t.resize((round(fw * 560 / H), 560), Image.LANCZOS)
+    foot = np.where((a[y1 - int(H * .12):y1, :, 3] > 40).any(0))[0]; cx = int(round((foot.min() + foot.max()) / 2)); half = max(cx - xs.min(), xs.max() + 1 - cx) + EDGE.get(k, 2)
+    pic = Image.fromarray(np.pad(a, ((0, 0), (300, 300), (0, 0)))); xs = xs + 300; cx += 300; big = pic.crop((cx - half, y0, cx + half, y1)); q = 1180 / H; big = big.resize((round(big.width * q), round(H * q)), Image.LANCZOS)
+    b = pic.crop((xs.min(), y0, xs.max() + 1, y1)); fw = max(b.width + EDGE.get(k, 0) * 2, round(H * .75)); off = (fw - b.width) // 2; t = Image.new('RGBA', (fw, H)); t.paste(b, (off, 0)); sm = t.resize((round(fw * 560 / H), 560), Image.LANCZOS)
     big.save(f'{D}{k}.webp', quality=90, alpha_quality=92, method=6); sm.save(f'{D}{k}-sm.webp', quality=86, alpha_quality=90, method=6)
-    x, y, s = F[k]
+    x, y, s = F[k]; x += 300
     v = [(x - cx + half) / (2 * half), (y - y0) / H, s / H, (x - xs.min() + off) / fw, (y - y0) / H, s / H]
     swap(P + 'src/castpaint.ts', r'\b%s: \[[^\]]+\]' % k, f"{k}: [{', '.join(str(round(float(n), 3)) for n in v)}]"); z = 320 / fw
     swap(HERE + '/../heroes47/faces.py', r'\b%s=\([^)]+\)' % k, f'{k}=({round((x - xs.min() + off) * z)},{round((y - y0) * z)},{round(s * z)})'); print(k, big.size, sm.size, [round(float(n), 3) for n in v])

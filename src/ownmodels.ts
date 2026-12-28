@@ -40,6 +40,10 @@ export interface OwnModel {
   eyes?: { y: number; z: number; x: number; r: number; color: number };
   /** v142: what the other hand holds up while one hand works the gun: the file of a small plate with a bar for the fist */
   off?: string;
+  /** v145: where that hand holds it: forward, across (minus: to the hero's left), up from the shoulders, in arm lengths */
+  offAt?: [number, number, number];
+  /** where the hand with a pistol rests while standing (forward, to the side, up; in arm lengths) */
+  hip?: [number, number, number];
   /** something carried on the back: its file, height (the body is 2 high) and where its middle hangs from the upper spine */
   back?: { file: string; height: number; y: number; z: number; tilt: number };
 }
@@ -68,10 +72,15 @@ export const OWN: Record<string, OwnModel> = {
   yevka: { weapon: 'yevka-hammer', run: 1.12, fist: { r: [0.09, 0.98, 0.16, 0.6, 0, -1.1, 0.5] } },
   taras: { weapon: 'taras-hammer', run: 1.08, out: 0.18, fist: { r: [0.84, 0.31, -0.45, 0.6, 0, -0.35] } },
   bohdan: { weapon: 'bohdan-mace', run: 1.3, one: true, out: 0.22, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v139: Gorhak's body with the helm, the paint and the finials of Belthar's card (art-src/heroes139/bohdan.py)
+  halyna: { weapon: 'halyna-mace', run: 1.25, one: true, out: 0.22, fist: { r: [0.09, 0.98, 0.16, 0.6] } }, // v144: Brunna's rig with the face, the hair and the paint of Halanor's card (art-src/heroes139/kit.py)
+  stepan: { weapon: 'stepan-mace', run: 1.25, one: true, out: 0.26, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v144: Gorhak's body, broad, with the beard, the collar and the gear of Gromdin's card (art-src/heroes139/kit.py)
   myron: { weapon: 'myron-blaster', run: 1.25, one: true, off: 'myron-tablet', fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } },
+  mia: { weapon: 'mia-crystal', run: 1.3, one: true, off: 'mia-tablet', offAt: [0.6, -0.86, -0.6], fist: { r: [0.09, 0.98, 0.16, 0.6] } }, // v145: Brunna's rig, slimmer, with the face, the leather and the spire of Miael's card; the crystal is levelled like a gun
+  vira: { weapon: 'vira-sceptre', run: 1.3, one: true, off: 'vira-page', offAt: [0.62, -0.94, -0.58], fist: { r: [0.09, 0.98, 0.16, 0.6] } }, // v145: the same rig with the face, the bob, the flask and the cables of Viriel's card
   yarko: { weapon: 'yarko-harpoon', run: 1.15, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v142: the same body, Skarn's helm, leather and harpoon gun (art-src/heroes139/kit.py)
   vovk: { weapon: 'vovk-bow', run: 1.25, clear: 0.55, low: 0.12, draw: [0.2, 0.84], fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v137: Gorhak's own body from Tripo, the rig made here
   bila: { weapon: 'bila-bow', run: 1.3, clear: 0.5, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v137: Strixa's own body from Tripo, the rig made here (heroes130/rig.py)
+  orysia: { weapon: 'orysia-pistol', run: 1.3, one: true, off: 'orysia-lantern', offAt: [0.3, -0.52, -0.84], hip: [0.2, 0.74, -0.68], fist: { r: [0.7, 0.64, -0.32, 0.6], l: [0.7, 0.64, -0.32, 0.6] } }, // v149: Danael's slim body with a head, a tabard and gloves of her own (art-src/heroes139/orysia.py)
   danka: { weapon: 'danka-harpoon', run: 1.2, one: true, prop: true, strike: 0.14, fist: { r: [0.7, 0.64, -0.32, 0.6], l: [-0.88, 0, 0.48] } },
   ivo: { weapon: 'ivo-axe', run: 1.12, bend: 0.35, strike: 0.1, fist: { r: [0.61, -0.07, 0.79, 0.6], l: [-0.95, -0.12, 0.28, 0.6] } },
   nyx: { weapon: 'nyx-staff', run: 1.2, eyes: { y: 0.07, z: 0.13, x: 0.035, r: 0.014, color: 0x7ff6ff } },
@@ -80,8 +89,10 @@ export const OWN: Record<string, OwnModel> = {
 export interface Gear { weapon: string; shield?: string; /** their sizes in a run */ run: number; runShield?: number; /** v129: carried across the body and struck from the hip, both hands on it (see OwnModel) */ two?: boolean }
 export const GEAR: Record<string, Gear> = {
   bohdan: { weapon: 'bohdan-mace', shield: 'bohdan-shield', run: 1.3, runShield: 1 },
+  halyna: { weapon: 'halyna-mace', shield: 'halyna-shield', run: 1.25, runShield: 1 },
+  stepan: { weapon: 'stepan-mace', shield: 'stepan-shield', run: 1.25, runShield: 1 },
 }; // the maces, shields and the syringe of the others wait in git, commit 0dddc6a, until those heroes have bodies of their own
 /** Raise it when a file in public/models changes: the browsers keep them for long. */
-export const OWN_V = 15;
+export const OWN_V = 18;
 /** v78: the hero stands a little larger than the room's scale, so the eye finds him; what can hit him has not grown. */
 export const HERO_K = 1.15;

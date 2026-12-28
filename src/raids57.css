@@ -43,3 +43,11 @@
 
 @media (max-width: 599px), (max-height: 500px) { .r57 .r57-pin[data-rift="rust"] { top: 82% !important; } .r57 .r57-pin[data-rift="prism"] { top: 52% !important; left: 24% !important; } }
 @media (max-height: 500px) { .r57-haul .haul-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } .r57-haul > .btn.big { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 0 0 12px #161b28; } }
+/* v149: on a phone on its side the land's card starts beside the page's name, so its heroes' power stands above the button */
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .r57-head p { display: none; } .r57 > .r57-two:first-child .r57-panel { margin-top: -56px; } }
+/* v152: the smallest phones on their side. The land keeps one line for its name, the button one line for its press, and the three lands on the left of the map stand apart. */
+@media (max-height: 500px) and (max-width: 720px) and (min-aspect-ratio: 1/1) {
+  .r57 .r57-name.r57-name h2 { font-size: 19px; white-space: nowrap; } .r57 .r57-go .btn.big { min-height: 48px; } .r57 .r57-go .btn.big[id="r57-send"] small { display: none; }
+  .r57 .r57-pin[data-rift="bell"] { left: 12% !important; top: 20% !important; } .r57 .r57-pin[data-rift="prism"] { left: 28% !important; top: 53% !important; } .r57 .r57-pin[data-rift="rust"] { left: 11% !important; top: 82% !important; }
+  .r57 .r57-pin[data-rift="hollow"] { left: 42% !important; }
+}

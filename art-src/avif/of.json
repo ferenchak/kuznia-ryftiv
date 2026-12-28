@@ -832,7 +832,7 @@ true
 true
 ],
 "v47/h/mia.webp": [
-"43e29314ea30",
+"2850ddf2c507",
 true
 ],
 "v47/h/mykyta.webp": [
@@ -856,7 +856,7 @@ true
 true
 ],
 "v47/h/orysia.webp": [
-"db5d0a578751",
+"b1ca62ced874",
 true
 ],
 "v47/h/ostap.webp": [
@@ -876,7 +876,7 @@ true
 true
 ],
 "v47/h/stepan.webp": [
-"21c11b98f6d1",
+"0395c2002423",
 true
 ],
 "v47/h/svit.webp": [
@@ -892,7 +892,7 @@ true
 true
 ],
 "v47/h/vira.webp": [
-"0ff62c390eed",
+"db15f8ecead3",
 true
 ],
 "v47/h/vixen.webp": [
@@ -1060,11 +1060,19 @@ true
 true
 ],
 "v49/foe-22.webp": [
-"85f0fdf77215",
+"ff1345454c56",
 true
 ],
 "v49/foe-24.webp": [
-"b5250df5005a",
+"6777bce0d1d1",
+true
+],
+"v49/foe-25.webp": [
+"5bc2497a67f6",
+true
+],
+"v49/foe-26.webp": [
+"2e1bbfd55dab",
 true
 ],
 "v49/foe-3.webp": [
@@ -1361,6 +1369,10 @@ true
 ],
 "v57/guard-crack.webp": [
 "6e06d5de72c1",
+true
+],
+"v57/guard-engine.webp": [
+"810c1016aaac",
 true
 ],
 "v57/guard-hollow.webp": [

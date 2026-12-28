@@ -278,11 +278,6 @@
  "Giving up uses this fight, takes {0} renown and pays no Laurels. If you fight on and lose, you still get {1} Laurels.": "Arrendersi consuma questo scontro, toglie {0} fama e non paga Allori. Se continui e perdi, ricevi comunque {1} Allori.",
  "Giving up uses this fight and pays no Laurels. If you fight on and lose, you still get {0} Laurels.": "Arrendersi consuma questo scontro e non paga Allori. Se continui e perdi, ricevi comunque {0} Allori.",
  "You gave up, so this fight pays no Laurels.": "Ti sei arreso, quindi questo scontro non paga Allori.",
- "Full pay for {0} more runs today, then half for {1}.": "Paga piena per altre {0} discese oggi, poi metà per {1}.",
- "Full pay for 1 more run today, then half for {0}.": "Paga piena per 1 altra discesa oggi, poi metà per {0}.",
- "Half pay for {0} more runs today, then a tenth.": "Mezza paga per altre {0} discese oggi, poi un decimo.",
- "Half pay for 1 more run today, then a tenth.": "Mezza paga per 1 altra discesa oggi, poi un decimo.",
- "Runs pay a tenth until tomorrow.": "Fino a domani le discese pagano un decimo.",
  "Full pay for {0} more raids today, then a quarter.": "Paga piena per altre {0} incursioni oggi, poi un quarto.",
  "Full pay for 1 more raid today, then a quarter.": "Paga piena per 1 altra incursione oggi, poi un quarto.",
  "Raids pay a quarter until tomorrow.": "Fino a domani le incursioni pagano un quarto.",
@@ -291,11 +286,5 @@
  "Call a new hero from the Hero chest": "Chiama un nuovo eroe dal forziere dell'eroe",
  "Bring back ore and finish two runs": "Riporta minerale e finisci due discese",
  "The Temple is open. A free Hero chest waits there.": "Il Tempio è aperto. Ti aspetta un forziere dell'eroe gratis.",
- "Heroes is open. Train the hero you lead there.": "La pagina Eroi è aperta. Lì addestri l'eroe che guidi.",
- "The Forge is open. It turns your ore into gear.": "La Forgia è aperta. Trasforma il minerale in equipaggiamento.",
- "The arena is open. Five fights a day pay Laurels.": "L'arena è aperta. Cinque scontri al giorno pagano Allori.",
- "Your ore is worth {0}. Common counts 1, Rare 4, Mythic 16.": "Il tuo minerale vale {0}. Comune conta 1, Raro 4, Mitico 16.",
- "Call a new hero from the Hero chest, or play three runs": "Chiama un nuovo eroe dal forziere dell'eroe, o gioca tre discese",
- "It counts as one of today's runs. {0}": "Conta come una delle discese di oggi. {0}",
  "Every run in the Rift takes some. It comes back by itself.": "Ogni discesa nella Frattura ne consuma. Torna da sola."
 }

@@ -4,7 +4,7 @@
 // number, and one press. Whatever used to be a sentence is said only when somebody presses the picture. No story here.
 // main.ts owns the rules and hands over plain data; this file draws it.
 import './goals114.css';
-import { boltIcon, costN, fmtN, redraw, sheet } from './econ';
+import { costN, fmtN, redraw, sheet } from './econ';
 import { sfx } from './sound';
 import type { Goal } from './grow';
 
@@ -12,7 +12,7 @@ export interface DayTask { k: string; /** the whole sentence, for a screen reade
 export interface Day { list: DayTask[]; paid: boolean; ready: boolean; /** what the box holds, as pictures */ prize: string; prizeSay: string; part: string; /** time until the next three, in words */ next: string; swap?: string }
 export interface Prize { at: number; pic: string; /** what it is, in words */ what: string; /** more than one of it */ n?: number; got: boolean; due: boolean }
 /** A bar with its prizes: the week or the month. */
-export interface Bar { k: 'w' | 'm'; title: string; left: string; art: string; face?: boolean; /** pictures of what counts twice */ twice?: string[]; /** no energy */ free?: boolean; /** in place of the button, when it is used up */ done?: string; name: string; say: string; have: number; unit: string; prizes: Prize[]; /** the button; none when there is nothing to press today */ go?: string; goSay?: string }
+export interface Bar { k: 'w' | 'm'; title: string; left: string; art: string; face?: boolean; /** pictures of what counts twice */ twice?: string[]; /** in place of the button, when it is used up */ done?: string; name: string; say: string; have: number; unit: string; prizes: Prize[]; /** the button; none when there is nothing to press today */ go?: string; goSay?: string }
 export interface Goals { day: Day; goal?: Goal; bars: Bar[] }
 export interface Hands { /** a prize of the week or the month */ prize(k: Bar['k'], i: number, at: DOMRect): void; /** the bar's own button */ bar(k: Bar['k']): void;  data(): Goals; take(k: string, at: DOMRect): void; claim(): void; swap(k: string): void; toTask(k: string): void }
 
@@ -31,7 +31,7 @@ function big(g: Goal) {
 function today(d: Day, only: boolean) {
   const done = d.list.filter(t => t.have >= t.need).length;
   return `<section class="go-day">${only && (d.ready || d.paid) ? '' : `<div class="go-h">${only ? '' : '<h3>Today</h3>'}${d.ready || d.paid ? '' : `<span class="go-hp"><i class="gd-box" aria-hidden="true"></i>${d.prize}</span>`}</div>`}
-    <div class="go-three">${d.list.map(t => { const ok = t.have >= t.need;
+    <div class="go-three">${d.list.map(x => { const ok = x.have >= x.need, t = d.ready ? { ...x, due: false } : x; /* v152: all three done is one press, and it pays every part */
     return `<div class="go-one"><button class="go-task${ok ? ' ok' : ''}${t.due ? ' due' : ''}" ${t.due ? `data-due="${t.k}"` : ok ? `data-say="${t.say}"` : `data-task="${t.k}"`} aria-label="${t.say}. ${t.due ? 'Done, take your part' : ok ? 'Done' : `${t.have} of ${t.need}`}"><span class="go-ring" style="--p:${Math.min(1, t.have / t.need)}"><img src="${t.art}" alt="">${ok ? `<i>${TICK}</i>` : ''}</span>
       <b>${t.due ? 'Take' : ok ? 'Done' : `${t.have}/${t.need}`}</b><small>${t.due ? d.part : t.word}</small></button>${d.swap === t.k ? `<button class="go-swap" data-swap="${t.k}" aria-label="Swap one task for another, once a day"><i>${SWAP}</i></button>` : ''}</div>`; }).join('')}
       <button class="go-task go-box${d.ready ? ' due' : ''}${d.paid ? ' ok' : ''}" ${d.ready ? 'data-claim' : `data-say="${d.paid ? 'New tasks tomorrow.' : d.prizeSay}"`} aria-label="${d.paid ? 'Taken today' : `${done} of 3 done. ${d.prizeSay}`}"><i class="gd-box${d.paid ? ' done' : ''}" aria-hidden="true"></i><b>${d.paid ? d.next : `${done}/3`}</b><small>${d.paid ? 'New ones' : 'Prize'}</small></button></div>
@@ -40,10 +40,10 @@ function today(d: Day, only: boolean) {
 /** The bar runs evenly from prize to prize, so a far step does not squeeze the near ones together. */
 const along = (p: Prize[], have: number) => { const i = p.findIndex(x => have < x.at); if (i < 0) return 1; const from = i ? p[i - 1].at : 0; return (i + (have - from) / (p[i].at - from) - .5 * (i ? 1 : (have - from) / (p[i].at - from))) / p.length; };
 function barHTML(b: Bar) {
-  const last = b.prizes[b.prizes.length - 1].at, star = b.k === 'm' ? STAR : '', next = b.prizes.findIndex(p => b.have < p.at);
+  const last = b.prizes[b.prizes.length - 1].at, star = b.k === 'm' ? STAR : '', next = b.prizes.findIndex(p => b.have < p.at), ready = b.prizes.findIndex(p => p.due); // v153: one press takes them all, so the word stands once
   return `<section class="go-bar116 ${b.k}"><div class="go-h"><h3>${b.title}</h3><small>${b.left}</small></div><div class="gb-box">
-    <div class="gb-top"><button class="gb-pic${b.face ? ' face' : ''}" data-say="${b.say}" aria-label="${b.name}. ${b.say}"><img src="${b.art}" alt="" decoding="async"></button><p><b>${b.name}</b><span aria-label="${n(b.have)} of ${n(last)} ${b.unit}">${star}${n(Math.min(b.have, last))}<small>/${n(last)}</small></span>${b.twice ? `<em aria-hidden="true">${b.twice.map(x => `<img src="${x}" alt="">`).join('')}<i>×2</i></em>` : ''}</p>${b.go ? `<button class="btn" data-bar="${b.k}" ${b.goSay ? `aria-label="${b.goSay}"` : ''}>${b.go}${b.free ? `<small>${boltIcon(14)}0</small>` : ''}</button>` : b.done ? `<small class="gb-done">${TICK}${b.done}</small>` : ''}</div>
-    <ol class="gb-road" style="--n:${b.prizes.length}"><i class="gb-line" aria-hidden="true"><i style="width:${(along(b.prizes, b.have) * 100).toFixed(1)}%"></i></i>${b.prizes.map((p, i) => `<li><button class="${p.got ? 'ok' : p.due ? 'due' : i === next ? 'next' : ''}" ${p.due ? `data-prize="${b.k}-${i}"` : `data-say="${p.what}"`} aria-label="${p.what}, ${n(p.at)} ${b.unit}${p.got ? ', taken' : p.due ? ', take it' : ''}"><span class="gb-gift"><img src="${p.pic}" alt="" decoding="async">${p.n && p.n > 1 ? `<em>${p.n}</em>` : ''}</span><b>${p.got ? TICK : p.due ? 'Take' : n(p.at)}</b></button></li>`).join('')}</ol></div></section>`;
+    <div class="gb-top"><button class="gb-pic${b.face ? ' face' : ''}" data-say="${b.say}" aria-label="${b.name}. ${b.say}"><img src="${b.art}" alt="" decoding="async"></button><p><b>${b.name}</b><span aria-label="${n(b.have)} of ${n(last)} ${b.unit}">${star}${n(Math.min(b.have, last))}${b.have >= last ? '' : `<small>/${n(last)}</small>`}</span>${b.twice ? `<em aria-hidden="true">${b.twice.map(x => `<img src="${x}" alt="">`).join('')}<i>×2</i></em>` : ''}</p>${b.go ? `<button class="btn" data-bar="${b.k}" ${b.goSay ? `aria-label="${b.goSay}"` : ''}>${b.go}</button>` : b.done ? `<small class="gb-done">${TICK}${b.done}</small>` : ''}</div>
+    <ol class="gb-road" style="--n:${b.prizes.length}"><i class="gb-line" aria-hidden="true"><i style="width:${(along(b.prizes, b.have) * 100).toFixed(1)}%"></i></i>${b.prizes.map((p, i) => `<li><button class="${p.got ? 'ok' : p.due ? 'due' : i === next ? 'next' : ''}" ${p.due ? `data-prize="${b.k}-${i}"` : `data-say="${p.what}"`} aria-label="${p.what}, ${n(p.at)} ${b.unit}${p.got ? ', taken' : p.due ? ', take it' : ''}"><span class="gb-gift"><img src="${p.pic}" alt="" decoding="async">${p.n && p.n > 1 ? `<em>${p.n}</em>` : ''}</span><b>${p.got ? TICK : i === ready ? 'Take' : n(p.at)}</b></button></li>`).join('')}</ol></div></section>`;
 }
 
 /** `only`: just the three tasks, for the Rift screen. */
