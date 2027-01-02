@@ -127,10 +127,10 @@ def bohdan():
     m.save('bohdan-mace', 60, meta={'tip': [0, 0, c]})
 
 
-def wrap():
+def wrap(c=(66, 44, 36), turn=21, slant=.22):
     """A handle bound with a strip of leather: slanting turns, dark between them."""
-    y, x = np.mgrid[0:256, 0:128].astype(float); t = (y + x * .22) / 21 % 1; r = np.random.default_rng(7).normal(0, 5, (256, 128, 1)); v = .45 + .75 * np.sin(np.pi * np.clip(t * 1.12, 0, 1)) ** .6
-    return Image.fromarray(np.clip(v[..., None] * np.array([66, 44, 36]) + r, 0, 255).astype(np.uint8))
+    y, x = np.mgrid[0:256, 0:128].astype(float); t = (y + x * slant) / turn % 1; r = np.random.default_rng(7).normal(0, 5, (256, 128, 1)); v = .45 + .75 * np.sin(np.pi * np.clip(t * 1.12, 0, 1)) ** .6
+    return Image.fromarray(np.clip(v[..., None] * np.array(c) + r, 0, 255).astype(np.uint8))
 
 
 def lamp():
@@ -461,7 +461,7 @@ def svit():
 
 def alder():
     """Old Alder's staff: a haft bound in leather, a cracked violet stone in four iron claws, an iron foot with one lit ring."""
-    m = Model(dict(wrap=(wrap(), (0, 0, 128, 256), (0, 0, 128, 384)), brass=(worn((150, 108, 54)), (0, 0, 128, 128), (132, 0, 128, 128)), iron=(worn((74, 68, 72), (.1, .9), 4), (0, 0, 128, 128), (264, 0, 128, 256)), gem=(crystal((52, 14, 140), (196, 100, 250), 9), (0, 0, 96, 256), (396, 0, 110, 256)), ring=(Image.new('RGB', (8, 8), (176, 90, 255)), (0, 0, 8, 8), (0, 390, 20, 20))), size=(512, 512)); b = lambda n, w=122, h=122: (n, 6, 6, w, h); hide, brass, iron, gem, ring = b('wrap', 122, 250), b('brass'), b('iron'), ('gem', 2, 2, 94, 254), ('ring', 1, 1, 7, 7)
+    m = Model(dict(wrap=(wrap((58, 46, 54), 128, .5), (0, 0, 128, 256), (0, 0, 128, 384)), brass=(worn((150, 108, 54)), (0, 0, 128, 128), (132, 0, 128, 128)), iron=(worn((74, 68, 72), (.1, .9), 4), (0, 0, 128, 128), (264, 0, 128, 256)), gem=(crystal((52, 14, 140), (196, 100, 250), 9), (0, 0, 96, 256), (396, 0, 110, 256)), ring=(Image.new('RGB', (8, 8), (176, 90, 255)), (0, 0, 8, 8), (0, 390, 20, 20))), size=(512, 512)); b = lambda n, w=122, h=122: (n, 6, 6, w, h); hide, brass, iron, gem, ring = b('wrap', 122, 250), b('brass'), b('iron'), ('gem', 2, 2, 94, 254), ('ring', 1, 1, 7, 7)
     for i in range(12): z = -.92 + i * .1375; m.lathe([[.042, z], [.047, z + .012], [.047, z + .125], [.042, z + .1375]], hide, 14)
     for z, r in ((-.94, .058), (.735, .060), (.90, .074)): m.lathe([[.04, z - .030], [r, z - .024], [r * 1.05, z], [r, z + .024], [.04, z + .030]], brass, 16)
     m.lathe([[0, -1.16], [.040, -1.15], [.060, -1.10], [.062, -1.07]], iron, 14); m.lathe([[.060, -1.07], [.060, -1.05]], ring, 14); m.lathe([[.062, -1.05], [.060, -.96]], iron, 14); m.lathe([[.046, .74], [.050, .90]], iron, 14); m.lathe([[.066, .92], [.085, 1.0], [.070, 1.08], [0, 1.09]], iron, 12)

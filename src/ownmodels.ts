@@ -81,9 +81,9 @@ export const OWN: Record<string, OwnModel> = {
   vovk: { weapon: 'vovk-bow', run: 1.25, clear: 0.55, low: 0.12, draw: [0.2, 0.84], fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v137: Gorhak's own body from Tripo, the rig made here
   bila: { weapon: 'bila-bow', run: 1.3, clear: 0.5, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v137: Strixa's own body from Tripo, the rig made here (heroes130/rig.py)
   orysia: { weapon: 'orysia-pistol', run: 1.3, one: true, off: 'orysia-lantern', offAt: [0.3, -0.52, -0.84], hip: [0.2, 0.74, -0.68], fist: { r: [0.7, 0.64, -0.32, 0.6], l: [0.7, 0.64, -0.32, 0.6] } }, // v149: Danael's slim body with a head, a tabard and gloves of her own (art-src/heroes139/orysia.py)
-  marta: { weapon: 'marta-syringe', run: 1.2, strike: 0.1, carry: 'hammer', two: true, fist: { r: [0.7, 0.64, -0.32, 0.6], l: [-0.11, 0.61, 0.78, 0.6] } }, // v157: Danael's slim body, a diver's helmet with a lit window, a flask on the hip (art-src/heroes139/marta.py)
-  svit: { weapon: 'svit-staff', run: 1.2, carry: 'hammer', low: 0.14, out: 0.2, fist: { r: [-0.18, 0.96, 0.19, 0.6], l: [-0.15, 0.04, 0.99] } }, // v157: Zinael's body, the hood empty, a closed robe, stoles (art-src/heroes139/svit.py)
-  alder: { weapon: 'alder-staff', run: 1.15, carry: 'hammer', low: 0.14, out: 0.2, fist: { r: [-0.18, 0.96, 0.19, 0.6], l: [-0.15, 0.04, 0.99] } }, // v157: the same body, a bearded face, a green coat (art-src/heroes139/alder.py)
+  marta: { weapon: 'marta-syringe', run: 1.2, strike: 0.1, carry: 'hammer', two: true, fist: { r: [0.7, 0.64, -0.32, 0.6], l: [-0.11, 0.61, 0.78, 0.6] } }, // v158: Danael's slim body, a diver's helmet with a lit window, a flask on the hip (art-src/heroes139/marta.py)
+  svit: { weapon: 'svit-staff', run: 1.2, carry: 'hammer', low: 0.14, out: 0.2, fist: { r: [-0.18, 0.96, 0.19, 0.6], l: [-0.15, 0.04, 0.99] } }, // v158: Zinael's body, the hood empty, a closed robe, stoles (art-src/heroes139/svit.py)
+  alder: { weapon: 'alder-staff', run: 1.15, carry: 'hammer', low: 0.14, out: 0.2, fist: { r: [-0.18, 0.96, 0.19, 0.6], l: [-0.15, 0.04, 0.99] } }, // v158: the same body, a bearded face, a green coat (art-src/heroes139/alder.py)
   lesya: { weapon: 'lesya-pen', run: 1.3, one: true, off: 'lesya-tablet', offAt: [0.62, -0.94, -0.58], fist: { r: [0.09, 0.98, 0.16, 0.6] } }, // v153: Brunna's plate, Zinael's hooded head, a cape and the paint of Lethiel's card (art-src/heroes139/lesya.py)
   danka: { weapon: 'danka-harpoon', run: 1.2, one: true, prop: true, strike: 0.14, fist: { r: [0.7, 0.64, -0.32, 0.6], l: [-0.88, 0, 0.48] } },
   ivo: { weapon: 'ivo-axe', run: 1.12, bend: 0.35, strike: 0.1, fist: { r: [0.61, -0.07, 0.79, 0.6], l: [-0.95, -0.12, 0.28, 0.6] } },
@@ -97,6 +97,6 @@ export const GEAR: Record<string, Gear> = {
   stepan: { weapon: 'stepan-mace', shield: 'stepan-shield', run: 1.25, runShield: 1 },
 }; // the maces, shields and the syringe of the others wait in git, commit 0dddc6a, until those heroes have bodies of their own
 /** Raise it when a file in public/models changes: the browsers keep them for long. */
-export const OWN_V = 19;
+export const OWN_V = 20;
 /** v78: the hero stands a little larger than the room's scale, so the eye finds him; what can hit him has not grown. */
 export const HERO_K = 1.15;
