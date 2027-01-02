@@ -17,15 +17,15 @@ HTMLCanvasElement.prototype.getContext = (g => function (k, ...a) { return /webg
 const ch = new MessageChannel(), waits = []; ch.port1.onmessage = () => waits.shift()?.();
 const breathe = () => new Promise(r => { waits.push(r); ch.port2.postMessage(0); });
 
-export async function once({ depth = 1, cls = 'hunter', power, melee = cls === 'smith' || cls === 'warden', endless, take, grace = .65, strong = 1, twist, short }) {
+export async function once({ depth = 1, cls = 'hunter', power, melee = cls === 'smith' || cls === 'warden', endless, take, grace = .65, strong = 1, twist, short, deep }) {
   const [hp, spd, hid] = KIT[cls], tier = depth < 5 ? 0 : depth < 12 ? 1 : depth < 20 ? 2 : 3;
   const h = { hid, name: hid, cls, art: '', tier, power: power ?? needPower(depth) * strong, hpMul: hp, spdMul: spd, sp: POWERS[hid], startHp: 1, atkMul: 1, crit: 0, aspd: 1, mspd: 1, arts: [] };
   try { h.arts = artsOf({ hid, cls, rarity: tier, id: 'x', name: '', base: 1 }) ?? []; } catch { /* older signature */ }
-  delete globalThis.__run; const res = runRift({ hero: h, depth, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, enemyArt: () => '', endless, twist, short }); // twist, short: a hall of the season (src/halls73.ts)
+  delete globalThis.__run; const res = runRift({ hero: h, depth, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, enemyArt: () => '', endless, twist, short, deep }); // twist, short: a hall of the season (src/halls73.ts)
   let out = null; res.then(r => { out = r; });
   while (!globalThis.__run) await breathe(); const R = globalThis.__run, root = document.querySelector('.holdrun'), dt = 1 / 40;
   let think = 0, mx = 0, my = 0, spot = 0, room = -1, guard = 0, late = false, bossT = 0, bossHurt = 0, was = 0, side = 0, sideT = 0;
-  while (!R.done && guard++ < 60 * 40 * 40) {
+  while (!R.done && guard < 60 * 40 * 40) { // v158: only steps of the clock count, not the waits for a card
     const over = root.querySelector('.hr-over');
     if (!over.hidden && over.firstElementChild) {
       skew += 1000; const cards = [...over.querySelectorAll('.hr-card')], walk = over.querySelector('.hr-walk'), heal = over.querySelector('.hr-heal');
@@ -59,7 +59,7 @@ export async function once({ depth = 1, cls = 'hunter', power, melee = cls === '
       if (sideT > 0) { sideT -= .15; bx = side; by *= .5; } else if (R.open) side = 0;
       mx = bx; my = by;
     }
-    const hp0 = R.P.hp; R.joy(mx, my); R.tick(dt); if (R.enemies.some(e => e.d.boss && !e.dead)) { bossT += dt; if (R.P.hp < hp0) bossHurt += (hp0 - R.P.hp) / R.P.max; } if (R.P.hp < hp0 && R.P.hp > 0) R.P.hp += (hp0 - R.P.hp) * grace; if (guard % 400 === 0 || ['treasure'].includes(R.kind) && guard % 20 === 0) await breathe();
+    guard++; const hp0 = R.P.hp; R.joy(mx, my); R.tick(dt); if (R.enemies.some(e => e.d.boss && !e.dead)) { bossT += dt; if (R.P.hp < hp0) bossHurt += (hp0 - R.P.hp) / R.P.max; } if (R.P.hp < hp0 && R.P.hp > 0) R.P.hp += (hp0 - R.P.hp) * grace; if (guard % 400 === 0 || ['treasure'].includes(R.kind) && guard % 20 === 0) await breathe();
   }
   const lvl = R.level; if (!R.done) root.querySelector('#hr-leave')?.click(); for (let i = 0; !out && i < 1e5; i++) await breathe(); frames.length = 0; if (!out) return { rooms: R.room - 1, cleared: false, level: lvl, bossT, bossHurt, secs: 0, picks: [] }; return { rooms: out.rooms, cleared: out.floorCleared, level: lvl, bossT, bossHurt, secs: out.seconds, picks: out.picks };
 }

@@ -577,4 +577,14 @@ def lesya():  # Brunna's plate, Zinael's hooded head, a cape
     exec(open(__file__.rsplit('/', 1)[0] + '/lesya.py').read(), globals())
 
 
+def marta():  # Danael's slim body, a diver's helmet, leather, a flask
+    exec(open(__file__.rsplit('/', 1)[0] + '/marta.py').read(), globals())
+
+
+def svit(): exec(open(__file__.rsplit('/', 1)[0] + '/svit.py').read(), globals())  # Zinael's body in a closed robe, the hood empty
+
+
+def alder(): exec(open(__file__.rsplit('/', 1)[0] + '/alder.py').read(), globals())  # Zinael's body in a green coat, a bearded face
+
+
 globals()[who]()

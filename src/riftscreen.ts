@@ -11,7 +11,7 @@ import { fmtN } from './econ';
 export interface RsChest { id: string; at: number; what: string; /** the same as icons, for the line under the rail */ brings: string; state: 'done' | 'ready' | ''; pos: number }
 export interface RsFloor {
   d: number; name: string; line?: string; /** v50: the star it circles; none until the map is known */ star?: { id: string; name: string }; art: string; best: number; rooms: number; rec: number; fill: number; chests: RsChest[];
-  locked: boolean; /** v51: it pays a chest again today */ again?: boolean; lock: string; // why it is locked, in one sentence
+  locked: boolean; /** v51: it pays a chest again today */ again?: boolean; /** v158: pages of its tale found, of five */ tale?: number; lock: string; // why it is locked, in one sentence
 }
 export interface RsSide { key: string; label: string; aria: string; icon: string; badge?: boolean; ring?: number; ember?: boolean; /** what it is, in a few words */ say?: string; /** v129: what this run mostly brings, as pictures */ pay?: string[] }
 export interface RsModel {
@@ -26,7 +26,7 @@ export interface RsModel {
 }
 export interface RsDeps { svg: (d: string, s?: number) => string; lock: string; bolt: string }
 export interface RsActions {
-  floor(d: number): void; map(d: number): void; start(): void; hero(): void; claim(id: string): void; raise(): void; gear(): void;
+  floor(d: number): void; tale(d: number): void; map(d: number): void; start(): void; hero(): void; claim(id: string): void; raise(): void; gear(): void;
   side(key: string): void; locked(msg: string): void; mountHero(host: HTMLElement): void; art(scope: ParentNode): void;
 }
 
@@ -39,7 +39,7 @@ function info(f: RsFloor) {
 }
 function best(f: RsFloor, first: boolean) {
   const t = f.locked ? '' : first ? 'Ten rooms, a guardian in the last' : f.best >= f.rooms ? `Cleared, ${f.rooms} of ${f.rooms}` : f.best ? `Best ${f.best} of ${f.rooms}` : 'Not entered yet';
-  return t ? `<span class="rs-best">${t}${f.again ? '<b class="rs-again">A chest again today</b>' : ''}</span>` : '';
+  return t ? `<span class="rs-best">${t}${f.again ? '<b class="rs-again">A chest again today</b>' : ''}</span>${f.tale && !first ? `<button type="button" class="rs-tale" data-rs-tale aria-label="The tale of this floor, ${f.tale} of 5 pages found. Read">Tale, ${f.tale} of 5</button>` : ''}` : '';
 }
 // Power against the floor's suggested power: green when it is enough, ember when it is not. The hero is on screen,
 // so the name is only in the label.
@@ -143,6 +143,7 @@ export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) 
     const dp = t.closest<HTMLElement>('[data-rs-deep]'); if (dp) { show(+dp.dataset.rsDeep!); sec.querySelector<HTMLElement>('#rs-start')?.focus({ preventScroll: true }); return; }
     const ch = t.closest<HTMLElement>('[data-ms]'); if (ch) { if (ch.classList.contains('ready')) a.claim(ch.dataset.ms!); else { const c = f.chests.find(x => x.id === ch.dataset.ms), ln = sec.querySelector('.rs-cl'); if (c && ln) { ln.outerHTML = chestLine(f, c); sec.querySelector('.rs-cl')!.classList.add('asked'); } sec.querySelectorAll('.rs-chest').forEach(x => x.classList.toggle('sel', x === ch)); } return; }
     if (t.closest('[data-rs-raise]')) { a.raise(); return; }
+    if (t.closest('[data-rs-tale]')) { a.tale(f.d); return; }
     if (t.closest('[data-rs-map]')) { a.map(f.d); return; }
     if (t.closest('[data-rs-gear]')) { a.gear(); return; }
     if (t.closest('[data-rs-more]')) { moreSheet(m, a); return; }

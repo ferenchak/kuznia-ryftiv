@@ -262,7 +262,7 @@ function outcome(r: Squad, won: boolean, gaveUp: boolean) {
 function fightResult(won: boolean, x: Outcome, dep: ArenaDeps, gaveUp = false, deeds: Deed[] = [], us: Entry[] = []) {
   // v96: who carried the fight, by face: the most damage, the most blows held, the most health kept in the squad. A lost fight says what gave way.
   const mine = five(), squad = us.map(e => mine.find(h => h.hid === e.hid && h.name === e.name) ?? e as unknown as CHero), best = ([['dealt', 'Most damage', roleMark('hunter')], ['took', 'Held the most', roleMark('warden')], ['saved', 'Saved the most', roleMark('medic')]] as [keyof Deed, string, string][])
-    .map(([k, say, pic]) => { const i = deeds.reduce((a, x, n) => x[k] > (deeds[a]?.[k] ?? 0) ? n : a, 0); return { say, pic, h: squad[i], n: deeds[i]?.[k] ?? 0 }; }).filter(x => x.h && x.n > 0);
+    .map(([k, say, pic]) => { const i = deeds.reduce((a, x, n) => x[k] > (deeds[a]?.[k] ?? 0) ? n : a, 0); return { say, pic, h: squad[i], n: deeds[i]?.[k] ?? 0 }; }).filter(x => x.h && x.n > 0).filter((x, i, l) => l.findIndex(y => y.h === x.h) === i); // v157: one who did it all stands there once
   const front = deeds.slice(0, 2).every(x => x.fell > 0) && deeds.slice(2).some(x => !x.fell || x.fell > Math.max(deeds[0].fell, deeds[1].fell));
   const swap = !won && !gaveUp && front && canArrange(); // v141: the advice and the button say the same: one press sets the row right
   const { a, d, gifts, now, up } = x, left = FIGHTS - a.fights;

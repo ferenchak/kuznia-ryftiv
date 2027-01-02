@@ -13,19 +13,19 @@ const list: Point[] = [];
 /** Points in the order of their importance: the first one in sight is shown. */
 export const points = (...p: Point[]) => { list.push(...p); };
 
-const IDLE = 2200; let last = Date.now(), el: HTMLElement | null = null, at: HTMLElement | null = null, id = '', raf = 0, told = 0;
+const IDLE = 2200; let last = Date.now(), el: HTMLElement | null = null, at: HTMLElement | null = null, id = '', sel = '', raf = 0, told = 0;
 const key = (i: string) => `h91-${i}`, seen = (i: string) => +(G.S.flags[key(i)] ?? 0);
 const inSight = (b: HTMLElement) => { const r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; if (!r.width || x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false; const t = document.elementFromPoint(x, y); return !!t && (b === t || b.contains(t)); };
 function hide() { cancelAnimationFrame(raf); el?.remove(); el = at = null; }
 function follow() { if (!el || !at) return; const r = at.getBoundingClientRect(); if (!at.isConnected || !r.width) { hide(); return; } el.style.transform = `translate(${Math.round(r.x + r.width * (r.width > 160 ? 0.72 : 0.5))}px, ${Math.round(r.y + r.height * 0.55)}px)`; raf = requestAnimationFrame(follow); }
 function look() {
   if (document.hidden || !G.S?.flags.hands) return;
-  if (at) { if (!at.isConnected || !inSight(at)) hide(); return; }
+  if (at) { if (!at.isConnected || !at.matches(sel) || (at as HTMLButtonElement).disabled || !inSight(at)) hide(); /* v157: a fighter whose power went off, or who fell, is pointed at no more */ return; }
   if (Date.now() - last < IDLE || document.querySelector('.holdrun, .story-play')) return;
   const ring = !!document.querySelector('.b5');
   for (const p of list) { if (ring !== (p.in === '.b5') || seen(p.id) >= (p.max ?? 3) || p.ok && !p.ok()) continue;
     const b = [...document.querySelectorAll<HTMLElement>(p.sel)].find(x => !(x as HTMLButtonElement).disabled && x.getAttribute('aria-disabled') !== 'true' && inSight(x)); if (!b) continue;
-    at = b; id = p.id; if (told !== last) { told = last; G.S.flags[key(id)] = seen(id) + 1; G.save(); } /* a redraw under the hand is not a second showing */ el = document.createElement('div'); el.className = 'h91-at'; el.innerHTML = handHTML('tap'); document.body.append(el); follow(); return; }
+    at = b; id = p.id; sel = p.sel; if (told !== last) { told = last; G.S.flags[key(id)] = seen(id) + 1; G.save(); } /* a redraw under the hand is not a second showing */ el = document.createElement('div'); el.className = 'h91-at'; el.innerHTML = handHTML('tap'); document.body.append(el); follow(); return; }
 }
 /** Call once at the start. fresh: this base has not been in the Rift yet. */
 export function startHands(fresh: boolean) {

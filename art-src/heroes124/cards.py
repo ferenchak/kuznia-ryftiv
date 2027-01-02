@@ -10,16 +10,20 @@ import os, re, sys, cv2, numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 P = HERE + '/../../'; D = P + 'public/img/v47/h/'
-F = dict(hnat=(554, 172, 258), ostap=(556, 352, 250), zoryana=(526, 218, 255), sava=(545, 292, 262), ivo=(540, 146, 258), taras=(538, 226, 230), yevka=(511, 156, 262), stepan=(543, 285, 235), halyna=(542, 172, 225), kael=(561, 232, 250), orysia=(522, 142, 235), vixen=(449, 212, 290))
+F = dict(hnat=(554, 172, 258), ostap=(556, 352, 250), zoryana=(526, 218, 255), sava=(545, 292, 262), ivo=(540, 146, 258), taras=(538, 226, 230), yevka=(511, 156, 262), stepan=(543, 285, 235), halyna=(542, 172, 225), kael=(561, 232, 250), orysia=(522, 142, 235), vixen=(413, 159, 255))
 # the small machine that flies beside three of them (mate-<hid>.webp, from the old cards): its middle in the painter's file, and its size
 MATE = dict(sava=(255, 250, .95), ivo=(250, 170, 1.05), taras=(300, 190, 1.35))
 
-SEED = dict(sava=[(881, 480)], hnat=[(808, 507), (289, 480)], ostap=[(403, 640), (773, 350)], zoryana=[(379, 561), (664, 538)], ivo=[(347, 523)], taras=[(257, 685)], stepan=[(470, 1029), (506, 392)], halyna=[(280, 267), (428, 481)], kael=[(445, 248)], orysia=[(791, 672), (400, 660), (795, 687), (859, 787)], vixen=[(790, 676), (688, 794), (755, 772), (790, 802), (577, 549), (548, 998), (545, 290), (838, 750)])  # thin gaps, by hand
+SEED = dict(sava=[(881, 480)], hnat=[(808, 507), (289, 480)], ostap=[(403, 640), (773, 350)], zoryana=[(379, 561), (664, 538)], ivo=[(347, 523)], taras=[(257, 685)], stepan=[(470, 1029), (506, 392)], halyna=[(280, 267), (428, 481)], kael=[(445, 248)], orysia=[(791, 672), (400, 660), (795, 687), (859, 787)], vixen=[(519, 460), (476, 840), (322, 809)])  # thin gaps, by hand
+
+# gaps with dark steel round them on the dark ground: only inside these outlines
+GAP = dict(vixen=[[(648, 578), (662, 572), (680, 580), (691, 596), (711, 660), (702, 668), (694, 650), (668, 634), (648, 612)], [(580, 640), (600, 650), (614, 656), (628, 656), (645, 666), (662, 682), (650, 690), (636, 691), (620, 686), (604, 676), (594, 662)], [(596, 672), (612, 686), (634, 695), (654, 693), (668, 684), (680, 690), (694, 697), (690, 700), (664, 708), (634, 710), (622, 700), (612, 692), (604, 684)]])
+GONE = dict(vixen=[[(606, 662), (622, 668), (650, 674), (663, 684), (655, 695), (636, 698), (618, 692), (608, 680)], [(655, 600), (672, 608), (688, 612), (699, 630), (702, 648), (695, 653), (689, 640), (676, 628)]])  # a thin hose and a cord the cutting left in pieces
 
 EDGE = dict(orysia=36, vixen=36)  # air beside a weapon that would touch the border
 
 
-def cut(im, seeds=()):
+def cut(im, seeds=(), gaps=(), gone=()):
     """RGBA. The painter's ground is flat to about 3 levels, and polished steel can be as grey as it: only what is almost
     exactly the ground goes, from the edge of the picture inward and in the gaps under an arm or inside a loop of hose."""
     H, W = im.shape[:2]; y, x = np.mgrid[0:H, 0:W].astype(np.float32); y = y / H - .5; x = x / W - .5; A = np.stack([np.ones_like(x), x, y, x * y, x * x, y * y], -1)
@@ -40,6 +44,8 @@ def cut(im, seeds=()):
             if bg_light or it.sum() < 4000: break
         print('  sliver', it.sum())
         if lab[sy, sx] and it.sum() < 40000: back |= it
+    for g_ in gone: m = np.zeros((H, W), np.uint8); cv2.fillPoly(m, [np.array(g_, np.int32)], 1); back |= m > 0; d = np.where(m > 0, 0, d).astype(np.float32)
+    for g_ in gaps: m = np.zeros((H, W), np.uint8); cv2.fillPoly(m, [np.array(g_, np.int32)], 1); back |= (m > 0) & (cv2.GaussianBlur(d, (0, 0), .8) < 14)
     if not bg_light: back = (cv2.GaussianBlur((d < 13).astype(np.float32) * cv2.dilate(back.astype(np.uint8), np.ones((5, 5))) , (0, 0), 1.6) > .42) | (cv2.GaussianBlur(back.astype(np.float32), (0, 0), 1.6) > .45)  # a clean line: the grain of the dark ground left teeth
     a = cv2.GaussianBlur(cv2.erode((~back).astype(np.uint8), np.ones((3, 3)), iterations=2).astype(np.float32), (0, 0), 1.1)
     n, lab, st, _ = cv2.connectedComponentsWithStats((a > .5).astype(np.uint8)); a *= cv2.dilate(np.isin(lab, [i for i in range(1, n) if st[i, 4] > H * W * 4e-4]).astype(np.uint8), np.ones((7, 7)))
@@ -47,7 +53,7 @@ def cut(im, seeds=()):
 
 
 def put(k, src):
-    im = np.asarray(Image.open(src).convert('RGB')).astype(np.float32); a = cut(im, SEED.get(k, ()))
+    im = np.asarray(Image.open(src).convert('RGB')).astype(np.float32); a = cut(im, SEED.get(k, ()), GAP.get(k, ()), GONE.get(k, ()))
     if k in MATE:
         x, y, z = MATE[k]; m = Image.open(f'{HERE}/mate-{k}.webp').convert('RGBA'); m = m.resize((round(m.width * z), round(m.height * z)), Image.LANCZOS); t = Image.fromarray(a); t.alpha_composite(m, (x - m.width // 2, y - m.height // 2)); a = np.asarray(t)
     ys, xs = np.where(a[..., 3] > 40); y0, y1 = ys.min(), ys.max() + 1; H = y1 - y0
