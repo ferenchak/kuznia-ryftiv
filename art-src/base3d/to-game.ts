@@ -2,7 +2,7 @@
 // The whole base as one 3D scene: a baked mesh, three paintings thrown back onto it from the painter's place, wild land that is
 // cleared by hand, buildings that change yards. No labels and no saves here: town3d.ts has them.
 import * as T from 'three';
-const AT = '/base3d/', V = 2, raw = h => new T.Color().setHex(h, T.LinearSRGBColorSpace);      // colours are ready for the screen as they are
+const AT = '/base3d/', V = 3, raw = h => new T.Color().setHex(h, T.LinearSRGBColorSpace);      // colours are ready for the screen as they are
 
 //HEAD//
 let kept = null;      // the mesh is unpacked once a visit; the renderer comes and goes with every run
@@ -15,7 +15,8 @@ export async function makeBase(stage, opts) {
   const mark = () => opts.moved();
 //LIVE//
   function opened(d) {
-    d.state = 'open'; Object.assign(to, { az: 0, zoom: 1, x: 0, y: d.at[1] + 2 }); const s = spotOf(37 + d.i);      // both new yards come into sight for (const l of lots) if (l.land === d.i) dust(l.c[0], l.c[1], l.z, 2.6, 8); s.set(d.at[0], -d.at[1], Math.max(...d.r) * 1.15, 0);
+    d.state = 'open'; Object.assign(to, { az: 0, zoom: 1, x: 0, y: d.at[1] - 2 }); const s = spotOf(37 + d.i);      /* both new yards come into sight */
+    for (const l of lots) if (l.land === d.i) dust(l.c[0], l.c[1], l.z, 2.6, 8); s.set(d.at[0], -d.at[1], Math.max(...d.r) * 1.15, 0);
     move(1400, k => { s.w = io(k); }, () => { for (let j = 0; j < 9; j++) coverSpot(d, j).w = 0; mark(); });
   }
 //GATES//

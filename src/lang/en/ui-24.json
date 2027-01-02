@@ -44,5 +44,7 @@
  "Five guardians in a row, one every ten rooms, as strong as on floor {0}. The first clear leaves two supply chests. Your best is room {1}.": "runsetup",
  "Five guardians in a row, one every ten rooms, as strong as on floor {0}. The first clear leaves two supply chests.": "runsetup",
  "Clear floor {0}, or reach room {1} there twice, to open floor {2}.": "runsetup",
- "Clear floor {0}, or reach room {1} there twice, to find the far side.": "runsetup"
+ "Clear floor {0}, or reach room {1} there twice, to find the far side.": "runsetup",
+ "Back to the Keep": "Back to the Keep",
+ "See the lower lands": "See the lower lands"
 }

@@ -89,20 +89,25 @@ export function createTown(opts: TownOpts): Town | null {
   /** where the game's own bars begin under this point; the way on must never hide behind them */
   let bars: DOMRect[] = [];
   const floor = (x: number, H: number) => { const r = stage.getBoundingClientRect(); return Math.min(H, ...bars.filter(b => b.top > r.top + H / 2 && b.left < r.left + x + 90 && b.right > r.left + x - 90).map(b => b.top - r.top)); };
-  const rank = (e: HTMLElement) => e.querySelector('.has-take, .btag') ? 3 : e.querySelector('.lockpin') ? 0 : e.querySelector('.tapq') ? 1 : 2;
+  /** one button to the lower lands and back: on a phone they lie under the game's own buttons */
+  const LOW = () => { const d = front() ?? base!.lands[base!.lands.length - 1]; return d.at[1] + (d.state === 'open' ? 3 : 12); }, deep = () => base!.to.y < LOW() + 4 || base!.to.y < -14;
+  const more = document.createElement('button'); more.type = 'button'; more.className = 'b3-more'; more.hidden = true; more.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';
+  more.onclick = () => { const b = base!; Object.assign(b.to, { az: 0, x: 0, zoom: 1, y: deep() ? b.home.y : LOW() }); dirty = true; };
+  const rank = (e: HTMLElement) => e.querySelector('.has-take, .btag') ? 3 : e.dataset.pick === 'land' ? 2.5 : e.querySelector('.lockpin') ? 0 : e.querySelector('.tapq') ? 1 : 2;
   let lastView = '', fixedAt = 0;
   function follow() {
     if (!base || !host) return; const v = base.now, view = [v.x, v.y, v.az, v.el, v.zoom].map(n => n.toFixed(3)).join(), [W, H] = base.size(), t = performance.now();
     if (view === lastView && !dirty) return; const still = view === lastView || t - fixedAt > 220; lastView = view;
     if (dirty) { if (!mv && plots.length && look3() !== shown) draw(); heaps(); } const put: [HTMLElement, number, number][] = [];
-    for (const [key, el] of labels) { const f = mv ? null : footOf(key), q = f && base.screen(...f); el.classList.toggle('off', !q || q[0] < -60 || q[0] > W + 60 || q[1] < 40 || q[1] > H + 60); if (!q) continue; el.style.transform = `translate3d(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px,0)`; if (!el.classList.contains('off')) put.push([el, q[0], q[1]]); }
+    for (const [key, el] of labels) { const f = mv ? null : footOf(key), q = f && base.screen(...f); el.classList.toggle('off', !q || q[0] < -60 || q[0] > W + 60 || q[1] < 40 || q[1] > H + 60); if (!q) continue; if (key === 'land') q[1] = Math.min(q[1], floor(q[0], H) - 30); el.style.transform = `translate3d(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px,0)`; if (!el.classList.contains('off')) put.push([el, q[0], q[1]]); }
     for (const b of signs.children as unknown as (HTMLElement & { at: P3 })[]) { let [x, y] = base.screen(...b.at); if (b.classList.contains('b3-hit') && x > 0 && x < W) x = Math.max(W < 600 ? 96 : 180, Math.min(W - 96, x)); const gone = !b.classList.contains('b3-hit') && (x < 0 || x > W || y < 0 || y > H); if (b.classList.contains('b3-hit')) y = Math.min(y, floor(x, H) - 34); b.style.visibility = gone ? 'hidden' : ''; b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; }
+    { const on = !mv && base.lands[0].state === 'open', up = deep(); more.hidden = !on; if (on) { more.classList.toggle('up', up); more.setAttribute('aria-label', up ? 'Back to the Keep' : 'See the lower lands'); const x = Math.min(W - 34, W / 2 + 256); more.style.transform = `translate(${x.toFixed(0)}px,${(floor(x, H) - 38).toFixed(0)}px) translate(-50%,-50%)`; } }
     if (still) { fixedAt = t; dirty = false; apart(put); } else dirty = true;
   }
   /** a name that would lie over another one or over the game's own buttons becomes its level alone, and then goes; the place still answers a tap */
   function apart(put: [HTMLElement, number, number][]) {
     const old = bars.length; bars = [...document.querySelectorAll<HTMLElement>(BARS)].map(e => e.getBoundingClientRect()).filter(r => r.width); if (old !== bars.length) requestAnimationFrame(() => { dirty = true; });
-    const taken = [...bars, ...[...signs.children].map(e => e.getBoundingClientRect()).filter(r => r.width)];
+    const taken = [...bars, ...[more, ...signs.children].map(e => e.getBoundingClientRect()).filter(r => r.width)];
     const box0 = stage.getBoundingClientRect(), left = Math.max(0, box0.left), W = Math.min(innerWidth, box0.right) - left;
     for (const [el, x, y] of put.sort((a, b) => rank(b[0]) - rank(a[0]) || b[2] - a[2])) {
       el.classList.remove('hid', 'mini', 'sm'); let done = false;
@@ -114,11 +119,12 @@ export function createTown(opts: TownOpts): Town | null {
       }
     }
   }
+  const TICK = 'M5 12.500l4.500 4.500L19 7.500', SWAP = 'M4 9h14l-4-4M20 15H6l4 4', HOME = 'M5 12l7-7 7 7M7.500 11v8h9v-8', DOWN = 'M12 4v14M6 12.500l6 6 6-6';
   const HAMMER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.500 3 21 9l-2.600 3.200-2.600-2.100L7 21l-3.200-2.600 8.800-10.900L10.900 6.200z"/></svg>';
   /** what the wild land and a move ask for: one button on the next heap, one on every yard that can be taken */
   function heaps() {
     const b = base!, want: { at: P3; cls: string; html: string; say: string; run(): void }[] = [];
-    if (mv) for (const l of b.lots) { if (l.i === 3 || shut(l)) continue; const other = [...seat].find(([k, n]) => n === l.i && k !== mv!.key)?.[0]; want.push({ at: [l.c[0], l.c[1], l.z + .4], cls: `b3-yard${l.i === mv.to ? ' on' : l.i === mv.from ? ' from' : other ? ' swap' : ''}`, html: '', say: l.i === mv.from ? 'Where it stands now' : other ? 'Swap places here' : 'Free yard', run: () => choose(l.i) }); }
+    if (mv) for (const l of b.lots) { if (l.i === 3 || shut(l)) continue; const other = [...seat].find(([k, n]) => n === l.i && k !== mv!.key)?.[0] && l.on; want.push({ at: [l.c[0], l.c[1] - 1.1, l.z + .2], cls: `b3-yard${l.i === mv.to ? ' on' : l.i === mv.from ? ' from' : other ? ' swap' : ''}`, html: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${l.i === mv.to ? TICK : l.i === mv.from ? HOME : other ? SWAP : DOWN}"/></svg>`, say: l.i === mv.from ? 'Where it stands now' : other ? 'Swap places here' : 'Free yard', run: () => choose(l.i) }); }
     else { const d = front(); if (d && ours(d) && (d.state === 'shut' || d.state === 'siege')) { const a = b.gate(d.i), hit = d.state === 'siege', left = d.hp ?? b.BLOWS; want.push({ at: [a[0], a[1] - (hit ? 3.2 : 4.6), a[2]], cls: `b3-hit first${hit ? ' go' : ''}`, html: hit ? `${HAMMER}<b>Strike</b><span>${b.BLOWS - left}/${b.BLOWS}</span>` : `${HAMMER}<b>Win the gate</b>`, say: hit ? `Strike the gate, ${left} left` : 'Win the gate', run: () => { b.siege(d.i); dirty = true; } }); } }
     if (!mv) for (const d of b.lands) if (d.state === 'free') { const j = b.next(d.i), a = j < 0 ? null : b.heap(d.i, j); if (a) want.push({ at: [a[0], a[1], a[2] + 3.4], cls: 'b3-hit', html: `${HAMMER}<b>Clear land</b><span>${d.heaps - d.left}/${d.heaps}</span>`, say: `Clear the land, ${d.left} heaps left`, run: () => strike(d.i, b.next(d.i)) }); }
     const old = [...signs.children] as HTMLButtonElement[], had = old.findIndex(e => e === document.activeElement);
@@ -159,7 +165,7 @@ export function createTown(opts: TownOpts): Town | null {
 
   return {
     attach(h) {
-      if (host !== h) { host = h; h.prepend(stage); h.append(signs); h.classList.add('b3d-on'); lastView = '';
+      if (host !== h) { host = h; h.prepend(stage); h.append(signs, more); h.classList.add('b3d-on'); lastView = '';
         h.addEventListener('focusin', e => { const el = (e.target as HTMLElement).closest<HTMLElement>('[data-pick]'), f = el && base && footOf(el.dataset.pick!); if (!f) return; const [x, y] = base!.screen(...f), [W, H] = base!.size(); if (x < 40 || x > W - 40 || y < 80 || y > H - 140) look(f); }); }
       labels = new Map([...h.querySelectorAll<HTMLElement>('[data-pick]')].map(el => [el.dataset.pick!, el])); h.classList.add('ready'); dirty = true;
       for (const ms of [300, 1500]) setTimeout(() => { dirty = true; }, ms); // the names get their final width once their letters and marks are there
@@ -179,7 +185,7 @@ export function createTown(opts: TownOpts): Town | null {
     layoutNow() { return Object.fromEntries([...seat].map(([k, n]) => [k, code(n)])); },
     fixed: key => !bodyOf(key),
     moveSay: 'Tap a plot. A taken one swaps.',
-    dispose() { alive = false; clearTimeout(hold?.timer); base?.dispose(); base = null; stage.remove(); signs.remove(); host?.classList.remove('b3d-on'); host = null; labels.clear(); },
+    dispose() { alive = false; clearTimeout(hold?.timer); base?.dispose(); base = null; stage.remove(); signs.remove(); more.remove(); host?.classList.remove('b3d-on'); host = null; labels.clear(); },
   };
 }
 /** Keep levels that open the wild lands */
