@@ -865,6 +865,12 @@ Same bodies, bones and attacks as v133; better shapes and surfaces, no paid gene
 - A cape follows the legs only a little (weight .22) and bulges back at the knee, or the raised heel goes through it.
 - Her card is still the old one, without the pen in her hand.
 
+## v159: the lamp spider and the abbot's glass
+- Spider (`lampeater()`): legs of four sleeves with bristles, a scythe for the last joint, eight black eyes with a coal in each, teeth inside the fangs, a dome of lit glass under iron tracery in place of the roof that hid the fire from the game's camera.
+- `uDeep` 1.005 is his own look in the shader: glass hot low down and sooty at the crown, fire light (`warm`) and a wet sheen (`wet`) on the shell, rust on the lantern only.
+- Abbot: glass, hands and mask are dark inside and bright along edges and cracks (`cold`), amethyst in place of pink. Two modelled faces (porcelain, ice) were tried and lost to the shard mask with the reviewer.
+- What stands under the floor is no longer drawn as "behind a pillar" (`foe-ghost158`): tips of sunk legs were pale wedges on the stone.
+
 ## v157: the bone serpent and the Slag Marshal
 - Serpent: `spine()` makes a round, swept blade (flat facets looked like glass); `aged(objects, at)` darkens old bone toward its joint, so the grime is in the shape and not in the sheet. Her crown is two open hoops, the upper one glows. In the shader (`uDeep` 1.7) only green parts burn green.
 - Furnace: torso, arms and helm of hero `ostap`: `plate_body.py <ostap.glb> forge-body.npz bend=24 low=.80`, made broad in `furnace()`. The hearth is a real hollow with coals; slag has a dark crust (`lava` in the shader). Its sheet is its own view, sharpened (`go1.sh` in the project files).
