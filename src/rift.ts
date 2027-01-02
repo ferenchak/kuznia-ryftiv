@@ -2014,6 +2014,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
           word(ctx, txt, 0, 0, Math.round((f.crit ? 22 : f.col !== '#fff' ? 19 : 16) * pxK), f.crit ? '#ffc247' : f.col, '#0b0d14', f.crit ? 6 : 5); ctx.restore(); continue;
         }
         if (f.plate && f.text) {
+          if (snapDue && r3) continue; // v157: nor the words over it
           // Screen-sized: 17 px name, 13 px tip (CSS px), held still, fading in and out (no drift).
           const q = scr(f.x, f.y), u = pxK, fade = Math.min(1, f.t / 0.15, (f.life - f.t) / 0.4);
           ctx.save(); if (d3now) ctx.setTransform(1, 0, 0, 1, 0, 0);

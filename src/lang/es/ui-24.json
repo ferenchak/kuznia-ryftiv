@@ -25,6 +25,8 @@
  "Clear the land, {0} heaps left": "Despejar la tierra, quedan {0} montones",
  "Win the gate": "Tomar la puerta",
  "Strike the gate, {0} left": "Golpea la puerta, quedan {0}",
+ "Up to level {0}": "Hasta el nivel {0}",
+ "The Hall of Oaths needs Keep level {0}": "El Salón de juramentos necesita la Fortaleza en nivel {0}",
  "Clear {0}, or reach room {1} there twice ({2} of 2).": "Supera {0} o llega allí dos veces a la sala {1} ({2} de 2).",
  "The page did not load. Check your connection and try again.": "La página no se cargó. Revisa la conexión e inténtalo de nuevo.",
  "Your run was cut off": "Tu incursión se cortó",

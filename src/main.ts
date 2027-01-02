@@ -26,7 +26,7 @@ import { track } from './analytics';
 import { ART, foeArt, heroArt, heroCut, img, itemImg, matImg } from './cards';
 import { photoSrc } from './photos';
 import { climb, initAnswers, rise } from './answer69';
-import { levelHero, showPower } from './levelup69';
+import { hallStep, levelHero, showPower } from './levelup69';
 import { ICON, TABS, TAB_NAME, svg, type Tab } from './icons';
 import { faceImg } from './avatars';
 import { toast, type Gain } from './notices';
@@ -308,7 +308,7 @@ function render() {
     else { const x = t[0] as Gated, p = x === 'forge' ? 'furnace' : x === 'chests' ? 'vault' : ''; if (!(p && tab === 'home' && S.flags.staged)) { if (x === 'forge' || x === 'arena') { S.flags.due103 = x; save(); } else { if (p && S.flags.staged && !placed().includes(p)) { S.flags.placed = [...placed(), p].join(','); save(); } setTimeout(() => toast(x === 'chests' && !canOpenKind('hero') ? 'The Temple is open. Chests are opened there.' : OPENED[x], 'epic', { act: { label: 'Go', run: () => go(x), still: () => tab !== x && lastStep === x } }), 700); } } } }
   if (S.flags.due103 && !holdingToasts) screenSeen();
   if (S.flags.legendGift && !holdingToasts && tab === 'home') { delete S.flags.legendGift; save(); setTimeout(() => toast('Your Legends reached their full Legendary rarity, free. They are a caste of their own now.', 'epic'), 1500); } // v44: once, for saves made before the Legends
-  if (tab === 'home') { startAmbient(); mountTown(); if (!S.flags.townTip) setTimeout(townTip, 1200); }
+  if (tab === 'home') { startAmbient(); mountTown(); }
   if (key) { try { app.querySelector<HTMLElement>(key)?.focus({ preventScroll: true }); } catch { /* selector */ } }
 }
 function renderInner() {
@@ -1032,7 +1032,7 @@ function strongerSheet(depth: number) {
   if (isOpen('squad')) {
     if (wear > 0) steps.push({ w: 1000, icon: svg('<path d="M12 19V6M6 11l6-6 6 6"/>', 20), what: `Wear better gear on ${name}`, gain: `+${wear}`, cost: 'Free', go: { label: 'Equip', run: () => { const was = heroPower(h); autoEquip([h], true); save(); render(); strongerSheet(depth); showPower(h as never, was, document.querySelector('.g38 h2')); } } });
     if (l < lvlCap()) steps.push({ w: S.gold >= c.gold && (S.dust ?? 0) >= c.dust ? 500 : 60, icon: '<i class="dust"></i>', what: `Level ${name} up to ${l + 1}`, gain: `+${growOf(h)}`, cost: `${costN(c.gold)} gold, ${c.dust} dust`, go: S.gold >= c.gold && (S.dust ?? 0) >= c.dust ? { label: 'Level up', run: () => { const was = heroPower(h); if (!levelHero(h as never)) return; sfx('equip'); render(); strongerSheet(depth); const b = document.querySelector('.g38 h2'); showPower(h as never, was, b); } } : { label: 'Open hero', run: () => openHero(h.id) } });
-    else if (bl('hall') < B_MAX) steps.push({ w: 300, icon: svg(ICON.lock, 18), what: `${name} is at level ${l} of ${lvlCap()}`, gain: `${lvlCap() + 3}`, cost: `Hall of Oaths level ${bl('hall') + 1} raises the limit`, go: { label: 'Go', run: () => { go('home'); setTimeout(() => buildingSheet('hall'), 350); } } });
+    else if (bl('hall') < B_MAX) steps.push({ w: 300, icon: svg(ICON.lock, 18), what: `${name} is at level ${l} of ${lvlCap()}`, gain: `Up to level ${lvlCap() + 3}`, cost: hallStep() === 'keep' ? `The Hall of Oaths needs Keep level ${Math.max(2, bl('hall') + 1)}` : `Hall of Oaths level ${bl('hall') + 1} raises the limit`, go: { label: 'Go', run: () => { const id = hallStep(); go('home'); setTimeout(() => buildingSheet(id), 350); } } });
     steps.push({ w: 200, icon: '<i class="coin"></i>', what: 'Train attack, health and more', gain: '+1 to +5', cost: 'Gold and dust, a lucky strike counts more', go: { label: 'Upgrade', run: () => upgradesSheet('heroes', h.id) } });
   } else locked.push('Heroes open at room 5 of floor 1.');
   if (isOpen('forge')) { if (canForge()) steps.push({ w: 700, icon: svg('<path d="M4 9h11a4 4 0 004-3h1v4a5 5 0 01-5 5v2h2v3H7v-3h2v-2a6 6 0 01-5-6z"/>', 20), what: 'Forge gear', gain: '+10 to +30', cost: `You have ${mats} ore, no gold needed`, go: { label: 'Forge', run: () => go('forge') } }); else locked.push('Bring ore back to forge gear.'); }
@@ -1715,7 +1715,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     seasonLine,
   ].reduce<string[]>((out, x) => { const t = out.length < 2 && x ? typeof x === 'function' ? x() : x : ''; return t ? [...out, t] : out; }, []).map(t => `<p class="hr-note ${t.startsWith('Floor') ? 'epic' : ''}">${t}</p>`).join('');
   // v47: the next run starts from here. A clear that opened a floor offers that floor.
-  const sums = ([['Foes', died && delve ? 0 : r.kills], ['Time', delve && r.seconds >= 60 ? fmtSec(r.seconds) : 0]] as [string, string | number][]).filter(x => x[1]);
+  const sums = tiles.length > 8 ? [] : ([['Foes', died && delve ? 0 : r.kills], ['Time', delve && r.seconds >= 60 ? fmtSec(r.seconds) : 0]] as [string, string | number][]).filter(x => x[1]);
   const m = modal(`<div class="panel holdres"><div class="hres-stage ${r.still ? 'still ' : ''}${r.floorCleared ? 'won' : died ? 'fell' : ''}" style="--fl:url('${r.still ?? worldArt(hl?.world ?? Math.min(LAST_WORLD, depth))}')">${r.still ? '' : img(heroCut(h, false), 'hres-hero', '')}<h2 class="hres-t ${record || r.floorCleared ? 'best' : ''}">${title}</h2>${heard ? '<p class="hres-heard">Somebody down there heard you. A new hero waits in your Hero chest.</p>' : ''}
       ${delve ? `<span class="hres-way" role="img" aria-label="${reached} of ${floorRooms(tutorial, deep)} rooms"><i style="width:${Math.min(100, reached / floorRooms(tutorial, deep) * 100)}%"></i></span>` : ''}</div>
     ${tiles.length ? `<div class="haul-grid ${tiles.length > 6 ? 'many' : ''}">${tiles.join('')}</div>` : ''}
@@ -1901,10 +1901,11 @@ function forged113({ els, sure, ore, pinch, dice }: Strike, quality: number) {
   save(); render();
   // v47: the button puts the piece on the hero right here when it makes them stronger; else it only shows the way
   const it = S.items.find(i => i.id === made)!, who = gearHero(), cur = who && wornIn(who, rec.slot), up = who && canWear(it, who) ? itemPower(it) - (cur ? itemPower(cur) : 0) : 0;
-  const m = modal(forgedHtml({ equip: up > 0 ? { label: `Equip on ${who.name.split(',')[0]}`, gain: up, /* v152: a stronger free one lies in the bag */ weak: itemPower(bagBest(who, rec.slot) ?? it) > itemPower(it) } : undefined, icon: rec.icon, name: rec.name, rarity, slot: slotName(rec.slot), quality, power: it.power, best, head: serial ? `Legendary number ${serial}` : lucky ? 'One rarity better' : first ? 'New in your Book' : 'Forged' }, itemImg)); m.classList.add('fgr-m');
+  const more = canForge(); // v157: a piece that is no better leads on, to the next one or to the ore for it
+  const m = modal(forgedHtml({ more, equip: up > 0 ? { label: `Equip on ${who.name.split(',')[0]}`, gain: up, /* v152: a stronger free one lies in the bag */ weak: itemPower(bagBest(who, rec.slot) ?? it) > itemPower(it) } : undefined, icon: rec.icon, name: rec.name, rarity, slot: slotName(rec.slot), quality, power: it.power, best, head: serial ? `Legendary number ${serial}` : lucky ? 'One rarity better' : first ? 'New in your Book' : 'Forged' }, itemImg)); m.classList.add('fgr-m');
   playForged(m, () => { sfx(serial || first ? 'epic' : 'good'); buzz(serial || first ? [30, 40, 60] : 25); if (serial || first) fx.then(f => f.burst(m.querySelector('.fgr-art') as HTMLElement, serial ? 0xffd166 : 0x4fd6c8)).catch(() => {}); });
   m.querySelector('#ok')!.addEventListener('click', () => {
-    closeModal(m); if (up <= 0) { go('squad'); return; }
+    closeModal(m); if (up <= 0) { go(more ? 'squad' : 'rift'); return; }
     const p0 = heroPower(who); equip(who, it); save(); sfx('equip'); render(); setTimeout(() => toast(`${who.name.split(',')[0]} wears ${it.name}. Power ${p0} to ${heroPower(who)}.`, 'ok'), 320); /* once the sheet is gone: under it the words had no room */
   });
   m.querySelector('#stay')!.addEventListener('click', () => closeModal(m));
@@ -2213,11 +2214,6 @@ function intro() {
   { const seen = new IntersectionObserver(l => { if (!l.some(e => e.isIntersecting)) return; seen.disconnect(); t.querySelectorAll<HTMLImageElement>('[data-late]').forEach(i => { i.src = i.dataset.late!; }); }, { rootMargin: '300px' }); seen.observe(t.querySelector('#t-guild')!); } // v105: seven portraits far below the button wait until somebody scrolls to them
   t.querySelector<HTMLAnchorElement>('.t-more')!.onclick = e => { e.preventDefault(); t.querySelector('#t-all')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 }
-/** The first look at the Town after a run: what the ore and dust are for. */
-function townTip() {
-  if (S.flags.townTip || tab !== 'home' || !S.hold?.runs || document.querySelector('.modal, .title, .story-play')) return;
-  S.flags.townTip = true; save(); toast('This is your base. Tap a building to upgrade it, drag it to move it.', 'ok', { home: true });
-}
 function tale(begin = false, then?: () => void) {
   const el = shell('story-play', '', 'The story');
   storyPlayer(el, TALE.map(p => ({ id: p.id, title: '', text: [p.text] })), { tale: true, begin, endLabel: then ? 'Open the chest' : 'To the base', svg, onClose: () => { delete S.flags.taleDue; save(); leave(el); sfx('go'); then?.(); } });
@@ -2287,7 +2283,7 @@ warmNext();
   document.getElementById('q-raid')?.addEventListener('click', () => go('map'));
   document.getElementById('q-up')?.addEventListener('click', () => upgradesSheet());
   document.getElementById('q-build')?.addEventListener('click', () => { sfx('tap'); growNow(); });
-  document.getElementById('goal38')?.addEventListener('click', () => { if (chestCalls()) { go('chests'); return; } sfx('tap'); growNow(); });
+  document.getElementById('goal38')?.addEventListener('click', () => { if (chestCalls()) { go('chests'); return; } sfx('tap'); if (building('keep') || upgradeGate('keep').ok) { buildingSheet('keep'); return; } /* v157: what can be done now is one press away */ growNow(); });
   document.getElementById('land-next')?.addEventListener('click', () => { sfx('tap'); landNext(); });
   document.getElementById('pad-next')?.addEventListener('click', () => { sfx('tap'); plotSheet(wells()); });
   // v23: a ready Rift Tap (its dust bubble shows) collects every tap's dust, which flies up to the dust pill; any other tap opens its sheet
@@ -2324,7 +2320,7 @@ function bindV16() {
 Object.assign(G, {
   S, save, render, toast, ART, img, svg, ICON, modal, closeModal, bindArt, heroCut, heroPower, top3, onExped, listed, worn,
   offers: hires, heroValue, itemValue, exchLeft, exchBudget, saleDelay, exchQuote, exchSell, uidGen, go: (t: string) => go(t as Tab), heroModel, stage3d, gearPicker, kit: h => kit(h ? S.heroes.find(x => x.id === h.id) : undefined), autoEquip, riftHero: leadHero, gearHero, wearerOf, equip: (h, i) => equip(h as Hero, i as Item), takeOff, growOf, bestFor: (h, s) => bestFor(h as Hero, s), foundArm: i => foundArm(i as Item), lvlCap, lvlCost,
-  level, guildName, bl, found, squadPower, buildingSheet, oddsTable, seeded, dayKey,
+  level, guildName, bl, found, squadPower, buildingSheet, canBuild: (id: BId) => upgradeGate(id).ok, oddsTable, seeded, dayKey,
   season73: at => openSeason(at),
   tryPower: (id: string) => void trialRun(id),
   runHero: (id: string) => { holdState().last = id; save(); holdStart(); },

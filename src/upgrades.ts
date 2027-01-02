@@ -209,7 +209,7 @@ export function upgradesSheet(start: UTab = 'heroes', heroId?: string) {
     m.querySelectorAll<HTMLButtonElement>('[data-ut]').forEach(b => b.onclick = () => { t = b.dataset.ut as UTab; sfx('tap'); redraw(m, body(), `[data-ut="${t}"]`); bindAll(); });
     m.querySelectorAll<HTMLButtonElement>('[data-uh]').forEach(b => b.onclick = () => { hid = b.dataset.uh; sfx('tap'); redraw(m, body(), `[data-uh="${hid}"]`); bindAll(); });
     const h = cx().S().heroes.find(x => x.id === hid);
-    if (h) { bindHeroUpgrades(m, h, s => again(s ? `[data-hu-buy="${s}"]` : '[data-hu-buy]')); bindLevel(m, h as never, () => again(`[data-lv69="${h.id}"]`), () => { m.querySelector<HTMLElement>('[data-close]')?.click(); setTimeout(() => G.buildingSheet('hall'), 240); }); }
+    if (h) { bindHeroUpgrades(m, h, s => again(s ? `[data-hu-buy="${s}"]` : '[data-hu-buy]')); bindLevel(m, h as never, () => again(`[data-lv69="${h.id}"]`), id => { m.querySelector<HTMLElement>('[data-close]')?.click(); setTimeout(() => G.buildingSheet(id), 240); }); }
     m.querySelectorAll<HTMLButtonElement>('[data-gu]').forEach(b => b.onclick = () => { const it = cx().S().items.find(x => x.id === b.dataset.gu), c = it && gearCheck(it); if (c?.ok && c.glass && !minisolYes(b, `${it!.id}:${c.next}`, c.glass)) return; gear(b.dataset.gu!); });
     holdBuy(m, '[data-gu]', b => { const it = cx().S().items.find(x => x.id === b.dataset.gu), c = it && gearCheck(it); return !!c?.ok && !c.glass && gear(it!.id); });
     m.querySelectorAll<HTMLButtonElement>('[data-tl]').forEach(b => b.onclick = () => { if (!learn(b.dataset.tl!)) { sfx('bad'); cx().toast('Not enough gold or dust yet.', 'warn'); } });

@@ -26,7 +26,7 @@ import { openPyre } from './pyre';
 import { fmtLeft } from './econ';
 import { oreFor, STOKE, stoke, stokesLeft } from './econ55';
 import { bindRoad, callMark, roadBox, roadDue, roadUp } from './lands65';
-import { bindLevel, levelBox, levelLack } from './levelup69';
+import { bindLevel, hallStep, levelBox, levelLack } from './levelup69';
 import './squad59.css';
 
 let sel = '';
@@ -53,22 +53,23 @@ function panel(h: CHero, n: number, at: number): string {
   const t = TROOPS[h.cls], lv = guardLevel(h), g = grade(h), c = guardCheck(h), job = drilling(h), next = GRADES.find(x => x > lv), S = G.S, ore = c.cost.ore, el = ELEMENTS[t.ore];
   const lack = c.why === 'hall' ? 'Raise the Hall of Oaths first' : c.why === 'gold' ? `${num(c.cost.gold - S.gold)} more gold needed` : c.why === 'dust' ? `${num(c.cost.dust - (S.dust ?? 0))} more dust needed` : c.why === 'ore' && ore ? `${ore[1] - c.have} more ${RARITY[ore[0]].toLowerCase()} ${el.name.toLowerCase()} needed` : '';
   // v152: one orange button on the page. When the purse is short for a level, the barracks leads if it can be raised, else the way to a run, and that way is shown once.
-  const short = levelLack(h), lead = !!short && !c.why && !job && !roadDue(h), toRift = (short === 'gold' || short === 'dust') && !lead && !roadDue(h) ? '' : '<button class="btn sm" data-sq="run">Start a run</button>';
+  const short = levelLack(h), lead = !!short && !c.why && !job && !roadDue(h) && !(short === 'hall' && G.canBuild(hallStep())), toRift = !!short && !lead && !roadDue(h) ? '' : '<button class="btn sm" data-sq="run">Start a run</button>';
+  const road = roadBox(h), due = roadDue(h); // v157: a reward that waits stands above the lock, in sight on a short phone
   // what the next level changes, as numbers: power, and at a gold mark what the soldiers do
   const num1 = (k: number) => doesText(h.cls, k).match(/\d+%/)?.[0] ?? String(Math.round(t.step * Math.max(1, k)));
   const gain = `<p class="sq-gain"><span><small>Power</small> ${lv * GUARD_POWER}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1l6 5-6 5"/></svg><b>${c.next * GUARD_POWER}</b></span>${lv && next === c.next ? `<span>${num1(g)}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1l6 5-6 5"/></svg><b>${num1(g + 1)}</b></span>` : ''}</p>`;
   return `<div class="sq-who"><h2>${esc(h.name)}</h2><p>${roleOf(h.cls).name}, ${CLASSES[h.cls].name.toLowerCase()}, level ${h.lvl ?? 1}</p><b class="sq-pw"><span data-pw="${h.id}">${num(G.heroPower(h))}</span><small>Power</small></b></div>
     ${n > 2 && !inRow(h.cls, at) ? `<p class="sq-row off">${roleMark(h.cls)}${rowText(h.cls, at)}</p>` : ''}
-    ${levelBox(h, !lead && !roadDue(h), !roadDue(h))}
+    ${due ? road : ''}${levelBox(h, !lead && !roadDue(h), !roadDue(h))}
     <div class="sq-do"><button class="btn" data-sq="card">Skills</button><button class="btn" data-sq="gear">Gear</button><button class="btn" data-sq="swap">${n > 1 || G.S.heroes.length > 1 ? 'Swap' : 'Order'}</button></div>
     ${restBox(h)}
-    ${roadUp(h) ? roadBox(h) : ''}<div class="sq-bar"><h3>${lv ? 'Barracks' : 'Build the barracks'}</h3>
+    ${!due && roadUp(h) ? road : ''}<div class="sq-bar"><h3>${lv ? 'Barracks' : 'Build the barracks'}</h3>
       <div class="sq-men" role="img" aria-label="${t.name}, level ${lv} of ${guardMax()}">${Array.from({ length: Math.min(10, guardMax() - 10 * Math.floor(Math.min(lv, guardMax() - 1) / 10)) }, (_, k) => k + 10 * Math.floor(Math.min(lv, guardMax() - 1) / 10)).map(i => `<i class="${i < lv ? 'on' : ''}${GRADES.includes(i + 1) || i + 1 === guardMax() ? ' g' : ''}">${i + 1}</i>`).join('')}</div>
       <p class="sq-does"><b>${t.name}.</b> ${doesText(h.cls, g)}</p>
       ${job ? `<p class="sq-next">Level ${c.next} is in training and stands ready in <b id="sq-left">${fmtLeft(job.ends - Date.now())}</b>.</p>${stokesLeft() ? `<button class="btn" data-sq="stoke" ${oreFor(STOKE.ore) ? '' : 'aria-disabled="true"'}>Burn ore worth ${STOKE.ore}<small>30 minutes sooner, ${stokesLeft()} left today</small></button>` : ''}`
         : c.why === 'max' ? '<p class="sq-next">The barracks is full. The next season opens ten more levels.</p>' : `${gain}
       <button class="btn ${lead ? 'primary' : ''} big" data-sq="guard" ${c.why && c.why !== 'hall' ? 'aria-disabled="true"' : ''}>${c.why === 'hall' ? 'Go to the Hall of Oaths' : lv ? `Raise to level ${c.next}` : 'Build'}<small class="sq-cost"><span><i class="coin"></i>${num(c.cost.gold)}</span><span><i class="dust"></i>${num(c.cost.dust)}</span>${ore ? `<span><i class="sq-ore" style="--c:${el.color}"></i>${ore[1]} ${RARITY[ore[0]].toLowerCase()} ${el.name.toLowerCase()}</span>` : ''}</small></button>${lack ? `<div class="sq-lack"><span>${lack}</span>${c.why === 'hall' ? '' : toRift}</div>` : ''}`}</div>
-    ${roadUp(h) ? '' : roadBox(h)}`;
+    ${due || roadUp(h) ? '' : road}`;
 }
 /** v140: the new one steps onto the floor and the squad's power counts up to what it is now. */
 function stepIn(was: number) {
@@ -95,7 +96,7 @@ export function bindSquad(app: HTMLElement, on: { card(id: string): void; gear(i
   root.querySelectorAll<HTMLButtonElement>('[data-free]').forEach(b => b.onclick = () => { sfx('tap'); choose(+b.dataset.free!); });
   const act = (k: string, f: (h: CHero) => void) => root.querySelector<HTMLButtonElement>(`[data-sq="${k}"]`)?.addEventListener('click', () => { const h = me(); if (h) f(h); });
   act('card', h => on.card(h.id)); act('gear', h => on.gear(h.id)); act('order', () => { if (arrange()) { sfx('good'); G.toast('Tanks stand in front, the others behind.', 'ok'); G.render(); } }); act('swap', h => { sfx('tap'); choose(five().indexOf(h)); });
-  bindLevel(root, me()!, () => G.render(), () => G.buildingSheet('hall')); act('run', () => { sfx('tap'); G.go('rift'); }); act('pyre', () => { sfx('tap'); openPyre(); }); bindRest(root, () => G.render()); bindRoad(root, me(), () => G.render());
+  bindLevel(root, me()!, () => G.render(), id => G.buildingSheet(id)); act('run', () => { sfx('tap'); G.go('rift'); }); act('pyre', () => { sfx('tap'); openPyre(); }); bindRest(root, () => G.render()); bindRoad(root, me(), () => G.render());
   act('stoke', h => { const j = drilling(h); if (!j || !stoke(j, TROOPS[h.cls].ore)) { sfx('bad'); if (j && !oreFor(STOKE.ore)) G.toast('There is not enough ore to burn. Runs and raids bring more.', 'warn'); return; } G.save(); sfx('hit'); track('works_stoked', { building: 'barracks', left: stokesLeft() }); G.render(); });
   // the time that is left moves on by itself, and the page turns once when the soldiers are ready
   const left = root.querySelector<HTMLElement>('#sq-left'); if (left) { const t = setInterval(() => { if (!left.isConnected) { clearInterval(t); return; } const h = me(), j = h && drilling(h); if (j) left.textContent = fmtLeft(j.ends - Date.now()); else { clearInterval(t); G.render(); } }, 5000); }

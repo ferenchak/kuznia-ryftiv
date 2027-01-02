@@ -25,6 +25,8 @@
  "Clear the land, {0} heaps left": "town3d",
  "Win the gate": "town3d",
  "Strike the gate, {0} left": "town3d",
+ "Up to level {0}": "main",
+ "The Hall of Oaths needs Keep level {0}": "main",
  "Clear {0}, or reach room {1} there twice ({2} of 2).": "main",
  "The page did not load. Check your connection and try again.": "main",
  "Your run was cut off": "main",

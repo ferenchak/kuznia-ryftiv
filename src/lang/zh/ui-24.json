@@ -25,6 +25,8 @@
  "Clear the land, {0} heaps left": "清理土地，还剩 {0} 堆",
  "Win the gate": "夺回大门",
  "Strike the gate, {0} left": "猛击大门，还剩 {0} 次",
+ "Up to level {0}": "最高 {0} 级",
+ "The Hall of Oaths needs Keep level {0}": "誓约厅需要要塞 {0} 级",
  "Clear {0}, or reach room {1} there twice ({2} of 2).": "通关{0}，或两次到达那里的第 {1} 间（{2}/2）。",
  "The page did not load. Check your connection and try again.": "页面没有加载出来。请检查网络后重试。",
  "Your run was cut off": "你的探险中断了",
