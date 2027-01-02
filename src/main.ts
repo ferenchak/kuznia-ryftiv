@@ -47,7 +47,7 @@ import { giveShards, KEY_SHARDS, keysHeld, room, sayMoved, SHARD_DUST, SHARD_PIC
 import { countRun, freshest, payOf, restLine } from './rest62';
 import { emberCost, LEGEND_GLASS, burnOre, oreFor, oreWorth, stoke, STOKE, stokesLeft, dustMul as slowDust } from './econ55';
 import { bindPurse, openPurse, purseHTML, purseInit } from './purse55';
-import { energyPill, tickEnergy, refreshEnergy, energy, energyCap, canRun, spendEnergy, addEnergy, msUntil, energySheet, RUN_COST } from './energy';
+import { energyPill, tickEnergy, refreshEnergy, energy, energyCap, canRun, spendEnergy, addEnergy, msUntil, energySheet, costOf, RUN_COST, SHORT_COST } from './energy';
 import { premiumSheet, glassBalance, spendGlass, grantGlass } from './premium';
 import { artsOf, TIER_POW } from './skills';
 import { raiseReady } from './skillview';
@@ -81,7 +81,8 @@ import './v28.css';
 import { giftSheet, giftsReady, grant, saysOf } from './gifts';
 import { MARK_EVERY, MARK_MAX, markOf } from './marks70';
 import { bindRaids, mapView, meetRaid, onRaid, pickRift, raidInit, raidOpen, raidsOut, raidsPlain, raidsReady, tickRaids } from './raids57';
-import { floorRooms, needPower, roomKind } from './rooms';
+import { toFifty } from './move158';
+import { floorRooms, HALF_WAY, needPower, REACH_OPEN, REACH_TIMES, roomKind } from './rooms';
 import { ARM_BASE, ARM_BONUS, ARMS_CLS, ARSENAL, armIcon, armKey, armTier, canWear, foundArms } from './arsenal';
 import './v26.css';
 import './p10.css';
@@ -128,6 +129,7 @@ import './rounds93.css'; // v93: rounds 8 on
 import './depth97.css'; // v97: one light, one lift, one press
 import './fit105.css'; // v105: words that did not fit on a small phone
 import './tidy123.css'; // v123: sheets that squeezed their words
+import './rooms158.css'; // v158: six chests on the rail, the pages of a floor's tale
 import './share';
 import { watchLine } from './line105';
 import { bindTitle, titleHTML } from './title53';
@@ -860,7 +862,7 @@ const shardStage = () => PLOTS_FROM_LAND[landStage()] + Math.min(LAND_MAX, S.lan
 const islePlots = () => Math.min(ISLE_PLOTS, 2 + shardStage());
 const openPlots = () => islePlots() + (landStage() >= 3 ? 2 : 0);
 /** Driftstone is certain at the latest on every third run that reaches room 5 (the very first one brings it too). */
-const STONE_SURE = 3, stoneSure = () => S.land ? Math.max(1, STONE_SURE - (S.land.dry ?? 0)) : 1;
+const STONE_SURE = 2, stoneSure = () => S.land ? Math.max(1, STONE_SURE - (S.land.dry ?? 0)) : 1;
 const TAP_RATE = [0, 4, 8, 14], TAP_HOURS = 8, TAP_MAX = 3;
 const tapCost = (n: number) => Math.round(150 * Math.pow(1.6, n));
 const tapUp = (lv: number) => ({ gold: 300 * lv * lv, dust: 30 * lv });
@@ -1107,26 +1109,24 @@ const FLOORS = WORLDS.map(x => x.name);
 const theFloor = (d: number) => (/^The |'s /.test(FLOORS[d - 1]) ? FLOORS[d - 1].replace(/^The /, 'the ') : 'the ' + FLOORS[d - 1]);
 /** The deepest world this guild may enter. */
 const openWorlds = () => Math.min(LAST_WORLD, holdState().depth);
-/** The way down from a world is won: its guardian fell, or three runs came close. */
-const wayWon = (d: number) => { const hs = holdState(); return ((hs.rooms ?? {})[d] ?? 0) >= floorRooms(false) || (hs.r8?.[d] ?? 0) >= 3; };
+/** The way down from a world is won: its guardian fell, or runs came close often enough (REACH_OPEN, rooms.ts). */
+const wayWon = (d: number) => { const hs = holdState(); return ((hs.rooms ?? {})[d] ?? 0) >= floorRooms(false) || (hs.r8?.[d] ?? 0) >= REACH_TIMES; };
 /** v50: a new star also needs a Keep strong enough to throw a chain that far, so the Town and the tunnels grow together. */
 const chainShort = (d: number) => d <= LAST_WORLD && bl('keep') < keepFor(d);
 /** Opens the next world when it is due; returns its number, or 0. */
 function openNext() { const hs = holdState(), d = hs.depth + 1; if (d > LAST_WORLD || !wayWon(hs.depth) || chainShort(d)) return 0; hs.depth = d; return d; }
-// v26 chest track for the 20-room floor: four chests at rooms 5, 10, 15 and 20, each bigger than the last (the six
-// chests of the old 50-room floor folded into four). Rare ore of the floor's element at 10 (one) and 20 (two).
+// v158 chest track for the fifty-room floor: six chests, worth together what the four of the twenty-room floor were worth, so the
+// economy of v96 stands. Rare ore of the floor's element lies at 20 (one) and 50 (two). holdState() knows which old chest is which new one.
 interface Ms { at: number; gold: number; dust: number; ore?: El; oreN?: number; glass?: number }
 const FLOOR_EL = (d: number) => (Object.keys(ELEMENTS) as El[])[(d - 1) % Object.keys(ELEMENTS).length];
 const MS = (d: number): Ms[] => [
-  { at: 5, gold: 60 + 20 * d, dust: 10 + 3 * d }, { at: 10, gold: 0, dust: 30 + 8 * d, ore: FLOOR_EL(d), oreN: 1, glass: 5 },
-  { at: 15, gold: 160 + 50 * d, dust: 40 + 10 * d }, { at: 20, gold: 300 + 100 * d, dust: 60 + 15 * d, ore: FLOOR_EL(d), oreN: 2, glass: 15 },
+  { at: 5, gold: 30 + 10 * d, dust: 5 + d }, { at: 10, gold: 30 + 10 * d, dust: 5 + 2 * d }, { at: 20, gold: 0, dust: 30 + 8 * d, ore: FLOOR_EL(d), oreN: 1, glass: 5 },
+  { at: 30, gold: 160 + 50 * d, dust: 40 + 10 * d }, { at: 40, gold: 100 + 30 * d, dust: 20 + 5 * d }, { at: 50, gold: 200 + 70 * d, dust: 40 + 10 * d, ore: FLOOR_EL(d), oreN: 2, glass: 15 },
 ];
 const msWhat = (m: Ms) => [m.ore && `${m.oreN === 2 ? 'two' : 'a'} Rare ${ELEMENTS[m.ore].name.toLowerCase()} ore`, m.gold && `${m.gold} gold`, m.dust && `${m.dust} dust`, m.glass && `${m.glass} Minisol`].filter(Boolean).join(', ');
-// The next depth also opens after three delves that reach this room (room 8 of 10 before v16).
-const REACH_OPEN = 16;
 // Room gold: the rift pays piles that grow over the first decade; a 50-room floor would pay about 8 times a 10-room one.
 // This brings a full floor to about 2.5 times the old pay. The tutorial floor (10 rooms) keeps full pay.
-const ROOM_GOLD_K = 0.6; // v26: floors are 20 rooms, so each room pays twice what it did on the 50-room floor
+const ROOM_GOLD_K = 0.5; // v158: a run is two and a half times as long and costs twice the energy, so a day brings as much gold as with twenty rooms
 // Delve gold comes from the gold banked in cleared rooms; this rate keeps a floor 1 clear near its v12 pay.
 const BANK_RATE = 1; // the rift's room piles are already in real gold, Gold tooth and depth included
 // v16: the Long watch talent adds an hour of patrol per level.
@@ -1156,7 +1156,7 @@ function collectables() {
 /** Why a world is shut, in one sentence. */
 function lockOf(d: number) {
   const open = openWorlds(), r8 = holdState().r8?.[open] ?? 0;
-  return d === open + 1 && wayWon(open) && chainShort(d) ? `The way to ${systemOf(d).name} is found. The chain reaches it at Keep level ${keepFor(d)}, yours is ${bl('keep')}.` : d === open + 1 ? `Clear ${theFloor(open)}, or reach room ${REACH_OPEN} there three times (${r8} of 3).` : `Opens after ${theFloor(d - 1)}.`;
+  return d === open + 1 && wayWon(open) && chainShort(d) ? `The way to ${systemOf(d).name} is found. The chain reaches it at Keep level ${keepFor(d)}, yours is ${bl('keep')}.` : d === open + 1 ? `Clear ${theFloor(open)}, or reach room ${REACH_OPEN} there twice (${r8} of 2).` : `Opens after ${theFloor(d - 1)}.`;
 }
 /** v50: the star map is shown once a second world is open. */
 const mapOpen = () => openWorlds() > 1;
@@ -1176,7 +1176,7 @@ function riftView() {
     const d = i + 1, best = (hs.rooms ?? {})[d] ?? 0, ms = MS(d), locked = d > open;
     // v16: chests sit evenly along the rail (rooms 5 and 10 would touch at a true scale); the fill follows the same steps
     const railAt = (r: number) => { let a = 0, pa = 0; for (let k = 0; k < ms.length; k++) { const b = ms[k].at, pb = (k + 1) / ms.length * 100; if (r <= b) return pa + (pb - pa) * (r - a) / Math.max(1, b - a); a = b; pa = pb; } return 100; };
-    return { d, name: FLOORS[i], line: WORLDS[i].line, star: mapOpen() ? systemOf(d) : undefined, art: worldArt(d), best, rooms: F, rec: needPower(d), fill: Math.min(100, railAt(best)), locked, again: dayChest(d),
+    return { d, name: FLOORS[i], line: WORLDS[i].line, star: mapOpen() ? systemOf(d) : undefined, art: worldArt(d), best, rooms: F, rec: needPower(d), fill: Math.min(100, railAt(best)), locked, again: dayChest(d), tale: Math.min(5, Math.max(hs.tale?.[d] ?? 0, Math.floor((best + 4) / 10))), // pagesFound() of tales158.ts, without its words
       lock: lockOf(d),
       chests: ms.map(m => { const id = `${d}:${m.at}`, done = got.includes(id); return { id, at: m.at, what: msWhat(m), brings: chips({ gold: m.gold, dust: m.dust, ore: m.ore ? m.oreN ?? 1 : 0, glass: m.glass }), state: done ? 'done' : best >= m.at ? 'ready' : '', pos: railAt(m.at) } as RsChest; }) };
   });
@@ -1192,7 +1192,7 @@ function riftView() {
   ];
   const tw = twistOf(dayKey());
   const quick: RsSide[] = first ? [] : [
-    ...(met('quick', runs >= 5) ? [{ key: 'quick', label: 'Patrol +3 h', say: `${RUN_COST} energy, the haul at once`, pay: ['r-gold', 'r-dust'], icon: rsPic('quick'), aria: `Quick patrol: ${RUN_COST} energy for ${QUICK_PATROL / 3600_000} hours of patrol at once` }] : []),
+    ...(met('quick', runs >= 5) ? [{ key: 'quick', label: 'Patrol +3 h', say: `${SHORT_COST} energy, the haul at once`, pay: ['r-gold', 'r-dust'], icon: rsPic('quick'), aria: `Quick patrol: ${SHORT_COST} energy for ${QUICK_PATROL / 3600_000} hours of patrol at once` }] : []),
   ];
   const modes: RsSide[] = first ? [] : [
     ...(halls73Open() ? [(n => ({ key: 'season', label: 'Halls', say: 'Thirteen halls of the season', pay: ['laurel', 'r-gold'], badge: !!n, icon: `<img class="rs-pic" src="/img/v55/seal.webp?v=1" alt="" width="44" height="44" decoding="async">`, aria: `Halls of the season${n ? ', a goal can be taken' : ''}` }))(ready73())] : []),
@@ -1239,6 +1239,7 @@ function bindRiftScreen() {
   const hero = leadHero();
   bindRift(app, rsModel, RS_DEPS, {
     art: bindArt,
+    tale: d => void import('./tales158').then(t => t.openTale(d)).catch(() => toast('The page did not load. Check your connection and try again.', 'warn')),
     map: d => openGalaxy(d), floor: d => { viewDepth = d; if (d <= openWorlds()) { S.flags.lastDepth = d; save(); warmFloor(d); } sfx('tap'); },
     start: riftStart, claim: claimMilestone, raise: () => strongerSheet(viewDepth), gear: () => { openGear(); go('squad'); },
     hero: () => { holdState().mode = 'delve'; holdStart(); },
@@ -1311,16 +1312,16 @@ function collectAll() {
 }
 /** v47: what it costs and exactly what it brings, before the energy goes. */
 function quickPatrol() {
-  const r = patrolRate(), h = QUICK_PATROL / 3600_000, who = freshest(), pay = who ? payOf(who) : 1, g = Math.round(r.gold * h * pay), du = Math.round(r.dust * h * pay), can = canRun(); // v55: it counts as a run, v62: of the least tired Marshal
+  const r = patrolRate(), h = QUICK_PATROL / 3600_000, who = freshest(), pay = who ? payOf(who) : 1, g = Math.round(r.gold * h * pay), du = Math.round(r.dust * h * pay), can = canRun(SHORT_COST); // v55: it counts as a run, v62: of the least tired Marshal
   const m = modal(`<div class="panel ec-sheet qp47"><div class="ec-head"><h2>Quick patrol</h2><button class="iconbtn x" data-x aria-label="Close">${svg(ICON.close, 18)}</button></div><div class="ec-body">
     <p class="ec-line">${who ? `${shortName(who.name)} brings ${h} hours of patrol at once.` : `Your squad brings ${h} hours of patrol at once.`}</p>
     <div class="haul-grid"><span class="htile gold"><i class="coin big"></i><small>+${g} gold</small></span><span class="htile tdust"><i class="dust big"></i><small>+${du} dust</small></span></div>
     ${who ? `<p class="ec-fine">It counts as a run. ${restLine(who)}</p>` : ''}
-    <button class="btn primary big" data-ok>${can ? 'Send the patrol' : 'Get energy'}<small>${boltIcon(14)}${RUN_COST} of your ${energy()}/${energyCap()}</small></button></div></div>`);
+    <button class="btn primary big" data-ok>${can ? 'Send the patrol' : 'Get energy'}<small>${boltIcon(14)}${SHORT_COST} of your ${energy()}/${energyCap()}</small></button></div></div>`);
   m.querySelector('[data-x]')!.addEventListener('click', () => closeModal(m));
   m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') closeModal(m); });
   m.querySelector('[data-ok]')!.addEventListener('click', () => {
-    closeModal(m); if (!spendEnergy(RUN_COST)) { energySheet(); return; }
+    closeModal(m); if (!spendEnergy(SHORT_COST)) { energySheet(); return; }
     if (who) countRun(who); S.gold += g; S.dust = (S.dust ?? 0) + du; save(); sfx('coin'); track('quick_patrol', { gold: g });
     render(); toast('The patrol is back', 'ok', { gains: gainsOf(g, du) });
   }, { once: true });
@@ -1347,11 +1348,11 @@ function holdState() {
   // v16: floors grew from 10 rooms to 50. Once: a cleared floor stays cleared, any other best room scales by five,
   // and every new floor chest at or below the scaled best counts as taken (the old chests paid for that ground).
   if (!h.r50) {
-    h.r50 = true; const F = floorRooms(false), ms = (h.ms ??= []);
+    h.r50 = true; const F = 50, ms = (h.ms ??= []);
     // only ground whose old chest was actually claimed counts as paid: unclaimed old chests stay claimable as new ones
     for (const k of Object.keys(h.rooms)) { const d = +k, v = h.rooms[d] ?? 0; h.rooms[d] = v >= 10 ? F : v * 5;
       const paid = 5 * Math.max(0, ...ms.filter(id => id.startsWith(`${d}:`)).map(id => +id.split(':')[1]).filter(a => a <= 10));
-      for (const m of MS(d)) if (m.at <= Math.min(paid, h.rooms[d]) && !ms.includes(`${d}:${m.at}`)) ms.push(`${d}:${m.at}`); }
+      for (const at of [5, 10, 20, 30, 40, 50]) if (at <= Math.min(paid, h.rooms[d]) && !ms.includes(`${d}:${at}`)) ms.push(`${d}:${at}`); }
   }
   // v26: floors went from 50 rooms to 20. Once: best rooms scale by 2/5 (a cleared floor stays cleared), and a new
   // chest counts as taken when an old chest at least as far along the floor (2.5 times its room) was claimed.
@@ -1360,9 +1361,10 @@ function holdState() {
     for (const k of Object.keys(h.rooms ?? {})) { const d = +k, v = h.rooms![d] ?? 0; h.rooms![d] = v >= 50 ? 20 : Math.floor(v * 2 / 5);
       const old = ms.filter(id => id.startsWith(`${d}:`)).map(id => +id.split(':')[1]), top = Math.max(0, ...old);
       for (let i = ms.length - 1; i >= 0; i--) if (ms[i].startsWith(`${d}:`)) ms.splice(i, 1);
-      for (const m of MS(d)) if (top >= m.at * 2.5 || (top >= 50 && m.at <= 20)) ms.push(`${d}:${m.at}`); }
+      for (const at of [5, 10, 15, 20]) if (top >= at * 2.5) ms.push(`${d}:${at}`); }
     for (const k of Object.keys(h.r8 ?? {})) h.r8![+k] = 0;
   }
+  toFifty(h);
   return h;
 }
 const powerOf = (h: Hero) => POWERS[h.hid ?? COMMON_HERO[h.cls]] ?? POWERS[COMMON_HERO[h.cls]];
@@ -1435,21 +1437,31 @@ function cutRun() {
   const hs = holdState(), c = hs.cut, h = c && (c.h === LENT ? lentHero(c.hid) : S.heroes.find(x => x.id === c.h) ?? leadHero());
   if (c && h && c.r.rooms > 0) {
     payCut = () => { payCut = null; if (hs.cut !== c) return false; holdResult(h, c.depth, false, false, c.r, c.mode, c.dust, c.pay, c.hall); return true; };
-    const wait = () => { if (!payCut) return; if (holdRunning || document.querySelector('.title, .story-play, .modal, dialog[open]')) setTimeout(wait, 800); else payCut(); };
+    const wait = () => { if (!payCut) return; if (holdRunning || document.querySelector('.title, .story-play, .modal, dialog[open]')) setTimeout(wait, 800); else if (c.r.at && !c.back && c.mode !== 'hold') goOnSheet(h, c); else payCut(); };
     setTimeout(wait, 900); return;
   }
-  delete hs.cut; if (!hs.openRun) return; delete hs.openRun;
-  if (!sameDay(hs, 'cutBack')) { hs.cutBack = dayKey(); addEnergy(RUN_COST);
-    const tell = () => { if (document.querySelector('.title, .story-play, .modal')) setTimeout(tell, 1000); else toast(`Your last run was cut off. Its ${RUN_COST} energy is back.`, 'ok'); }; setTimeout(tell, 1500); }
+  const back = costOf(c?.mode ?? 'delve'); delete hs.cut; if (!hs.openRun) return; delete hs.openRun;
+  if (!sameDay(hs, 'cutBack')) { hs.cutBack = dayKey(); addEnergy(back);
+    const tell = () => { if (document.querySelector('.title, .story-play, .modal')) setTimeout(tell, 1000); else toast(`Your last run was cut off. Its ${back} energy is back.`, 'ok'); }; setTimeout(tell, 1500); }
   save();
 }
+/** v158: a run of fifty rooms is long, so one that was cut off can go on once from the door it had reached. Closing the sheet ends the run and pays it. */
+function goOnSheet(h: Hero, c: NonNullable<NonNullable<typeof S.hold>['cut']>) {
+  const n = c.r.rooms + 1, name = h.name.split(',')[0]; let on = false;
+  const m = modal(`<div class="panel ec-sheet goon158"><div class="ec-head"><h2>Your run was cut off</h2><button class="iconbtn x" id="gx" aria-label="Close">${svg(ICON.close, 18)}</button></div>
+    <p>${name} is still standing at the door of room ${n}, with every power and all the loot of this run. You can go on once.</p>
+    <button class="btn primary big" id="gon" data-focus>Go on from room ${n}</button><button class="btn ghost" id="gend">End the run and take the loot</button></div>`);
+  const end = () => { if (on) return; on = true; closeModal(m); payCut?.(); };
+  m.querySelector('#gx')!.addEventListener('click', end); m.querySelector('#gend')!.addEventListener('click', end); m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') end(); });
+  m.querySelector('#gon')!.addEventListener('click', () => { if (on) return; on = true; closeModal(m); if (!payCut || holdState().cut !== c) return; const pay = payCut; payCut = null; track('run_resumed', { room: n, mode: c.mode }); void holdRun(h, c.d0 ?? c.depth, false, false, c.mode, c.hall, c).then(() => { if (!c.back && holdState().cut === c) { payCut = pay; pay(); } }); }); // the Rift did not load: the run is paid as it stands
+}
 /** the picture of a foe by its number: the later eight are kept with the site */
-async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: RunMode = 'delve', hall?: HallPick) {
+async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: RunMode = 'delve', hall?: HallPick, from?: NonNullable<typeof S.hold>['cut']) {
   if (holdRunning) return;
   if (payCut?.()) return; // the last run was cut off and has not been paid yet: its result comes first
   holdRunning = true;
   dropTown();
-  try { await holdRunInner(h, depth, practice, tutorial, mode, hall); } finally { holdRunning = false; if (bare) { bare = false; app.inert = false; render(); } placeTune(); }
+  try { await holdRunInner(h, depth, practice, tutorial, mode, hall, from); } finally { holdRunning = false; if (bare) { bare = false; app.inert = false; render(); } placeTune(); }
 }
 const ARENA: ArenaDeps = { stronger: () => strongerSheet(viewDepth),
   won: paid => { if (paid) { grow73('arena'); for (const h of five()) addDeed(h.id, { duels: 1 }); roadStep(five(), { duels: 1 }); save(); addLight({ duels: 1 }); } const q = rollDay().done; q.duel = (q.duel ?? 0) + 1; } };
@@ -1465,7 +1477,7 @@ async function trialRun(id: string) {
     render(); openHero(id);
   } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); placeTune(); }
 }
-async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: RunMode, hall?: HallPick) {
+async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: RunMode, hall?: HallPick, from?: NonNullable<typeof S.hold>['cut']) {
   const hs = holdState(), hl = hall && (hall.far ? farWorld(hall.far) : hallsOf(hall.no)[hall.week - 1]), foes = hall && (hall.far ? farFoes(hall.far) : foesOf73(askOf(hall.week, hall.k))); // v73: a hall has foes of its own strength, and pays like the deepest open floor at most
   if (foes) depth = Math.min(foes.depth, openWorlds());
   // ?debug3d room jumps are test runs: they cost nothing and pay nothing
@@ -1474,19 +1486,19 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
   app.inert = true;
   const mod = await import('./rift').catch(() => null); // v47: the hall loads first, only then the energy goes
   if (!mod) { stay(); toast('The Rift did not load, and your energy is untouched. Check your connection and try again.', 'warn'); return; }
-  const lent = h.id === LENT, began = dayKey(); if (!practice && !tutorial && !lent && !spendEnergy(RUN_COST)) { stay(); return; }
-  if (!practice && !tutorial && !lent) { hs.openRun = dayKey(); delete hs.cut; } // cleared by the result; a run cut off by a closed page gives its energy back (cutRun)
+  const lent = h.id === LENT, began = from?.day ?? dayKey(), d0 = depth; if (!from && !practice && !tutorial && !lent && !spendEnergy(costOf(mode))) { stay(); return; }
+  if (!practice && !tutorial && !lent) { hs.openRun = dayKey(); if (!from) delete hs.cut; } if (from) from.back = true; // cleared by the result; a run cut off by a closed page gives its energy back (cutRun)
   const surv = mode === 'hold'; if (surv) depth = 1 + new Date().getDate() % openWorlds(); // v60: Survival has its own ladder of depths; only its hall is one of the open worlds, a new one each day
-  const runDepth = mode === 'deep' ? deepDepth() : foes ? foes.depth : depth;
+  const runDepth = mode === 'deep' ? from?.depth ?? deepDepth() : foes ? foes.depth : depth;
   if (!lent) hs.last = h.id; if (!surv && !hall && !lent) S.flags.lastDepth = depth; save();
   track('hold_started', { depth, hero: h.hid ?? h.cls, practice, mode });
   sfx('tap');
-  const { runRift } = mod;
+  const { runRift } = mod, tales = await import('./tales158').catch(() => null);
   app.inert = true;
-  const pay = practice || tutorial ? 1 : lent ? LENT_PAY : payOf(h); // v55: decided as the run begins, and the gold and ore shown in it are what it really pays
-  const twist = tutorial ? undefined : surv ? tideOf(hs.week) : hl ?? twistOf(dayKey()); // the day it began decides, also past midnight
-  const r = await runRift({ onRoom: practice || tutorial ? undefined : won => { if (lent) useLent(began); hs.cut = { r: won, h: h.id, hid: lent ? h.hid : undefined, depth: runDepth, mode, dust: twist?.dust, pay, hall }; save(); }, known: holdState().runs >= 5,
-    hero: runHero(h),
+  const pay = practice || tutorial ? 1 : from ? from.pay : lent ? LENT_PAY : payOf(h); // v55: decided as the run begins, and the gold and ore shown in it are what it really pays
+  const twist = tutorial ? undefined : surv ? tideOf(hs.week) : hl ?? twistOf(began); // the day it began decides, also past midnight
+  const r = await runRift({ onRoom: practice || tutorial ? undefined : won => { if (lent && !from) useLent(began); hs.cut = { day: began, d0, back: !!from, r: won, h: h.id, hid: lent ? h.hid : undefined, depth: runDepth, mode, dust: twist?.dust, pay, hall }; save(); }, known: holdState().runs >= 5,
+    hero: runHero(h), from: from?.r, page: practice || tutorial || lent || mode !== 'delve' || hall ? undefined : k => tales?.turnPage(depth, k),
     twist,
     short: tutorial || surv ? 1 : teamShort(runDepth, heroPower(h)) * (foes?.tougher ?? 1),
     endless: surv, goldMul: (surv ? 1 : payMul(depth)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')) * (1 + 0.04 * works('beacon')) * (workOn('road') ? 1.1 : 1) * landGold() * bastionGold() * anchorGold() * pay, oreMul: pay, depth: runDepth, floorName: hl ? hl.name : surv ? 'Survival' : mode === 'deep' ? 'The Deep Run' : FLOORS[depth - 1],
@@ -1496,8 +1508,8 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
   app.inert = bare = false;
   if (r.pace) track('battle_pace', { ...r.pace, touch: matchMedia('(pointer: coarse)').matches, cores: navigator.hardwareConcurrency ?? 0 });
   if (mode !== 'hold') track('delve_finished', { depth, far: hall?.far ?? 0, rooms: r.rooms, cleared: r.floorCleared, seconds: r.seconds, kills: r.kills });
-  if (lent) useLent(began);
-  holdResult(h, mode === 'deep' ? deepDepth() : depth, practice, tutorial, r, mode, twist?.dust, pay, hall);
+  if (lent && !from) useLent(began);
+  holdResult(h, mode === 'deep' ? runDepth : depth, practice, tutorial, r, mode, twist?.dust, pay, hall);
 }
 // The cheapest way to more power, named after three failed runs in a row.
 function cheapestUpgrade(h: Hero): { text: string; tab: Tab; btn: string; /** done on the spot */ here?: boolean } | null {
@@ -1568,18 +1580,18 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   // Legacy scoring for a rift build without banked gold: a cleared floor counts like 5:00 held, each of the 50 rooms like 6 s.
   const sec = delve ? (r.floorCleared ? 300 : r.rooms * 300 / floorRooms(false)) : r.seconds;
   const died = delve && !r.floorCleared && !r.left, lost = r.lostRoom ?? (died ? r.rooms + 1 : undefined);
-  let seasonLine = '', gold = 0, dust = 0, /** what key shards nobody had room for became */ keyDust = 0, light = 0, chest = false, opened = 0, refund = false, landGot = 0, relicsGot: import('./relics').Relic[] = [];
+  let seasonLine = '', gold = 0, dust = 0, /** what key shards nobody had room for became */ keyDust = 0, light = 0, chest = false, opened = 0, refund = false, halfBack = false, landGot = 0, relicsGot: import('./relics').Relic[] = [];
   const ore: [El, Rarity][] = [], msGot: Ms[] = []; let farGot: FarWon | null = null, seal: ReturnType<typeof winSeal> = null, heard = false, seat: ReturnType<typeof musterRun> = null;
   if (!practice) {
-    hs.runs++; if (!lent && !tutorial && r.rooms > 0) countRun(h);
+    hs.runs++; if (!lent && !tutorial && r.rooms > 0) countRun(h, delve && reached >= HALF_WAY);
     if (lent) { /* v116: it writes no record of a floor */ } else if (deep) hs.deep = Math.max(prevRooms, reached);
     else if (delve && !hall) { (hs.rooms ??= {})[depth] = Math.max(prevRooms, reached); if (hs.patrol === undefined) hs.patrol = Date.now(); }
     const goldt = 1 + 0.1 * r.picks.filter(p => p === 'goldt').length;
     // A delve pays exactly the gold banked in the HUD (the rift already applied the depth multiplier and Gold tooth).
     const raw = Math.round(r.bankGold !== undefined ? BANK_RATE * r.bankGold : (0.05 * r.kills + 0.25 * sec) * mult * goldt);
     gold = Math.round(raw * (1 + relicGoldPct() / 100));
-    // v16: 1.25 dust a room (2.5 on the 10-room tutorial), so a 50-room floor pays about 2.5 times an old floor.
-    dust = Math.round((delve ? r.kills / 25 + (tutorial || !deep ? 2.5 : 1.25) * reached : r.kills / 80 + 5 * held) * slowDust(delve ? mult : payMul(depth)) * pay * (1 + 0.06 * talent('dust') + relicDustPct() / 100) * (workOn('forge') ? 1.1 : 1) * dustMul);
+    // 2.5 dust a room, whatever the way down; v158: the Deep run too, its tenth rooms hold whole guardians now
+    dust = Math.round((delve ? r.kills / 25 + 2.5 * reached : r.kills / 80 + 5 * held) * slowDust(delve ? mult : payMul(depth)) * pay * (1 + 0.06 * talent('dust') + relicDustPct() / 100) * (workOn('forge') ? 1.1 : 1) * dustMul);
     if (tutorial) { gold = Math.max(gold, 250); dust = Math.max(dust, 40); }
     const n = tutorial ? Math.max(r.ore, 4) : r.ore;
     for (let i = 0; i < n; i++) {
@@ -1590,15 +1602,15 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     if (ore.length) S.flags.oreRun = true;
     if (delve && !tutorial && !lent) relicsGot = runRelics(depth, reached, r.floorCleared);
     // v23: a run that reached room 5 may bring back Driftstone; enough of it clears one more plot for a Rift Tap
-    if (delve && !tutorial && reached >= 5 && islePlots() < ISLE_PLOTS && !(rnd() < 0.35 || stoneSure() <= 1)) (S.land ??= { pieces: 0, bits: 0 }).dry = (S.land?.dry ?? 0) + 1;
+    if (delve && !tutorial && reached >= 5 && islePlots() < ISLE_PLOTS && !(rnd() < (reached >= HALF_WAY ? 0.7 : 0.35) || stoneSure() <= 1)) (S.land ??= { pieces: 0, bits: 0 }).dry = (S.land?.dry ?? 0) + 1;
     else if (delve && !tutorial && reached >= 5 && islePlots() < ISLE_PLOTS) {
       const ld = (S.land ??= { pieces: 0, bits: 0 }); ld.bits++; ld.dry = 0; landGot = 1;
       if (ld.bits >= landNeed(ld.pieces)) { ld.bits -= landNeed(ld.pieces); ld.pieces++; landGot = 2; track('land_grown', { pieces: ld.pieces }); }
     }
     S.gold += gold; S.dust = (S.dust ?? 0) + dust; r.hearts = Math.max(0, Math.min(r.hearts, 2 - hs.hearts)); r.gkeys = Math.max(0, Math.min(r.gkeys, 1 - hs.keys));
     S.hearts += r.hearts; hs.hearts += r.hearts; hs.keys += r.gkeys; if (r.gkeys) { const g = giveShards(r.gkeys); r.gkeys = g.shards; keyDust = g.dust; }
-    if (!lent) addXp(10 + (delve ? (tutorial ? 5 : deep ? 2 : 4) * reached : 10 * held));
-    // The next depth opens on a floor clear (or 4:00 held), or after three delves that reach room 40 (REACH_OPEN).
+    if (!lent) addXp(10 + (delve ? (tutorial ? 5 : 4) * reached : 10 * held));
+    // The next depth opens on a floor clear (or 4:00 held), or after two delves that reach room 40 (REACH_OPEN).
     if (!side && depth === hs.depth) {
       if (delve && reached >= REACH_OPEN && !r.floorCleared) (hs.r8 ??= {})[depth] = (hs.r8[depth] ?? 0) + 1;
       // the 10-room tutorial is not the 50-room floor: it never opens the next depth
@@ -1617,6 +1629,8 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     if (delve && !hall && !lent) hs.fails = died ? (hs.fails ?? 0) + 1 : r.floorCleared ? 0 : hs.fails ?? 0;
     // Softer failure: once a day, a fall before room 2 is cleared gives the energy back.
     if (died && !tutorial && !lent && lost !== undefined && lost <= 1 && !sameDay(hs, 'refund')) { hs.refund = dayKey(); addEnergy(RUN_COST); refund = true; }
+    // v158: a long run costs twice the energy, so one that ends before the guardian of room 20 gives half of it back
+    else if (delve && !tutorial && !lent && reached < HALF_WAY) { addEnergy(RUN_COST - SHORT_COST); halfBack = true; }
     if (far) farGot = farWin(far, reached, r.floorCleared); else if (hall && r.floorCleared) seal = winSeal(hall.no, hall.week, hall.k);
     if (!tutorial) { grow73('rooms', delve ? reached : 0); grow73('minutes', held); if (delve && r.floorCleared) { grow73('guards'); if (!lent) face73(h.hid ?? h.id); } }
     const title0 = titleOf(h);
@@ -1680,14 +1694,14 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   const tiles = row.sort((a, b) => a.w - b.w).map((x, i) => x.t(i));
   const wonHall = far ? (farGot?.marks === 2 ? `${hl!.name}: both marks` : `${hl!.name}: the first mark`) : hl ? [`${hl.name}: the first seal`, `${hl.name}: the second seal`, `${hl.name}: the third seal`][hall!.k] : '';
   const title = hl ? (farGot ? wonHall : r.floorCleared ? seal ? wonHall : `${hl.name} cleared` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : deep ? (r.floorCleared ? 'The Deep run, all 50 rooms' : record ? `New best: room ${reached}` : r.left ? `Left the Deep run in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1} of 50`) : delve ? (r.floorCleared ? (tutorial ? 'You drove the Breachguard back' : `${FLOORS[depth - 1]} cleared`) : record ? `New best: room ${reached}` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : record ? `New best: ${fmtSec(r.seconds)}` : `You held for ${fmtSec(r.seconds)}`;
-  const lastRead = !practice && delve && !side && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip'), again = !practice && !tutorial && !hall && !lent && canRun(); // v143: Survival too, v146: and the Deep run
+  const lastRead = !practice && delve && !side && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip'), again = !practice && !tutorial && !hall && !lent && canRun(costOf(mode)); // v143: Survival too, v146: and the Deep run
   // v97: a loss far below the ask shows one foe, one bar and two buttons; the way back is the cross. The question about the game waits for a better moment.
   const cross = weak && again, asked = !practice && !weak && !(died && (lost ?? 1) <= 1) && tiles.length <= 6 && !deep; // v143: nor does it push a rich haul's buttons away
   // v86: two lines at the most. What was won and what opened comes first, the story and the reminders after it.
   const notes = [
     practice ? 'Practice run, no rewards.' : '',
     r.cut ? 'The page closed during this run. What the cleared rooms gave is yours.' : '',
-    refund && !cross ? 'Your energy is back. One early fall a day is free.' : '',
+    refund && !cross ? 'Your energy is back. One early fall a day is free.' : halfBack ? `${RUN_COST - SHORT_COST} energy is back: the run ended before room ${HALF_WAY}.` : '',
     farGot?.star ? (farGot.shards === 2 ? 'Ten marks under one star: a Gear chest and 2 key shards.' : farGot.shards ? 'Ten marks under one star: a Gear chest and a key shard. Your keys are full now, so the rest became dust.' : 'Ten marks under one star: a Gear chest. Your keys are full, so the shards became dust.') : '', farGot?.all ? 'Sixty marks. The Rift is out of both sides of thirty worlds. A Hero chest is yours.' : '',
     lent ? `${shortName(h.name)} comes again tomorrow.` : '',
     !practice && delve && !side && r.floorCleared && depth === HEART_WORLD ? 'The Heartmother falls. There is one more chapter to read, and stars beyond this one.' : '',
@@ -1713,7 +1727,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     ${short && !tip ? `<${weak ? 'p' : 'button'} class="near70 up96" ${weak ? '' : 'data-up'}><span>Your power</span>${weak ? '' : '<b>Get stronger</b>'}<i aria-hidden="true"><u style="width:${powNow / powAsk * 100}%"></u></i><em>${powNow} of ${powAsk}</em>${weak ? '' : svg('<path d="M9 6l6 6-6 6"/>', 18)}</${weak ? 'p' : 'button'}>` : ''}
     ${near && !tip && !short && !weak && delve && !deep && !(askDue() && asked) ? `<${near.go ? 'button' : 'p'} class="near70"${near.go ? ' id="hr-near"' : ''}><span>Almost there</span><b>${near.what}</b><i aria-hidden="true"><u style="width:${near.have / near.need * 100}%"></u></i><em>${near.have} of ${near.need}</em>${near.go ? svg('<path d="M9 6l6 6-6 6"/>', 18) : ''}</${near.go ? 'button' : 'p'}>` : ''}
     ${tip ? `<div class="hr-tip"><p>${tip.text}</p>${tip.tab === 'forge' && ore.length && forgeable ? '' : `<button class="btn teal sm" id="hr-tip">${tip.btn}</button>`}</div>` : ''}
-    <div class="bs-act">${heard ? '<button class="btn primary big" id="hr-heard">Open the chest</button>' : ''}${lastRead ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${hl ? `<button class="btn ${heard ? 'ghost' : 'primary big'}" id="hr-halls">${far ? 'Back to the far side' : 'Back to the halls'}</button>` : ''}${weak ? '<button class="btn primary big" data-up>Get stronger</button>' : ''}${again ? `<button class="btn ${lastRead || heard || weak ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : deep ? 'Deep run again' : delve ? 'Run again' : 'Survival again'}<small>${boltIcon(14)}<span>${RUN_COST} energy</span></small></button>` : ''}${cross ? '' : `<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || weak || hl || lastRead || heard ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || weak || hl || lastRead || heard || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div>`}</div>${cross ? `<button class="iconbtn x" id="hr-home" aria-label="Back to the Rift">${svg(ICON.close, 18)}</button>` : ''}</div>`);
+    <div class="bs-act">${heard ? '<button class="btn primary big" id="hr-heard">Open the chest</button>' : ''}${lastRead ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${hl ? `<button class="btn ${heard ? 'ghost' : 'primary big'}" id="hr-halls">${far ? 'Back to the far side' : 'Back to the halls'}</button>` : ''}${weak ? '<button class="btn primary big" data-up>Get stronger</button>' : ''}${again ? `<button class="btn ${lastRead || heard || weak ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : deep ? 'Deep run again' : delve ? 'Run again' : 'Survival again'}<small>${boltIcon(14)}<span>${costOf(mode)} energy</span></small></button>` : ''}${cross ? '' : `<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || weak || hl || lastRead || heard ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || weak || hl || lastRead || heard || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div>`}</div>${cross ? `<button class="iconbtn x" id="hr-home" aria-label="Back to the Rift">${svg(ICON.close, 18)}</button>` : ''}</div>`);
   bindAsk(m); m.querySelector('#hr-halls')?.addEventListener('click', () => { leave('rift'); setTimeout(() => far ? openFar({ n: far }) : openSeason({ week: hall!.week }), 380); }); m.querySelector('#hr-again')?.addEventListener('click', () => { leave('rift'); const hero = S.heroes.find(x => x.id === h.id) ?? h; if (opened) viewDepth = opened; void holdRun(hero, deep ? Number(S.flags.lastDepth) || 1 : opened || depth, false, false, mode); });
   // The unlock toast waits until the result closes, and shows once.
   const leave = (t: Tab) => { flyLoot(m); closeModal(m); holdingToasts = false; if (t === 'rift') { tab = 'rift'; render(); } else go(t); if (newlyOpen.length) render(); if (cross && refund) toast('Your energy is back. One early fall a day is free.'); };

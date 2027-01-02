@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from 'node:path';
 
 const HERE = import.meta.dirname, SRC = join(HERE, '..'), PART = 300;
-const STORY = new Set(['chronicle-words', 'chronicle', 'data-letters', 'tale', 'storyplayer', 'peopletext', 'ties', 'thirty']), SAYINGS = new Set(['voicetext', 'storyvoice']);
+const STORY = new Set(['chronicle-words', 'chronicle', 'data-letters', 'tale', 'storyplayer', 'peopletext', 'ties', 'thirty', 'tales158']), SAYINGS = new Set(['voicetext', 'storyvoice']);
 /** No text for players in these. */
 const SKIP = new Set(['analytics', 'fx', 'cast.worker', 'names61']);
 const QUIET = new Set(['track', 'querySelector', 'querySelectorAll', 'closest', 'getElementById', 'addEventListener', 'removeEventListener', 'matches', 'matchMedia', 'getItem', 'setItem', 'removeItem', 'seeded', 'log', 'warn', 'error', 'sfx', 'add', 'remove', 'toggle', 'contains', 'has', 'get', 'set', 'append', 'getContext', 'createElement', 'createElementNS', 'setProperty', 'getPropertyValue', 'Event', 'CustomEvent', 'URL', 'RegExp', 'includes', 'startsWith', 'endsWith', 'indexOf', 'split', 'replace', 'replaceAll', 'join', 'toLocaleString', 'fetch', 'Worker', 'ART', 'img', 'load', 'play', 'preload', 'removeAttribute', 'getAttribute', 'hasAttribute', 'insertAdjacentHTML#0', 'setAttribute', 'heroCut', 'Color', 'Error', 'shaderMaterial', 'read', 'ask', 'svg']);
