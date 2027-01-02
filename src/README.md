@@ -864,3 +864,9 @@ Same bodies, bones and attacks as v133; better shapes and surfaces, no paid gene
 - `own=0.8` in `calm.mjs` and `finish.mjs` leaves alone what is painted below or to the right of that line of the atlas. Without it the violet cape turns to steel.
 - A cape follows the legs only a little (weight .22) and bulges back at the knee, or the raised heel goes through it.
 - Her card is still the old one, without the pen in her hand.
+
+## v157: the bone serpent and the Slag Marshal
+- Serpent: `spine()` makes a round, swept blade (flat facets looked like glass); `aged(objects, at)` darkens old bone toward its joint, so the grime is in the shape and not in the sheet. Her crown is two open hoops, the upper one glows. In the shader (`uDeep` 1.7) only green parts burn green.
+- Furnace: torso, arms and helm of hero `ostap`: `plate_body.py <ostap.glb> forge-body.npz bend=24 low=.80`, made broad in `furnace()`. The hearth is a real hollow with coals; slag has a dark crust (`lava` in the shader). Its sheet is its own view, sharpened (`go1.sh` in the project files).
+- `views.html?...&painted=1` shows a figure with its sheet and wear as in the fight; `portrait3d.cjs` uses it, so a clan picture now looks like the boss itself.
+- `foes.py` errors are easy to miss: the old files stay. `go1.sh` stops on them.
