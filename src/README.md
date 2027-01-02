@@ -639,6 +639,17 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## A new player's second run and after (v157)
+
+Walked from "Play free" through three runs, a loss, the Forge and the first arena fight, pressing only the lit button.
+
+- The level button on a hero at the limit names what can really be built (`hallStep`): a new base's Hall waits for the Keep's second level, so it says "Raise the Keep". While neither can be built the orange button on the squad page is the run.
+- A forged piece that is no better leads on: to the next one when there is ore, else into the Rift, not to a page without a next press.
+- The finger in the arena leaves a fighter who fell or whose power has gone off (`hand91.ts` asks again whether the button still fits its selector).
+- The result of a run: no words of the fight in the kept picture, nothing under the sticky button, no foe and time count beside more than eight tiles, long words break inside a tile.
+- A road reward that waits stands above the lock on the squad page. The Town's pill opens the Keep itself when the Keep can be raised. The Town's first toast is gone: the pill and the finger say it. In the arena's result a hero who did it all stands once.
+- "Get stronger" says "Up to level 6" where it only said "6".
+
 ## The first seconds (v155)
 
 - `index.html` has its own few lines of style and a `#door`: a dark ground at once, then the title's picture as soon as it is there, with one moving line. `boot.ts` takes it away when the game has drawn itself. On a slow line (1.6 Mbit, 150 ms) the first paint moved from 4 s of white to 0.5 s, the picture from 5.4 s to 2.7 s.

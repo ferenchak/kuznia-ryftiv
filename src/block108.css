@@ -42,4 +42,12 @@
 .r57-haul .htile :is(small, em) { line-height: 1.25; }
 @media (max-width: 599px) { .r57-haul .haul-grid:has(> :nth-child(10)) .htile { flex-basis: calc((100% - 24px) / 4); padding-inline: 2px; } .r57-haul:has(.haul-grid > :nth-child(10)) > .btn.big { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 0 0 12px #1c2333; } }
 @media (max-width: 379px) { .r57-haul .haul-grid:has(> :nth-child(10)) .htile :is(small, em) { letter-spacing: -.02em; } .r57-haul .haul-grid:has(> :nth-child(10)) .htile > :first-child { width: 34px; height: 34px; } }
-.htile small, .wl li > span { hyphens: auto; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
+.htile :is(small, em), .wl li > span { hyphens: auto; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
+
+/* v157: at the level limit, the lock and the way to a run stand side by side, above the dock of a short phone */
+.lv69.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(104px, auto); gap: 8px; align-items: stretch; }
+.lv69.two > .btn { margin: 0; width: auto; min-width: 0; }
+.lv69.two .lv69-c { flex-wrap: nowrap; flex: none; align-items: center; }
+@media (orientation: landscape) and (max-height: 500px) { html body .sq59 .sq-do { display: grid; grid-template-columns: auto auto auto; gap: 6px; } html body .sq59 .sq-do .btn.btn { padding-inline: 6px; min-width: 0; } }
+/* v157: on the squad page a waiting reward is its button first; the tale is read on the hero's own card */
+.sq-side > .road65.due:has(#rh65-claim) .rh65-top { order: -2; } .sq-side > .road65.due > #rh65-claim { order: -1; } .sq-side > .road65.due:has(#rh65-claim) > :is(p:not(.rh65-land), .rh65-map) { display: none; } .sq-side > .road65.due:has(#rh65-claim) { padding-block: 10px; } .sq-side > .road65.due:has(#rh65-claim) .rh65-land { margin-top: 0; }

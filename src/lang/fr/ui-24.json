@@ -24,5 +24,7 @@
  "Clear land": "Déblayer",
  "Clear the land, {0} heaps left": "Déblayer la terre, encore {0} tas",
  "Win the gate": "Prendre la porte",
- "Strike the gate, {0} left": "Frapper la porte, encore {0}"
+ "Strike the gate, {0} left": "Frapper la porte, encore {0}",
+ "Up to level {0}": "Jusqu'au niveau {0}",
+ "The Hall of Oaths needs Keep level {0}": "La Salle des serments demande le Donjon niveau {0}"
 }

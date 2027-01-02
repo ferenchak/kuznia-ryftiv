@@ -24,5 +24,7 @@
  "Clear land": "Despejar",
  "Clear the land, {0} heaps left": "Despejar la tierra, quedan {0} montones",
  "Win the gate": "Tomar la puerta",
- "Strike the gate, {0} left": "Golpea la puerta, quedan {0}"
+ "Strike the gate, {0} left": "Golpea la puerta, quedan {0}",
+ "Up to level {0}": "Hasta el nivel {0}",
+ "The Hall of Oaths needs Keep level {0}": "El Salón de juramentos necesita la Fortaleza en nivel {0}"
 }

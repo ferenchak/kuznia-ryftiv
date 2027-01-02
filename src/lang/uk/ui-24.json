@@ -24,5 +24,7 @@
  "Clear land": "Розчистити",
  "Clear the land, {0} heaps left": "Розчистити землю, лишилося завалів: {0}",
  "Win the gate": "Відвоювати браму",
- "Strike the gate, {0} left": "Бити браму, лишилося ударів: {0}"
+ "Strike the gate, {0} left": "Бити браму, лишилося ударів: {0}",
+ "Up to level {0}": "До {0} рівня",
+ "The Hall of Oaths needs Keep level {0}": "Зала присяг потребує Цитаделі {0} рівня"
 }

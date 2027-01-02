@@ -186,7 +186,7 @@ function drawLuck(box: HTMLElement, L: Luck, still: boolean, end: () => void) {
   const run = u.animate([{ left: '0%' }, { left: '99%', offset: 0.45, easing: 'ease-in-out' }, { left: `${spot}%` }], { duration: 1500, delay: 450, easing: 'ease-in-out', fill: 'both' }); run.onfinish = stop;
 }
 
-export interface Forged { icon: number; name: string; rarity: number; slot: string; quality: number; power: number; head: string; best: number; equip?: { label: string; gain: number; weak?: boolean } }
+export interface Forged { /** ore for another is in the bag */ more?: boolean; icon: number; name: string; rarity: number; slot: string; quality: number; power: number; head: string; best: number; equip?: { label: string; gain: number; weak?: boolean } }
 /** What came off the anvil. The piece is the picture; how well it was struck is a blade that fills to its mark. */
 export function forgedHtml(f: Forged, itemImg: (icon: number) => string): string {
   const rank = f.best < 0 ? `Your first ${f.slot}` : f.power > f.best ? `Your strongest ${f.slot}` : `Your best ${f.slot} has +${f.best}`;
@@ -195,7 +195,7 @@ export function forgedHtml(f: Forged, itemImg: (icon: number) => string): string
     <h2>${f.name}</h2>
     <p class="fgr-pow" aria-label="+${f.power} power"><b data-n="${f.power}">+${f.power}</b> power</p><p class="fgr-rank${f.power > f.best ? ' up' : ''}">${rank}</p>
     <div class="fgr-q" role="img" aria-label="Strike quality ${f.quality}"><i><em></em></i></div>
-    <div class="fgr-go"><button class="btn ${f.equip?.weak ? 'primary' : 'ghost'}" id="stay">Forge another</button><button class="btn ${f.equip?.weak ? 'ghost' : 'primary'}" id="ok">${f.equip ? `${f.equip.label}<small>+${f.equip.gain} power</small>` : 'See it in Heroes'}</button></div></div>`;
+    <div class="fgr-go"><button class="btn ${f.equip ? f.equip.weak ? 'primary' : 'ghost' : f.more ? 'primary' : 'ghost'}" id="stay">Forge another</button><button class="btn ${(f.equip ? f.equip.weak : f.more) ? 'ghost' : 'primary'}" id="ok">${f.equip ? `${f.equip.label}<small>+${f.equip.gain} power</small>` : f.more ? 'See it in Heroes' : 'Into the Rift'}</button></div></div>`;
 }
 /** The piece leaves the anvil and lands in the middle; the light, the numbers and the blade follow it. */
 export function playForged(m: HTMLElement, landed: () => void) {

@@ -24,5 +24,7 @@
  "Clear land": "Oczyść ziemię",
  "Clear the land, {0} heaps left": "Oczyść ziemię, zostało stosów: {0}",
  "Win the gate": "Zdobądź bramę",
- "Strike the gate, {0} left": "Uderz w bramę, zostało: {0}"
+ "Strike the gate, {0} left": "Uderz w bramę, zostało: {0}",
+ "Up to level {0}": "Do poziomu {0}",
+ "The Hall of Oaths needs Keep level {0}": "Sala Przysiąg wymaga Twierdzy na poziomie {0}"
 }

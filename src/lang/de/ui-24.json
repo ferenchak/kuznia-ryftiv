@@ -24,5 +24,7 @@
  "Clear land": "Land räumen",
  "Clear the land, {0} heaps left": "Land räumen, noch {0} Haufen",
  "Win the gate": "Tor erobern",
- "Strike the gate, {0} left": "Das Tor schlagen, noch {0}"
+ "Strike the gate, {0} left": "Das Tor schlagen, noch {0}",
+ "Up to level {0}": "Bis Stufe {0}",
+ "The Hall of Oaths needs Keep level {0}": "Die Halle der Eide braucht die Feste auf Stufe {0}"
 }

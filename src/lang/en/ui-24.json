@@ -24,5 +24,7 @@
  "Clear land": "town3d",
  "Clear the land, {0} heaps left": "town3d",
  "Win the gate": "town3d",
- "Strike the gate, {0} left": "town3d"
+ "Strike the gate, {0} left": "town3d",
+ "Up to level {0}": "main",
+ "The Hall of Oaths needs Keep level {0}": "main"
 }

@@ -189,7 +189,7 @@ export function openHero(id: string, at: typeof page = 'grow') {
   sheet('hero', () => { const h = G.S.heroes.find(x => x.id === id); return h ? heroCard(h) : `${closeBtn()}<p class="g16-empty">This hero has left the base.</p>`; }, m => {
     const h = G.S.heroes.find(x => x.id === id); if (!h) return;
     const act = (k: string, f: () => void) => m.querySelector<HTMLButtonElement>(`[data-act="${k}"]`)?.addEventListener('click', f);
-bindLevel(m, h, () => G.render(), () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.buildingSheet('hall'), 240); });
+bindLevel(m, h, () => G.render(), id => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.buildingSheet(id), 240); });
     m.querySelectorAll<HTMLButtonElement>('[data-page]').forEach(b => b.onclick = () => { page = b.dataset.page as typeof page; refreshSheet(); });
     act('run', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.runHero(h.id), 240); });
     m.querySelector<HTMLButtonElement>('[data-try]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.tryPower(h.id); });
