@@ -38,9 +38,9 @@ test('keys of an old save become shards once, and nothing is lost', async () => 
     const x = await load(`old${old}`, { ...JSON.parse(JSON.stringify(S)), bkeys: old, shards: undefined, dust: 0, flags: {} }); assert.deepEqual([x.keysHeld(), x.shards(), x.S.dust ?? 0], [keys, n, dust]); assert.ok(x.S.flags.k62);
   }
 });
-test('a Marshal pays full twice, half twice, then a tenth; another is still fresh', () => {
+test('a Marshal pays full for one long run or two short ones, half for as much again, then a tenth; another is still fresh', () => {
   S.bld = { keep: 10 }; delete S.five; delete S.off5; S.heroes = [hero('a', 50), hero('b', 40)]; const [a, b] = S.heroes; const pays = Array.from({ length: 6 }, () => { const p = m.payOf(a); m.countRun(a); return p; });
-  assert.deepEqual(pays, [1, 1, .5, .5, .1, .1]); assert.equal(m.payOf(b), 1); assert.equal(m.freshest().id, 'b'); assert.equal(m.squadFull(), 2);
+  assert.deepEqual(pays, [1, 1, .5, .5, .1, .1]); assert.equal(m.payOf(b), 1); assert.equal(m.freshest().id, 'b'); assert.equal(m.squadFull(), 1); { const c = hero('c', 9); S.heroes.push(c); delete S.full62; const long = Array.from({ length: 3 }, () => { const p = m.payOf(c); m.countRun(c, true); return p; }); assert.ok(long[0] >= .5 && long[2] === .1); S.heroes.pop(); }
   a.tired.d = day(1); assert.equal(m.payOf(a), .1); a.tired.d = day(-1); assert.equal(m.payOf(a), 1); a.tired = 'junk'; assert.equal(m.payOf(a), 1); m.countRun(a); assert.equal(m.ran(a), 1);
 });
 test('someone outside the squad starts at half, a hired blade does not', () => {
@@ -59,7 +59,7 @@ test('a full squad may call from three places on, and one too many shuts the che
 test('changing the squad brings no more full runs in a day, a rest does', () => {
   S.bld = { keep: 10 }; delete S.five; delete S.off5; delete S.rests; delete S.full62; S.heroes = Array.from({ length: 7 }, (_, i) => hero(`h${i}`, 90 - i, { old57: true })); S.dust = 1e6; const l = m.five();
   for (const h of l) { m.countRun(h); m.countRun(h); } assert.equal(m.squadFull(), 0); assert.ok(m.place('h5', 0)); assert.equal(m.payOf(S.heroes[5]), .5); assert.equal(m.squadFull(), 0);
-  assert.equal(m.rest(l[1]), true); assert.equal(m.payOf(l[1]), 1); assert.equal(m.squadFull(), 2);
+  assert.equal(m.rest(l[1]), true); assert.equal(m.payOf(l[1]), 1); assert.equal(m.squadFull(), 1);
 });
 test('a prize won once stays outside the week, and a full week shuts the arena shop', () => {
   empty(); m.giveShards(12); assert.equal(m.shardFits(), false); const g = m.giveShards(3, true); assert.equal(g.shards, 3); assert.equal(g.dust, 0); assert.equal(m.shards(), 5); assert.equal(m.weekLeft(), 0);
