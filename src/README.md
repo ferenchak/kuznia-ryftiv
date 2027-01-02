@@ -887,3 +887,8 @@ Same bodies, bones and attacks as v133; better shapes and surfaces, no paid gene
 - Lumiel and Old Alder share `heroes139/robe.py` on Zinael's body: `strip()` hangs cloth cut out of the card in front of the body, `ring_()` makes a standing collar, `drop()` and `crumbs()` take the old dress away without leaving threads. Lumiel's hood is empty: a smooth black shell with two lights hides the face.
 - Alder's coat front is two such strips with the card's gold edge; the torn dress below the hem is cut off. His beard is a strip on the head bone whose edges sink into the cheeks.
 - Atlas strip below y 2048 is 512 high: picture height plus offset must stay within it.
+
+## v160: the card of Lethiel holds her pen, a sharper Old Vixen
+- Method for one wrong hand on a card: cut a close-up of it, have only that repainted, lay it back by matching points with a soft mask (`art-src/heroes159/pen.py`). The rest of the card keeps every detail.
+- A whole repainted card comes back soft: `keen.py` bends the old sharp head, collar, chest plate and boots onto it. `heroes124/cards.py` has GAP and GONE outlines for holes the ground cut leaves or misses.
+- Folder name 159, released as v160. `?v=` of the cards is 8.
