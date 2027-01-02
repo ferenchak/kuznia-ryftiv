@@ -1,16 +1,16 @@
 // v82 (owner's choice, 2026-12-26: "a second circle of floors"): the far side of the Rift. Whoever has won the way past floor 30 finds that the thirty
 // worlds have grown back on their other side. A star's five worlds open together once the Keep's chain has an anchor there, and an anchor is what
 // spare gold is for. Each world keeps the law of its star and one of its own, asks for more power than floor 30, and pays twice, once ever:
-// at room 10 and for its guardian. Numbers: art-src/balance/sim.mjs (mode `far`). Page: farpage81.ts, save: S.far81.
+// at room 20 and for its guardian. Numbers: art-src/balance/sim.mjs (mode `far`). Page: farpage81.ts, save: S.far81.
 import { cx } from './econ';
 import { giveShards } from './keys62';
-import { needPower } from './rooms';
+import { floorRooms, needPower, REACH_TIMES } from './rooms';
 import { track } from './analytics';
 import type { Twist } from './twists';
 import { LAST_WORLD, PER_SYSTEM, SYSTEMS, WORLDS } from './worlds';
 
 /** The room that gives a world's first mark. */
-export const FAR_ROOM = 10;
+export const FAR_ROOM = 20;
 /** Gold for the anchor of each star, and what every anchor adds to the gold of any run. */
 export const ANCHOR = [10000, 16000, 24000, 34000, 46000, 60000, 75000, 90000, 105000, 120000, 140000, 160000], ANCHOR_GOLD = 0.03;
 /** v109: behind the six stars hangs a second ring: the same thirty worlds once more, under six harder laws. Its worlds are counted 31 to 60, its stars 6 to 11. */
@@ -21,7 +21,7 @@ export const MARKS_ON = 5;
 /** The power world `n` (1 to 60) asks on its far side. */
 export const farAsk = (n: number) => Math.round(1715 + 9 * (n - 1) + 0.3 * (n - 1) ** 2);
 export interface FarPay { dust: number; laurels: number; glass: number }
-/** What a mark pays: `k` 0 for room 10, 1 for the guardian. */
+/** What a mark pays: `k` 0 for room 20, 1 for the guardian. */
 export const farPay = (n: number, k: number): FarPay => k ? { dust: 200 + 20 * n, laurels: 8, glass: 5 } : { dust: 100 + 10 * n, laurels: 3, glass: 0 };
 /** All ten marks of a star, and all sixty. */
 export const STAR_PRIZE = { shards: 2, gear: 1 };
@@ -69,8 +69,8 @@ function box(): Far81 {
   const r = (s.far81 && typeof s.far81 === 'object' ? s.far81 : {}) as Partial<Far81>, m = Array.isArray(r.m) ? r.m : [];
   return clean = s.far81 = { a: int(r.a, STARS), m: Array.from({ length: FAR_WORLDS }, (_, i) => int(m[i], 2)) };
 }
-/** The way past the last floor is won: its guardian fell, or three runs came close (the rule of every way down, main.ts wayWon). */
-export function farOpen() { const h = cx().holdState() as { depth: number; rooms?: Record<number, number>; r8?: Record<number, number> }; return h.depth >= LAST_WORLD && ((h.rooms?.[LAST_WORLD] ?? 0) >= 20 || (h.r8?.[LAST_WORLD] ?? 0) >= 3); }
+/** The way past the last floor is won: its guardian fell, or two runs came close (the rule of every way down, main.ts wayWon). */
+export function farOpen() { const h = cx().holdState() as { depth: number; rooms?: Record<number, number>; r8?: Record<number, number> }; return h.depth >= LAST_WORLD && ((h.rooms?.[LAST_WORLD] ?? 0) >= floorRooms(false) || (h.r8?.[LAST_WORLD] ?? 0) >= REACH_TIMES); }
 export const marksOf = (n: number) => box().m[n - 1] ?? 0;
 export const starMarks = (s: number) => box().m.slice(s * PER_SYSTEM, (s + 1) * PER_SYSTEM).reduce((a, b) => a + b, 0);
 /** Marks of one ring of six stars, of sixty. */

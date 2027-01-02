@@ -9,7 +9,7 @@ Seven years ago the sky split over the Marches, and the old capital fell into th
 
 ## The game
 
-- **Rift runs.** Each floor is 20 rooms of fast 3D combat with elites, a forge spirit, a treasure cache and a guardian at the end. There is also a 50-room Deep run for the brave. Level-up picks change how each run plays.
+- **Rift runs.** Each floor is 50 rooms of fast 3D combat in five stretches, with a guardian at the end of each stretch and a page of the floor's tale on the way. In the Deep run five full guardians stand in a row. Level-up picks change how each run plays.
 - **The Forge.** Smelt ore from your runs into weapons and armour in a timed three-strike mini-game. Then level the gear up, or merge three pieces into a higher rarity.
 - **Your island.** A floating town that grows as you play. Build anywhere, upgrade the Keep, raid the Rift and visit your neighbours' stations.
 - **Heroes.** 40 heroes in 7 classes. Each hero can come out at any of five tiers, and you choose how to upgrade them.

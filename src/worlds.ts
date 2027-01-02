@@ -8,7 +8,7 @@ export type Body = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export interface World {
   name: string; /** one line under the name on the Rift screen */ line: string; hall: HallName;
   /** which guardian body stands at the end (BOSSES in rift.ts), its name and its line */ body: Body; boss: string; bossLine: string;
-  /** the mini-guardian in room 10 */ mini: string; miniLine: string;
+  /** the mini-guardian in room 10, and a guest in rooms 20 to 40 of the star's other worlds */ mini: string; miniLine: string;
   /** on the star map: distance from the star (1 to 5 in even steps would look drawn), place on the orbit in degrees, size */ map: [number, number, number];
 }
 export interface StarSystem { id: string; name: string; /** what this star is */ line: string; /** the Keep level that opens the way there */ keep: number;
@@ -76,6 +76,11 @@ export const systemIx = (d: number) => Math.min(SYSTEMS.length - 1, Math.floor((
 export const systemOf = (d: number) => SYSTEMS[systemIx(d)];
 /** Past the last world (Endless goes on) they come round again. */
 export const worldAt = (d: number) => WORLDS[(Math.max(1, Math.round(d)) - 1) % WORLDS.length];
+/** v158: whose guardian stands in this room. Room 10 of a floor holds the world's own mini-guardian, rooms 20, 30 and 40 those of the other worlds of its
+ *  star, and room 50 its guardian. On the Deep run the four others come first and the world's own last. Anything that asks for a guardian's body, name or
+ *  manner asks worldAt(guardDepth(...)), not worldAt(depth). */
+export const guardDepth = (d: number, room: number, deep = false) => { const k = Math.ceil(room / PER_ROOMS), step = deep ? k : k - 1; if (step <= 0 || k >= PER_SYSTEM) return d; const at = (d - 1) % PER_SYSTEM; return d - at + (at + step) % PER_SYSTEM; };
+const PER_ROOMS = 10;
 /** v122: each star grows its own crystal on the foes: violet, amber, ember, ice, moss light, white gold. 0 is the violet they are painted in. */
 const COATS = [0, 0xff9a1f, 0xff3a22, 0x3aa8ff, 0x6fe85a, 0xffd23a];
 export const coatAt = (d: number) => COATS[systemIx((Math.max(1, Math.round(d)) - 1) % WORLDS.length + 1)];
