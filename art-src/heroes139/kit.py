@@ -577,4 +577,8 @@ def lesya():  # Brunna's plate, Zinael's hooded head, a cape
     exec(open(__file__.rsplit('/', 1)[0] + '/lesya.py').read(), globals())
 
 
+def marta():  # Danael's slim body, a diver's helmet, leather, a flask
+    exec(open(__file__.rsplit('/', 1)[0] + '/marta.py').read(), globals())
+
+
 globals()[who]()
