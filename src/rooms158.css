@@ -1,0 +1,15 @@
+/* v158: fifty rooms. A page of the floor's tale, out of the cache: the ash-grey paper of the notebook (v53-story-lead.css), at the foot of the
+   screen while nobody fights. It rises once and leaves with the hero. */
+.holdrun .hr-page { position: absolute; z-index: 4; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); translate: -50% 0; width: min(560px, calc(100% - 28px)); margin: 0; padding: 14px 18px 16px; display: grid; gap: 6px; visibility: hidden; opacity: 0; transform: translateY(18px); pointer-events: none;
+  text-align: left; color: #20242c; background: radial-gradient(120% 90% at 80% 0, #c9cbbf, #b7b9ad 60%, #a3a599); border-radius: 3px; box-shadow: 0 1px 0 #e2e4d8 inset, 0 10px 26px #000a; }
+.holdrun .hr-page.on { visibility: visible; opacity: 1; transform: none; transition: opacity .35s ease-out, transform .45s cubic-bezier(.2, .8, .2, 1); }
+.holdrun .hr-page b { font: 700 19px/1.15 var(--display); }
+.holdrun .hr-page span { font: 500 16px/1.5 var(--ui); text-wrap: pretty; }
+.holdrun:has(.hr-page.on) .hr-super { visibility: hidden; }
+@media (min-width: 701px) { .holdrun .hr-page { padding: 18px 24px 20px; } .holdrun .hr-page b { font-size: 22px; } .holdrun .hr-page span { font-size: 17px; } }
+@media (prefers-reduced-motion: reduce) { .holdrun .hr-page, .holdrun .hr-page.on { transform: none; transition: none; } }
+/* the tale on the Rift screen: beside the best room, to be read again */
+.rs-stage.rw .rs-bestrow { align-items: center; gap: 4px; }
+.rs-tale { pointer-events: auto; min-height: 44px; padding: 0 10px; border: 0; background: none; color: #ffe2a6; font: 600 16px var(--ui); text-decoration: underline; text-underline-offset: 4px; text-shadow: 0 1px 3px #000, 0 0 10px #000; white-space: nowrap; cursor: pointer; }
+.rs-tale:focus-visible { outline: 3px solid #3fe6ff; border-radius: 10px; }
+.goon158 p { margin: 4px 0 16px; font: 500 16px/1.5 var(--ui); } .goon158 .btn { width: 100%; } .goon158 .btn + .btn { margin-top: 8px; }

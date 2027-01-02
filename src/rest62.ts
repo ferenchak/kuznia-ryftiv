@@ -1,5 +1,6 @@
 // v62 (owner 2026-12-25): each Marshal tires on their own. The first two runs of a day pay in full, the next two half, and after that a
-// tenth, so a squad of five goes farther than one strong hero. Rift Dust buys rest: one Marshal is fresh again, twice a day for the whole
+// tenth, so a squad of five goes farther than one strong hero. v158: a run of fifty rooms counts for two, one that ended before room 20 (and
+// Survival) for one: a Marshal has one long run a day in full and one at half. Rift Dust buys rest: one Marshal is fresh again, twice a day for the whole
 // squad, and it is never sold for Minisol. A run itself is always open. Halls, records, light, shards and chests count in full.
 // The numbers are copied into art-src/balance/sim.mjs.
 import { S, newDay, sameDay } from './state';
@@ -17,18 +18,19 @@ const uses = (x?: Uses) => x && typeof x === 'object' && typeof x.d === 'string'
 const add = (x: Uses | undefined, by = 1) => { const o = x && typeof x === 'object' && typeof x.d === 'string' ? x : { d: '', n: 0 }; if (newDay(o, 'd')) o.n = 0; o.n = Math.max(0, (Number(o.n) || 0) + by); return o; };
 type H = Pick<CHero, 'id' | 'name' | 'hire' | 'tired'>;
 
-/** Runs this hero has behind them today. */
+/** What this hero has behind them today: one for a short run, two for a long one. */
 export const ran = (h: H) => uses(h.tired);
-/** Runs in full the squad still has today, whoever makes them: two for each Marshal and two for each rest. Changing the squad brings no more. */
+/** What the squad may still do in full today, whoever does it: two for each Marshal and two for each rest. Changing the squad brings no more. */
 const fullOpen = () => Math.max(0, FRESH * (five().length + uses(S.rests)) - uses(S.full62));
 /** Someone outside the squad starts the day half tired; a hired blade works like a Marshal for its one day. */
 const at = (h: H) => ran(h) + (h.hire || isMarshal(h.id) ? 0 : FRESH);
 /** The share of gold, dust and ore the next run of this hero pays. */
 export const payOf = (h: H) => { const n = at(h); return REST_PAY[n < FRESH && (h.hire || fullOpen()) ? 0 : n < HALF ? 1 : 2]; };
-export const countRun = (h: H) => { if (!h.hire && payOf(h) === 1) S.full62 = add(S.full62); h.tired = add(h.tired); };
-export const fullLeft = (h: H) => Math.min(h.hire ? FRESH : fullOpen(), Math.max(0, FRESH - at(h)));
+export const countRun = (h: H, long = false) => { const n = long ? 2 : 1; if (!h.hire && payOf(h) === 1) S.full62 = add(S.full62, n); h.tired = add(h.tired, n); };
+/** Long runs this hero can still start today for full pay. */
+export const fullLeft = (h: H) => Math.ceil(Math.min(h.hire ? FRESH : fullOpen(), Math.max(0, FRESH - at(h))) / 2);
 /** Full runs the squad still has today. */
-export const squadFull = () => Math.min(fullOpen(), five().reduce((a, h) => a + fullLeft(h), 0));
+export const squadFull = () => Math.min(Math.ceil(fullOpen() / 2), five().reduce((a, h) => a + fullLeft(h), 0));
 /** The Marshal to send next: the least tired, and of those the strongest. */
 export const freshest = (): CHero | undefined => five().map(h => ({ h, n: ran(h), p: G.heroPower(h) })).sort((a, b) => Math.min(a.n, HALF) - Math.min(b.n, HALF) || b.p - a.p)[0]?.h;
 
@@ -44,10 +46,10 @@ export function rest(h: H): boolean {
 }
 /** Whole sentences, one for each case, so they can be translated as they stand. */
 export function restLine(h: H) {
-  const who = shortName(h.name), p = payOf(h), n = fullLeft(h);
+  const who = shortName(h.name), p = payOf(h);
   if (p < 0.5) return `${who} is worn out: a run brings a tenth today.`;
   if (!h.hire && !isMarshal(h.id)) return `${who} is not in the squad: a run brings half the gold, dust and ore.`;
-  return p < 1 ? `${who} is tired: the next run brings half.` : n > 1 ? `${who} is fresh: two runs today pay in full.` : `${who} has one more run today that pays in full.`;
+  return p < 1 ? `${who} is tired: the next run brings half.` : `${who} is fresh: the next run pays in full.`;
 }
 export const squadLine = () => { const n = squadFull(); return n > 1 ? `Your squad has ${n} runs with full pay left today.` : n === 1 ? 'Your squad has one run with full pay left today.' : `All your Marshals are tired. They are fresh in ${toFresh()}.`; };
 /** The line about one hero with the button that lets them rest. Whoever shows it binds it with bindRest(). */
@@ -64,5 +66,5 @@ export function bindRest(root: ParentNode, done: (h: CHero) => void) {
     sfx('good'); track('marshal_rested', { left: restsLeft(), dust: c }); G.toast(`${shortName(h.name)} is fresh again.`, 'ok'); done(h);
   });
 }
-/** Two marks: lit while a run still pays in full. */
-export const restMarks = (h: H) => `<span class="rs62" aria-hidden="true">${Array.from({ length: FRESH }, (_, i) => `<i class="${i < fullLeft(h) ? 'on' : ''}"></i>`).join('')}</span>`;
+/** One mark: lit while a run still pays in full. */
+export const restMarks = (h: H) => `<span class="rs62" aria-hidden="true">${Array.from({ length: FRESH / 2 }, (_, i) => `<i class="${i < fullLeft(h) ? 'on' : ''}"></i>`).join('')}</span>`;

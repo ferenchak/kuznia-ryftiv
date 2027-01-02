@@ -35,6 +35,7 @@ for (let o = 0; o < data.length; o += 3) {
   if (line[at]) { const l2 = 0.3 * r + 0.5 * g + 0.2 * b; c = [0.1 + l2 * 0.2, 0.05 + l2 * 0.1, 0.15 + l2 * 0.27]; }
   if (raw && (knee[at] || opt.violet)) { const [R, G, B] = [raw[o] / 255, raw[o + 1] / 255, raw[o + 2] / 255], k = knee[at] ? S(0.1, 0.24, B - G) * S(0.4, 0.6, B) : S(0.24, 0.36, B - G) * S(0.55, 0.7, B) * S(0.04, 0.12, B - R); ne = [0.62, 0.28, 1]; gl = Math.max(gl, k); c = c.map((x, i) => x + (ne[i] - x) * k * 0.85); }
   if (opt.ember) { const k = S(0.6, 0.78, r - b) * S(0.78, 0.94, r); if (k > gl) { ne = [1, 0.42, 0.08]; gl = k; } }
+  if (opt.acid) { const k = S(0.14, 0.3, g - b) * S(0.06, 0.2, g - r) * S(0.35, 0.6, g) * 0.6; if (k > gl) { ne = c; gl = k; } } // acid=1: green glass is lit from inside
   if (cy > 0.5) runes++; c.forEach((x, i) => { data[o + i] = Math.min(255, x * 255); glow[o + i] = 255 * ne[i] * gl; });
 }
 tex.setImage(new Uint8Array(await sharp(data, { raw: info }).webp({ quality: 86 }).toBuffer())).setMimeType('image/webp');
