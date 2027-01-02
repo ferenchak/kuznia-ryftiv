@@ -639,6 +639,13 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## Places the walk had not reached (v163)
+- Raid sent and collected, an arena fight given up, the Keep raised and both growth sheets were walked by hand.
+- "Get stronger" after an arena fight opens with the hero's own power. `strongerSheet(0)` means no floor is asked for; before, a page opened straight in the arena named a power no floor has.
+- The Town tells of one new place a visit; the others that came back with it just stand there. In the Temple the chest that waits steps onto the altar once the last of another kind is opened (`nextOnAltar`).
+- A haul of more than twelve tiles: gold and dust make one low row, so nothing hides under the button.
+- The strike in the Forge: on a phone the dark starts right above its words (`.fg-dbox::before`), so they never stand on the ore's names. Rarity names fit at 360 px in every language. The equip button says the short name.
+
 ## A new player's second run and after (v161)
 
 Walked from "Play free" through three runs, a loss, the Forge and the first arena fight, pressing only the lit button.

@@ -52,6 +52,9 @@ export function enterTemple() {
   sent = false;
 }
 
+/** v163: the last chest of one kind was opened while another kind waits: that one stands on the altar next. */
+export function nextOnAltar() { const c = chestCounts(); if (!c[at]) at = (['hero', 'gear', 'res'] as const).find(k => c[k]) ?? at; }
+
 const KEY = `<img src="${KEY_PIC}" alt="" width="24" height="24">`;
 const nKeys = (n: number) => `${n} ${n === 1 ? 'key' : 'keys'}`;
 const LOCK = '<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>';

@@ -51,3 +51,17 @@
 @media (orientation: landscape) and (max-height: 500px) { html body .sq59 .sq-do { display: grid; grid-template-columns: auto auto auto; gap: 6px; } html body .sq59 .sq-do .btn.btn { padding-inline: 6px; min-width: 0; } }
 /* v157: on the squad page a waiting reward is its button first; the tale is read on the hero's own card */
 .sq-side > .road65.due:has(#rh65-claim) .rh65-top { order: -2; } .sq-side > .road65.due > #rh65-claim { order: -1; } .sq-side > .road65.due:has(#rh65-claim) > :is(p:not(.rh65-land), .rh65-map) { display: none; } .sq-side > .road65.due:has(#rh65-claim) { padding-block: 10px; } .sq-side > .road65.due:has(#rh65-claim) .rh65-land { margin-top: 0; }
+
+/* v163. On a phone the dark of the strike starts right above its own words: on a short screen they stood on the ore's names. */
+@media (max-width: 820px) {
+  .fg-duel { background: linear-gradient(180deg, #0b0d1400 0, #0b0d1480 60%); } .fg-dbox { position: relative; isolation: isolate; }
+  .fg-dbox::before { content: ''; position: absolute; z-index: -1; inset: -58px -50vw 0; background: linear-gradient(180deg, #0b0d1400 0, #0b0d14fa 50px); }
+}
+@media (max-width: 480px) { .fg-grades.fg-grades { grid-template-columns: repeat(4, auto); } html body .fg-grades.fg-grades button { padding-inline: 2px !important; } .fgr-go #ok:has(small) { flex-direction: column; gap: 0; padding-inline: 6px !important; } }
+@media (max-width: 379px) { .fg-grades.fg-grades { gap: 3px; } html body .fg-grades.fg-grades button { gap: 3px; padding-inline: 0 !important; letter-spacing: -.03em; } }
+/* v163: a haul of more than twelve: gold and dust, the two everyone knows, make one low row under the tiles, so the whole haul stands above the button. */
+.htile :is(small, em), .wl li > span { hyphenate-limit-chars: 7 3 3; }
+@media (max-width: 599px) {
+  .holdres.holdres .haul-grid.many:has(> :nth-child(13)) .htile.htile:is(.gold, .tdust) { order: 9; flex: 1 1 calc(50% - 8px); flex-direction: row; justify-content: center; gap: 8px; min-height: 0; padding: 6px; }
+  .holdres.holdres .haul-grid.many:has(> :nth-child(13)) .htile.htile:is(.gold, .tdust) > :first-child { width: 24px; height: 24px; margin: 0; }
+}

@@ -140,7 +140,7 @@ import { G, type Ctx as Ctx16 } from './ctx';
 import { marketView as marketView16, bindMarket } from './market';
 import { wayBack } from './squad59';
 import { heroesView, bindHeroes, openGear, showInventory, showSquad, openHero } from './heroes-grid';
-import { bindVault, chestCounts, enterTemple, lookAt, templeInit, vaultView } from './vaulthall';
+import { bindVault, chestCounts, enterTemple, lookAt, nextOnAltar, templeInit, vaultView } from './vaulthall';
 import { askHero, takeIn, tooMany, waiting } from './calling';
 import { strikeSeal } from './reveal53';
 import { dayOver, hires } from './hire';
@@ -589,8 +589,8 @@ function placeSeen() {
   const show = (n: number) => {
     if (tab !== 'home') { placePending = false; return; }
     if (screenBusy()) { if (n < 40) setTimeout(() => show(n + 1), 1200); else placePending = false; return; }
-    placePending = false; S.flags.placed = [...placed(), k].join(','); justPlaced = k; save(); render(); sfx('land'); track('place_opened', { place: k });
-    openScene({ name: d.name, pic: ROOM_OF[k] ? roomSrc(ROOM_OF[k]!, true) : `/img/v45/thumb-${d.art}.webp?v=2`, room: !!ROOM_OF[k], line: d.line, go: d.go, run: d.run }, () => { if (placeNew()) setTimeout(placeSeen, 600); });
+    placePending = false; /* v163: one scene a visit; what came back with it just stands there */ S.flags.placed = [...new Set([...placed(), k, ...(Object.keys(PLACES) as Place[]).filter(x => PLACES[x]!.name && placeOpen(x))])].join(','); justPlaced = k; save(); render(); sfx('land'); track('place_opened', { place: k });
+    openScene({ name: d.name, pic: ROOM_OF[k] ? roomSrc(ROOM_OF[k]!, true) : `/img/v45/thumb-${d.art}.webp?v=2`, room: !!ROOM_OF[k], line: d.line, go: d.go, run: d.run });
   };
   setTimeout(() => show(0), reduced() ? 300 : 1800);
 }
@@ -1022,7 +1022,7 @@ function landNext() {
   const i = landStage(), l = LAND[i]; if (!l) return;
   landSheet({ name: l.name, art: LAND_ART[i], opens: keepOpens(l.keep).slice(1).concat(l.ids.length ? [] : [{ name: 'Two plots for Rift Taps', what: 'More Rift Dust while you are away', art: '/img/v45/thumb-tap.webp?v=2' }]), keep: l.keep, at: bl('keep'), go: { label: 'Go to the Keep', run: () => buildingSheet('keep') } });
 }
-/** "Get stronger": every step the player can take now, the most power for the least first. */
+/** "Get stronger": every step the player can take now, the most power for the least first. Depth 0: no floor is asked for. */
 function strongerSheet(depth: number) {
   const h = leadHero(); if (!h) { go('squad'); return; }
   const name = h.name.split(',')[0], steps: (Plan['steps'][number] & { w: number })[] = [], locked: string[] = [];
@@ -1048,7 +1048,7 @@ function strongerSheet(depth: number) {
   // v50 (owner: "my Legendary has 187 of 250"): a rare hero starts near the others and pulls away level by level, so say how far it goes
   const full = 3 + 3 * B_MAX, far = heroPower(h) + growOf(h) * Math.max(0, full - l), floor = WORLDS.reduce((a, _, i) => (needPower(i + 1) <= far ? i + 1 : a), 1);
   const road = l < full ? `${name} is ${/^[AEIOU]/.test(TIER[h.rarity]) ? 'an' : 'a'} ${TIER[h.rarity]} hero: +${growOf(h)} power with each level. At level ${full}, with the Hall full, that is <b>${fmtN(far)}</b>, enough for ${theFloor(floor)}, floor ${floor}.` : '';
-  planSheet({ road, hero: name, have: heroPower(h), need: needPower(depth), steps: steps.sort((a, b) => b.w - a.w).slice(0, 5), locked });
+  planSheet({ road, hero: name, have: heroPower(h), need: depth ? needPower(depth) : 0, steps: steps.sort((a, b) => b.w - a.w).slice(0, 5), locked });
 }
 const MOVE_NAME: Record<string, string> = { market: 'Market', vault: 'Temple of Keys', relics: 'Relic Hall', plot: 'Listening Well' };
 function startMove(key: string, o: { title?: string; say?: string; done?: () => void; noCancel?: boolean; cancel?: () => void } = {}) {
@@ -1463,7 +1463,7 @@ async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: bool
   dropTown();
   try { await holdRunInner(h, depth, practice, tutorial, mode, hall, from); } finally { holdRunning = false; if (bare) { bare = false; app.inert = false; render(); } placeTune(); }
 }
-const ARENA: ArenaDeps = { stronger: () => strongerSheet(viewDepth),
+const ARENA: ArenaDeps = { stronger: () => strongerSheet(0), // v163: an arena fight asks no floor's power
   won: paid => { if (paid) { grow73('arena'); for (const h of five()) addDeed(h.id, { duels: 1 }); roadStep(five(), { duels: 1 }); save(); addLight({ duels: 1 }); } const q = rollDay().done; q.duel = (q.duel ?? 0) + 1; } };
 const runHero = (h: Hero) => ({ strike: strikeOn(h) ? strikeCol(h) : undefined, hid: h.hid, name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, mark: markOf(h.lvl), power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: (1 + works('tower') / 100) * heroStats(h).hpMul, atkMul: heroStats(h).atkMul * (1 + 0.03 * works('armory')), crit: heroStats(h).crit, aspd: heroStats(h).aspdMul, mspd: heroStats(h).mspdMul, arts: artsOf(h), legend: isLegend(h.hid) ? h.hid : undefined, flames: flamesOf(h), perk: perkOf(S.items.find(i => i.id === (h.gear ?? {}).weapon)) ?? undefined });
 /** v37: a hero's superpower, tried out on foes that keep coming. Costs nothing, pays nothing. */
@@ -1902,7 +1902,7 @@ function forged113({ els, sure, ore, pinch, dice }: Strike, quality: number) {
   // v47: the button puts the piece on the hero right here when it makes them stronger; else it only shows the way
   const it = S.items.find(i => i.id === made)!, who = gearHero(), cur = who && wornIn(who, rec.slot), up = who && canWear(it, who) ? itemPower(it) - (cur ? itemPower(cur) : 0) : 0;
   const more = canForge(); // v157: a piece that is no better leads on, to the next one or to the ore for it
-  const m = modal(forgedHtml({ more, equip: up > 0 ? { label: `Equip on ${who.name.split(',')[0]}`, gain: up, /* v152: a stronger free one lies in the bag */ weak: itemPower(bagBest(who, rec.slot) ?? it) > itemPower(it) } : undefined, icon: rec.icon, name: rec.name, rarity, slot: slotName(rec.slot), quality, power: it.power, best, head: serial ? `Legendary number ${serial}` : lucky ? 'One rarity better' : first ? 'New in your Book' : 'Forged' }, itemImg)); m.classList.add('fgr-m');
+  const m = modal(forgedHtml({ more, equip: up > 0 ? { label: `Equip on ${shortName(who.name)}`, gain: up, /* v152: a stronger free one lies in the bag */ weak: itemPower(bagBest(who, rec.slot) ?? it) > itemPower(it) } : undefined, icon: rec.icon, name: rec.name, rarity, slot: slotName(rec.slot), quality, power: it.power, best, head: serial ? `Legendary number ${serial}` : lucky ? 'One rarity better' : first ? 'New in your Book' : 'Forged' }, itemImg)); m.classList.add('fgr-m');
   playForged(m, () => { sfx(serial || first ? 'epic' : 'good'); buzz(serial || first ? [30, 40, 60] : 25); if (serial || first) fx.then(f => f.burst(m.querySelector('.fgr-art') as HTMLElement, serial ? 0xffd166 : 0x4fd6c8)).catch(() => {}); });
   m.querySelector('#ok')!.addEventListener('click', () => {
     closeModal(m); if (up <= 0) { go(more ? 'squad' : 'rift'); return; }
@@ -1951,7 +1951,7 @@ async function openChestInner(kind: ChestKind) {
   if (!canOpenKind(kind)) return;
   if (kind === 'hero') return openHeroChest();
   gainXp('chest'); S.flags.chest = true;
-  S.chests--; if (kind === 'gear') S.gearCh = Math.max(0, (S.gearCh ?? 0) - 1);
+  S.chests--; if (kind === 'gear') S.gearCh = Math.max(0, (S.gearCh ?? 0) - 1); nextOnAltar();
   track('chest_opened', { kind, key_type: 'won' });
   return kind === 'gear' ? openGearChest() : openResChest();
 }
