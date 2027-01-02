@@ -1,8 +1,13 @@
 // Floor length and room kinds, kept apart from rift.ts so main.ts can read them without loading the run code.
-/** v26 (owner): a floor (a tunnel) is 20 rooms, for a quicker, livelier run. The tutorial floor stays at 10, and the
- *  Deep run (one very hard run, opened after floor 1) is 50 rooms. */
-export const ROOMS = 20;
+/** v158 (owner, 2026-12-28: "from now on fifty, twenty is far too few"): a floor is fifty rooms in five stretches of ten, each with a guardian at its end
+ *  and a page of the floor's tale in its cache (tales158.ts). The tutorial floor stays at 10. The Deep run is fifty rooms too, and every tenth holds a
+ *  whole guardian: all five of the star in one run. */
+export const ROOMS = 50;
 export const DEEP_ROOMS = 50;
+/** Reaching this room so many times opens the next floor without beating the guardian. */
+export const REACH_OPEN = 40, REACH_TIMES = 2;
+/** A run that ends before this room counts as half a run: half the energy comes back and the hero tires half as much. */
+export const HALF_WAY = 20;
 export const floorRooms = (tutorial = false, deep = false) => tutorial ? 10 : deep ? DEEP_ROOMS : ROOMS;
 /** The power a floor asks of the hero who enters it. Below it foes are tougher and hit harder (main.ts teamShort). */
 export const NEED = [10, 20, 38, 89, 148, 212, 281, 352, 425, 497,
@@ -16,11 +21,11 @@ export const askRise = (d: number) => Math.round(Math.max(0, Math.min(1, (d - 3)
 export const needPower = (d: number) => NEED[d - 1] ?? NEED[NEED.length - 1] + (d - NEED.length) * 45;
 /** What a room holds. Per decade of ten: a mini-guardian in rooms 10, 20, 30 and 40 (the floor guardian in the last
  *  room), the forge spirit in 9, 19, ..., the treasure cache in 6, 16, ..., elites in 5 and 8 of each decade. The warp
- *  broker waits after room 15 (and 35 on the Deep run). The tutorial floor is ten rooms: elites in 5 and 8, the guardian in 10. */
+ *  broker waits after rooms 15 and 35. The tutorial floor is ten rooms: elites in 5 and 8, the guardian in 10. */
 export function roomKind(r: number, tutorial = false, deep = false): 'boss' | 'mini' | 'rest' | 'treasure' | 'elite' | '' {
   if (r >= floorRooms(tutorial, deep)) return 'boss';
   const d = r % 10;
-  if (d === 0) return 'mini';
+  if (d === 0) return deep ? 'boss' : 'mini';
   if (d === 5 || d === 8) return 'elite';
   if (tutorial) return '';
   return d === 9 ? 'rest' : d === 6 ? 'treasure' : '';

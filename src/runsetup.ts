@@ -5,7 +5,7 @@ import { LAST_WORLD } from './worlds';
 import { heroCut, img } from './cards';
 import { TIER_COLOR } from './data';
 import { boltIcon } from './econ';
-import { canRun, energy, energyCap, energySheet, msUntil, RUN_COST } from './energy';
+import { canRun, energy, energyCap, energySheet, msUntil, costOf } from './energy';
 import { ICON, svg } from './icons';
 import { faceImg } from './avatars';
 import { ladderHTML, survival } from './endless';
@@ -38,10 +38,10 @@ export function runSetup(d: RunDeps) {
   const TITLE: Record<RunMode, string> = { hall: '', delve: 'Floor run', deep: 'Deep run', hold: 'Survival' };
 
   const draw = () => {
-    const name = lead.name.split(',')[0], have = d.heroPower(lead), floor = mode === 'hold' ? Math.max(1, hs.depth) : mode === 'deep' ? d.deepDepth() : first ? 1 : depth, need = needPower(floor), k = need / Math.max(1, have), low = mode !== 'hold' && k > 1.02;
+    const name = lead.name.split(',')[0], have = d.heroPower(lead), floor = mode === 'hold' ? Math.max(1, hs.depth) : mode === 'deep' ? d.deepDepth() : first ? 1 : depth, need = needPower(floor), k = need / Math.max(1, have), low = mode !== 'hold' && k > 1.02, cost = costOf(mode);
     const f = first || payOf(lead) === 1 ? undefined : freshest(), fresher = f && f !== lead && payOf(f) === 1 && pool.includes(f as Hero) ? f : undefined;
     const tide = mode === 'hold' ? tideOf(hs.week) : undefined, line = mode === 'delve' ? '' // v103: the rooms stand on the Rift screen, and the hall itself teaches the moves
-      : mode === 'deep' ? `${floorRooms(false, true)} rooms with foes as on floor ${floor}. ${(hs.deep ?? 0) >= floorRooms(false, true) ? 'Its two supply chests are yours already.' : 'The first clear leaves two supply chests.'}${hs.deep ? ` Your best is room ${hs.deep}.` : ''}`
+      : mode === 'deep' ? `Five guardians in a row, one every ten rooms, as strong as on floor ${floor}. ${(hs.deep ?? 0) >= floorRooms(false, true) ? 'Its two supply chests are yours already.' : 'The first clear leaves two supply chests.'}${hs.deep ? ` Your best is room ${hs.deep}.` : ''}`
         : `Hold out as long as you can.${survival().best ? ` Your best is ${clock(survival().best)}.` : ''}`;
     m.innerHTML = `<div class="panel holdpick rs40 ${mode}"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>
       <div class="rs40-stage" style="--fl:url('${d.floorImg(floor)}');--tc:${TIER_COLOR[lead.rarity]}">${img(heroCut(lead, false), 'rs40-hero', '')}<h2>${TITLE[mode]}</h2></div>
@@ -53,8 +53,8 @@ export function runSetup(d: RunDeps) {
       ${first || mode === 'hold' ? '' : `<div class="rs40-pow ${low ? 'low' : ''}"><p><b>${name} has ${have} power</b><span>${mode === 'deep' ? 'The Deep run' : `Floor ${floor}`} asks for ${need}</span></p><i aria-hidden="true"><u style="width:${Math.min(100, have / need * 100)}%"></u></i>${low ? `<small>Foes will be ${k >= 6 ? 'far too tough' : `${k.toFixed(1)} times tougher`}. You may still go.</small>` : ''}</div>`}
       ${d.superHTML(lead)}
       ${first || mode !== 'delve' || hs.depth < 2 ? '' : `<div class="hp-depth"><span>Floor</span>${Array.from({ length: Math.min(10, LAST_WORLD, hs.depth) }, (_, k) => Math.min(LAST_WORLD, hs.depth) - Math.min(10, hs.depth) + k + 1).map(i => `<button class="dbtn ${i === depth ? 'on' : ''}" data-d="${i}" aria-pressed="${i === depth}">${i}</button>`).join('')}
-        <small>${hs.depth < LAST_WORLD ? `Clear floor ${hs.depth}, or reach room ${d.reachOpen} there three times, to open floor ${hs.depth + 1}.` : farOpen() ? 'All floors are open. The far side is on the Rift screen.' : `Clear floor ${LAST_WORLD}, or reach room ${d.reachOpen} there three times, to find the far side.`}</small></div>`}
-      <div class="rs40-go"><button class="btn primary big" id="hgo">${canRun() || first ? (mode === 'delve' ? 'Enter the Rift' : mode === 'deep' ? 'Start the Deep run' : 'Start Survival') : `${RUN_COST} energy in ${d.fmtLeft(msUntil())}`}<small>${first ? 'The first run is free' : `${boltIcon(14)}${RUN_COST} of your ${energy()}/${energyCap()}`}</small></button></div></div>`;
+        <small>${hs.depth < LAST_WORLD ? `Clear floor ${hs.depth}, or reach room ${d.reachOpen} there twice, to open floor ${hs.depth + 1}.` : farOpen() ? 'All floors are open. The far side is on the Rift screen.' : `Clear floor ${LAST_WORLD}, or reach room ${d.reachOpen} there twice, to find the far side.`}</small></div>`}
+      <div class="rs40-go"><button class="btn primary big" id="hgo">${canRun(cost) || first ? (mode === 'delve' ? 'Enter the Rift' : mode === 'deep' ? 'Start the Deep run' : 'Start Survival') : `${cost} energy in ${d.fmtLeft(msUntil(cost))}`}<small>${first ? 'The first run is free' : `${boltIcon(14)}${cost} of your ${energy()}/${energyCap()}`}</small></button></div></div>`;
     d.bindArt(m);
     const on = (sel: string, run: (b: HTMLButtonElement) => string) => m.querySelectorAll<HTMLButtonElement>(sel).forEach(b => b.onclick = () => { const back = run(b), at = (s: string) => m.querySelector<HTMLElement>(s)!, left = at('.hp-row').scrollLeft, top = at('.panel').scrollTop; draw(); at('.hp-row').scrollLeft = left; at('.panel').scrollTop = top; m.querySelector<HTMLElement>(back)?.focus({ preventScroll: true }); });
     on('[data-h]', b => { lead = pool.find(x => x.id === b.dataset.h)!; hs.last = lead.id; save(); return `[data-h="${lead.id}"]`; });
@@ -64,7 +64,7 @@ export function runSetup(d: RunDeps) {
     m.querySelector('#hx')!.addEventListener('click', () => d.closeModal(m));
     m.querySelector('#hgo')!.addEventListener('click', () => {
       d.closeModal(m);
-      if (!first && !canRun()) energySheet({ practise: () => d.start(lead, depth, true, false, mode) });
+      if (!first && !canRun(costOf(mode))) energySheet({ practise: () => d.start(lead, depth, true, false, mode) });
       else d.start(lead, first ? 1 : depth, false, first, mode);
     });
   };

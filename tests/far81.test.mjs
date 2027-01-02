@@ -14,18 +14,18 @@ const js = (await build({ stdin: { contents: `export { S } from './state'; expor
   plugins: [{ name: 'none', setup(b) { b.onResolve({ filter: /^(virtual:|three|@solana|bs58)/ }, a => ({ path: a.path, namespace: 'none' })); b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'module.exports = new Proxy({}, { get: () => class {} })' })); } }] })).outputFiles[0].text;
 const m = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`), { S } = m;
 Object.assign(m.G, { S, toast() {}, save() {} }); let hold; m.setCtx({ S: () => S, dayKey: () => '2027-02-01', save() {}, holdState: () => hold, bl: () => 10 });
-const fresh = (gold = 1e6) => { hold = { depth: 30, rooms: { 30: 20 } }; Object.assign(S, { gold, dust: 0, laurels: 0, glass: 0, chests: 0, gearCh: 0, hchest: 0, keys: 0 }); delete S.far81; };
+const fresh = (gold = 1e6) => { hold = { depth: 30, rooms: { 30: 50 } }; Object.assign(S, { gold, dust: 0, laurels: 0, glass: 0, chests: 0, gearCh: 0, hchest: 0, keys: 0 }); delete S.far81; };
 
-test('it opens with floor 30: the guardian, or three runs that came close', () => {
-  fresh(); assert.ok(m.farOpen()); hold = { depth: 30, rooms: { 30: 17 }, r8: { 30: 2 } }; assert.ok(!m.farOpen()); hold.r8[30] = 3; assert.ok(m.farOpen()); hold = { depth: 29, rooms: { 29: 20 } }; assert.ok(!m.farOpen()); assert.ok(!m.dropAnchor(0));
+test('it opens with floor 30: the guardian, or two runs that came close', () => {
+  fresh(); assert.ok(m.farOpen()); hold = { depth: 30, rooms: { 30: 42 }, r8: { 30: 1 } }; assert.ok(!m.farOpen()); hold.r8[30] = 2; assert.ok(m.farOpen()); hold = { depth: 29, rooms: { 29: 50 } }; assert.ok(!m.farOpen()); assert.ok(!m.dropAnchor(0));
 });
 test('an anchor asks gold once, and the next star five marks under the last', () => {
   fresh(m.ANCHOR[0] - 1); assert.equal(m.anchorState(0), 'gold'); assert.ok(!m.dropAnchor(0)); fresh(); assert.ok(m.dropAnchor(0)); assert.equal(S.gold, 1e6 - m.ANCHOR[0]); assert.ok(!m.dropAnchor(0)); assert.equal(m.anchorState(1), 'marks'); assert.equal(m.anchorState(2), 'far');
-  for (let n = 1; n <= 5; n++) m.farWin(n, 10, false); assert.equal(m.anchorState(1), 'ready'); assert.ok(m.dropAnchor(1)); assert.ok(Math.abs(m.anchorGold() - 1.06) < 1e-9);
+  for (let n = 1; n <= 5; n++) m.farWin(n, 20, false); assert.equal(m.anchorState(1), 'ready'); assert.ok(m.dropAnchor(1)); assert.ok(Math.abs(m.anchorGold() - 1.06) < 1e-9);
 });
 test('a mark is paid once, a guardian brings both, a closed world none', () => {
-  fresh(); m.dropAnchor(0); assert.equal(m.farWin(6, 20, true), null); assert.equal(m.farWin(0, 20, true), null); assert.equal(m.farWin(1, 9, false), null);
-  const a = m.farWin(1, 12, false); assert.equal(a.marks, 1); assert.equal(m.farWin(1, 15, false), null); const b = m.farWin(1, 20, true); assert.equal(b.laurels, m.farPay(1, 1).laurels); assert.equal(m.farWin(1, 20, true), null);
+  fresh(); m.dropAnchor(0); assert.equal(m.farWin(6, 20, true), null); assert.equal(m.farWin(0, 20, true), null); assert.equal(m.farWin(1, 19, false), null);
+  const a = m.farWin(1, 22, false); assert.equal(a.marks, 1); assert.equal(m.farWin(1, 35, false), null); const b = m.farWin(1, 20, true); assert.equal(b.laurels, m.farPay(1, 1).laurels); assert.equal(m.farWin(1, 20, true), null);
   const c = m.farWin(2, 20, true); assert.equal(c.dust, m.farPay(2, 0).dust + m.farPay(2, 1).dust); assert.equal(S.dust, a.dust + b.dust + c.dust); assert.equal(m.farNext(), 3);
 });
 test('a whole star pays its prize once, all sixty a Hero chest', () => {

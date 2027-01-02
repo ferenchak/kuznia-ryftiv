@@ -1,4 +1,4 @@
-// v16 energy, Archero-style: a bar of 20 (the Wardtower and a Guild talent raise it), a delve costs 5,
+// v16 energy, Archero-style: a bar of 20 (the Wardtower and a Guild talent raise it); v158: a run of fifty rooms costs 10 (twenty rooms cost 5),
 // one point comes back every 12 minutes. Gifts and refills may push it above the cap; regen stops there.
 import { works } from './posts';
 import { cx, talent, sheet, redraw, boltIcon, fmtClock, fmtLeft, chips } from './econ';
@@ -6,7 +6,10 @@ import { sfx } from './sound';
 import { track } from './analytics';
 import { newDay, sameDay } from './state';
 
-export const RUN_COST = 5;
+export const RUN_COST = 10;
+/** Survival and the quick patrol, as short as they were. */
+export const SHORT_COST = 5;
+export const costOf = (mode: string) => mode === 'hold' ? SHORT_COST : RUN_COST;
 export const ENERGY_BASE = 20;
 export const REGEN_MIN = 12;
 /** v50: a refill costs Rift Dust, not Minisol (that is for upgrades alone): +20 energy, dearer with each refill of the day and with the Keep. */
