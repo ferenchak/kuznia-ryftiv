@@ -28,6 +28,7 @@ def idx(n): return [b[0] for b in F.bones].index(n)
 def at_(n): return Vector(F.bones[idx(n)][2])
 def on(n): F.cur = idx(n)
 def put(o): F.obs.append((o, F.cur)); return o
+def F_new(n): return [o for o, _ in F.obs[n:]]
 def R(at, rot=(0, 0, 0), s=1): return T(*at, *[math.radians(a) for a in rot], s=s)
 def kw(m, bevel): return dict(kind=m, worn=1.0 if m >= 2 else 1.42, bevel=bevel, jitter=0 if m >= 2 else .035)
 def bx(col, size, at, rot=(0, 0, 0), taper=1., m=METAL, bevel=.018):
@@ -1012,44 +1013,63 @@ def furnace():                                   # the Slag Marshal: a blast fur
             lathe(SLAG_L, [(0, -.12), (.13, -.11), (.18, .0), (.175, .10), (.155, .10), (.14, .06), (0, .05)], H + Vector((0, -.05, -.06)), (8, 0, 0), 11, bevel=.015); el((1., .72, .28), (.15, .15, .035), H + Vector((0, -.055, .02)), (8, 0, 0), m=FIX, n=10, r=4); lathe(GOLD_D, [(.172, -.016), (.192, 0), (.172, .016)], H + Vector((0, -.05, -.03)), (8, 0, 0), 12, bevel=0); horn(EMB, [H + Vector((.02, -.22, .02)), H + Vector((.02, -.25, -.05)), H + Vector((.02, -.245, -.13))], [.03, .026, .004], 5, FIX)
         on('leg' + q); L, K = at_('leg' + q), at_('shin' + q); limb(SLAG_D, L, K, .095, .080); [lame((SLAG_L, SLAG)[k_ % 2], L.lerp(K, .12 + .34 * k_), (0, 0, 0), .100, .124, .078, -150, 150, 12, .012, lip=.008) for k_ in range(2)]; on('shin' + q); limb(SLAG, (K.x, 0, K.z + .02), (K.x + s * .015, .01, .07), .095, .125, 9, METAL); bx(SLAG_D, (.23, .30, .10), (K.x + s * .015, -.045, .05), taper=.80); bx(GOLD_D, (.12, .05, .08), (K.x, -.10, K.z + .01), (0, 45, 0)); horn(EMB, [(K.x - .03, -.115, .12), (K.x + .03, -.12, .10)], [.010, .010], 4, FIX)
 
+def aged(obs, at):                               # old bone: dark and brown where it grows out of the body, pale and rubbed at the tips. at(co) is 0 in the joint and 1 at the tip
+    for o in obs:
+        me = o.data; lay = me.color_attributes.get('alb')
+        for l in me.loops:
+            c = lay.data[l.index].color
+            if c[3] != SKIN or c[0] < .5: continue
+            k = at(me.vertices[l.vertex_index].co); k = max(0., min(1., k)); k = k * k * (3 - 2 * k); lay.data[l.index].color = (c[0] * (.40 + .66 * k), c[1] * (.31 + .76 * k), c[2] * (.24 + .84 * k), c[3])
+def spine(col, y, z, h, c, w, back):             # the blade of a vertebra: round like a worn bone, widest at its foot, swept back to a blunt tip
+    bm = bmesh.new(); rows = []; n = 12
+    for t, cc, ww, in ((-.10, 1.05, 1.25), (.08, 1., 1.), (.28, .84, .74), (.50, .66, .60), (.70, .48, .50), (.87, .30, .42), (.97, .13, .26)):
+        yy = y + back * max(t, 0) ** 1.5; rows.append([bm.verts.new((math.cos(a) * w * ww * (1 - .25 * abs(math.sin(a))), yy + math.sin(a) * c * cc, z + h * t - math.sin(a) * c * cc * .55 * max(t, 0))) for a in (2 * math.pi * q / n for q in range(n))])
+    for a, b in zip(rows, rows[1:]): [bm.faces.new((a[q], a[(q + 1) % n], b[(q + 1) % n], b[q])) for q in range(n)]
+    bm.faces.new(rows[0]); bm.faces.new(rows[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return put(finish(bm, 'b', col, **kw(SKIN, 0)))
 def reliquary():                                 # the Reliquary Mother: a serpent of vertebrae and ribs round a dark core, a skull with embers in its sockets, a saint's crown
-    foe(23, 'reliquary', 'snake'); N = 13; IV, IV_L, JO, SIN, EGG = (.80, .72, .58), (.90, .84, .70), (.34, .25, .17), (.17, .10, .085), (.50, 1., .55)
+    foe(23, 'reliquary', 'snake'); N = 13; IV, IV_L, JO, SIN, EGG = (.70, .57, .40), (.86, .76, .58), (.36, .25, .16), (.17, .10, .085), (.50, 1., .55)
     for i in range(N): bone(f'c{i}', 'root', (0, i * .115, .10))
     bone('head', 'root', (0, 0, .10)); bone('jaw', 'head', (0, -.02, .12))
     for i in range(N):
-        on(f'c{i}'); k = (.86, .92, 1.0, 1.12, 1.2, 1.2, 1.14, 1.02, .88, .72, .56, .42, .30)[i]; r = .100 * k; y = i * .115
+        on(f'c{i}'); n0 = len(F.obs); k = (.86, .92, 1.0, 1.12, 1.2, 1.2, 1.14, 1.02, .88, .72, .56, .42, .30)[i]; r = .100 * k; y = i * .115
         el(SIN, (r * .92, .088, r * .80), (0, y, .105), n=12, r=6); [horn(((.36, .17, .13), (.27, .13, .10), (.44, .25, .19))[q_ % 3], [(math.cos(a_) * r * .86, y - .058, .105 + math.sin(a_) * r * .74), (math.cos(a_ + .22) * r * .99, y, .105 + math.sin(a_ + .22) * r * .87), (math.cos(a_ + .44) * r * .86, y + .058, .105 + math.sin(a_ + .44) * r * .74)], [.010 * k, .014 * k, .010 * k], 4) for q_, a_ in enumerate(-.35 + .43 * t_ for t_ in range(9))]   # the core: dried sinew twisted round it, dark between the bones
         lathe(JO, [(r * .42, -.050), (r * .66, -.040), (r * .40, -.012), (r * .40, .012), (r * .66, .040), (r * .42, .050)], (0, y, .115 + r * .62), (-90, 0, 0), 9, SKIN, 0)      # the body of the vertebra, waisted, darker
-        slab(IV_L, [(-r * .30, -.050), (r * .30, -.050), (r * .62, -.008), (r * .40, .040), (0, .066), (-r * .40, .040), (-r * .62, -.008)], .022 * k + .006, (0, y, .118 + r * 1.22), (-90 - 8, 0, 0), SKIN, .008)   # its roof: one clean shield a link
-        if i < 11: horn(IV, [(0, y - .020, .115 + r * 1.2), (0, y + .012, .125 + r * (1.95 if i % 2 else 1.7)), (0, y + .070, .125 + r * (2.35 if i % 2 else 1.95))], [.026 * k, .017 * k, .002], 5)
-        for s in (1, -1): horn(IV, [(s * r * .45, y - .012, .118 + r * .95), (s * r * 1.02, y + .004, .118 + r * .92), (s * r * 1.30, y + .030, .115 + r * .66)], [.022 * k, .017 * k, .007 * k], 5)
+        el(IV, (r * .40, .052, .024 * k + .006), (0, y, .106 + r * 1.14), n=12, r=6)
+        for dy, q in ((-.044, 1.), (.040, .86)): horn(IV_L, [(-r * .74 * q, y + dy + .010, .100 + r * .86), (-r * .40 * q, y + dy, .112 + r * 1.16), (0, y + dy - .004, .116 + r * 1.26), (r * .40 * q, y + dy, .112 + r * 1.16), (r * .74 * q, y + dy + .010, .100 + r * .86)], [.010 * k, .017 * k, .020 * k, .017 * k, .010 * k], 7)   # the roof: two thick rims across a dark waist, as a real vertebra has
+        if i < 12 and i != 6:                    # the blade of the vertebra: flat, tall, laid back over the next link; the seventh was broken off long ago
+            spine(IV_L if i % 3 else IV, y, .112 + r * 1.16, r * (.98 if i % 2 else .74), .062 * (.5 + .5 * k), .020 * k + .004, .135 if i % 2 else .105)
+        if i == 6: rk(IV, (.05, .06, .04), (0, y, .118 + r * 1.22), (0, 0, 20))
+        for s in (1, -1): horn(IV, [(s * r * .45, y - .012, .118 + r * .95), (s * r * 1.05, y + .012, .122 + r * .94), (s * r * 1.44, y + .066, .116 + r * .80)], [.022 * k, .016 * k, .002], 5)
         if i < 11:                               # two pairs of thin ribs a link, long in the middle of the body and short toward the tail
             for dy, q, w in ((-.030, 1., .0125), (.026, .90, .0105)):
                 for s in (1, -1): horn(JO, [(s * r * .50, y + dy, .110 + r * .86), (s * r * 1.22 * q, y + dy + .006, .108 + r * .52), (s * r * 1.36 * q, y + dy + .012, .102 + r * .20)], [w * k * 1.2, w * k * 1.4, .004], 5) if (i, s, dy < 0) in ((3, 1, True), (4, -1, False), (5, 1, False), (7, -1, True), (8, 1, True), (9, -1, False)) else horn(IV if dy < 0 else IV_L, [(s * r * .50, y + dy, .110 + r * .86), (s * r * 1.22 * q, y + dy + .006, .108 + r * .52), (s * r * 1.40 * q, y + dy + .016, .100 - r * .06), (s * r * 1.12 * q, y + dy + .012, .050), (s * r * .62 * q, y + dy - .004, .024)], [w * k * 1.1, w * k * 1.25, w * k * 1.15, w * k * .85, .003], 5)
-        if i in (1, 3, 5, 7, 9): el(EGG, (r * .66, .040, r * .52), (0, y + .058, .110 + r * .42), n=9, r=6, m=FIX); [horn(GOLD, [(s * r * .10, y + .058, .118 + r * 1.06), (s * r * .84, y + .058, .110 + r * .70), (s * r * 1.02, y + .058, .10)], [.011, .013, .005], 5, METAL) for s in (1, -1)]      # an ember under brass clasps
+        if i in (1, 3, 5, 7, 9): el(EGG, (r * .54, .034, r * .50), (0, y + .058, .108 + r * .36), n=9, r=6, m=FIX); [horn(GOLD, [(s * r * .10, y + .058, .118 + r * 1.06), (s * r * .84, y + .058, .110 + r * .70), (s * r * 1.02, y + .058, .10)], [.011, .013, .005], 5, METAL) for s in (1, -1)]      # an ember under brass clasps
         if i in (1, 2, 3):                       # the hood: long ribs spread like fingers, thin dark skin between them
             h = (.23, .32, .26)[i - 1]
             for s in (1, -1): [horn(IV_L, [(s * .04, y - .030 + d, .165), (s * h * .60, y - .045 + d * 1.4, .205), (s * h * (1.12 - d * 2), y + .030 + d * 2.2, .135)], [.021, .017, .002], 6) for d in (0, .055)]
-        if i == N - 1: [horn(IV_L, [(0, y + .03, .115), (x, y + .13, .14), (x * 1.5, y + .25, .10)], [.026, .017, .002], 5) for x in (-.045, 0, .045)]
+        if i == N - 1: [horn(IV_L, [(0, y + .02, .115), (x * .8, y + .10, .135), (x * 1.5, y + .19 + .06 * (x == 0), .105)], [.020, .013, .001], 5) for x in (-.05, 0, .05)]
+        aged(F_new(n0), lambda c, r=r: (math.hypot(c.x, c.z - .105) / r - .78) / .95)
     # the skull: a round brain case, a long narrow snout, sockets one looks into, open cheeks, a crest
-    on('head'); el(IV, (.128, .125, .088), (0, .005, .205), n=14, r=8); el(SIN, (.110, .16, .055), (0, -.12, .165), n=10, r=6)
+    on('head'); n0 = len(F.obs); el(IV, (.128, .125, .088), (0, .005, .205), n=14, r=8); el(SIN, (.110, .16, .055), (0, -.12, .165), n=10, r=6)
     horn(IV_L, [(0, -.04, .215), (0, -.17, .212), (0, -.31, .196), (0, -.385, .186), (0, -.415, .178)], [.088, .062, .056, .046, .016], 10); horn(IV, [(0, -.10, .175), (0, -.25, .172), (0, -.375, .168)], [.070, .064, .040], 9)
     horn(IV_L, [(0, .08, .285), (0, -.06, .300), (0, -.18, .276), (0, -.30, .250)], [.016, .022, .016, .005], 6)
     [el(SIN, (.013, .034, .012), (s * .024, -.372, .224), (28, 0, s * 14), n=7, r=4) for s in (1, -1)]
     for s in (1, -1):
-        el(SIN, (.036, .046, .030), (s * .092, -.124, .240), (0, s * 28, s * 16), n=10, r=6); el(EGG, (.027, .034, .020), (s * .096, -.128, .262), (0, s * 28, s * 16), m=FIX, n=9, r=5)
+        el(SIN, (.036, .046, .030), (s * .092, -.124, .240), (0, s * 28, s * 16), n=10, r=6); el(EGG, (.027, .034, .020), (s * .094, -.126, .256), (0, s * 28, s * 16), m=FIX, n=9, r=5)
         horn(IV_L, [(s * .050, -.205, .250), (s * .078, -.150, .292), (s * .118, -.085, .292), (s * .140, -.020, .255)], [.014, .024, .025, .012], 7)      # the brow over the socket
         horn(IV, [(s * .055, -.245, .212), (s * .120, -.190, .200), (s * .160, -.100, .200), (s * .148, .005, .195)], [.015, .015, .018, .020], 7)          # the arch of the cheek, dark behind it
         horn(IV, [(s * .110, .02, .205), (s * .185, .09, .215), (s * .235, .20, .175)], [.034, .024, .002], 6); horn(IV_L, [(s * .070, .06, .250), (s * .110, .16, .300), (s * .115, .28, .285)], [.026, .018, .002], 6)
         horn(IV_L, [(s * .046, -.335, .185), (s * .052, -.365, .120), (s * .046, -.345, .040)], [.018, .014, .002], 6)                                       # the two fangs
         [horn(IV_L, [(s * x, -y_, .180), (s * (x + .004), -y_ - .006, z)], [.010, .002], 5) for x, y_, z in ((.055, .285, .125), (.059, .250, .118), (.063, .215, .124), (.068, .180, .120), (.074, .145, .130))]
-    lathe(GOLD, [(.112, -.016), (.128, -.010), (.120, .004), (.130, .018), (.112, .022)], (0, .015, .272), (-10, 0, 0), 14)      # the crown sits low on the brow and stands open
-    for k in range(9): a = math.pi * (k / 8); x, z = math.cos(a), math.sin(a); L_ = (.15, .10, .19, .12, .245, .09, .18, .115, .07)[k]; w_ = (.018, .012, .020, .012, .024, .012, .019, .013, .014)[k]; horn(GOLD, [(x * .118, .02 + .03 * z, .285), (x * (.140 + .03 * (k % 3)), .035 + .04 * z, .285 + L_ * .5), (x * (.150 + .05 * (k % 2)), .085 + .09 * z, .285 + L_)], [w_, w_ * .7, .002], 5, METAL)
+    aged(F_new(n0), lambda c: .30 + (c.z - .165) / .13 + .35 * (abs(c.x) > .13))
+    GO = (1., .66, .13)
+    for R_, z0, w_ in ((.122, .268, .019), (.127, .302, .011)): put(tube('h', [(math.cos(a) * R_, .015 + math.sin(a) * R_ * .98, z0 - math.sin(a) * .020) for a in (2 * math.pi * q / 22 for q in range(22))], w_, GO, n=7, closed=True, **kw(METAL, 0)))      # the crown: two open hoops, the skull is seen through them
+    for k in range(9): a = math.pi * (k / 8); x, z = math.cos(a), math.sin(a); L_ = (.15, .10, .19, .12, .245, .09, .18, .115, .07)[k]; w_ = (.018, .012, .020, .012, .024, .012, .019, .013, .014)[k]; horn(GO, [(x * .118, .02 + .03 * z, .285), (x * (.140 + .03 * (k % 3)), .035 + .04 * z, .285 + L_ * .5), (x * (.150 + .05 * (k % 2)), .085 + .09 * z, .285 + L_)], [w_, w_ * .7, .002], 5, METAL)
     [el(EGG, (.013,) * 3, (x, y_, .292), n=6, r=4, m=FIX) for x, y_ in ((0, -.112), (.066, -.088), (-.066, -.088))]
-    on('jaw'); [horn(IV, [(s * .125, .010, .150), (s * .100, -.120, .092), (s * .060, -.270, .088), (s * .018, -.350, .100)], [.020, .023, .018, .012], 6) for s in (1, -1)]; sheet(SIN, [(-.09, -.05, .098), (.09, -.05, .098), (.055, -.26, .092), (0, -.33, .098), (-.055, -.26, .092)], .012)
+    on('jaw'); n0 = len(F.obs); [horn(IV, [(s * .125, .010, .150), (s * .100, -.120, .092), (s * .060, -.270, .088), (s * .018, -.350, .100)], [.020, .023, .018, .012], 6) for s in (1, -1)]; sheet(SIN, [(-.09, -.05, .098), (.09, -.05, .098), (.055, -.26, .092), (0, -.33, .098), (-.055, -.26, .092)], .012)
     [horn(IV_L, [(s * x, -y_, .10), (s * x, -y_ - .006, .150)], [.010, .002], 5) for s in (1, -1) for x, y_ in ((.030, .325), (.046, .290), (.058, .245), (.070, .200), (.080, .155))]
-    el((.24, .07, .09), (.026, .12, .010), (0, -.18, .112), n=7, r=4); [horn((.42, .10, .13), [(0, -.28, .118), (0, -.40, .115), (s * .025, -.47, .105)], [.009, .007, .002], 4) for s in (1, -1)]
-
+    el((.24, .07, .09), (.026, .12, .010), (0, -.18, .112), n=7, r=4); [horn((.42, .10, .13), [(0, -.28, .118), (0, -.40, .115), (s * .025, -.47, .105)], [.013, .010, .003], 5) for s in (1, -1)]
+    aged(F_new(n0), lambda c: .25 + (c.z - .085) / .06)
 def lampeater():                                 # the Lamp-Eater: eight long legs under a street lantern it has swallowed; the light shows through the cage
     foe(24, 'lampeater', 'bug'); Z = .46; bone('body', 'root', (0, 0, Z)); bone('head', 'body', (0, -.17, Z)); bone('manL', 'head', (.05, -.31, .42)); bone('manR', 'head', (-.05, -.31, .42)); bone('abd', 'body', (0, .10, .50))
     for i in range(8): s = 1 if i % 2 == 0 else -1; a = (-52, -18, 18, 50)[i // 2]; c, d = math.cos(math.radians(a)), math.sin(math.radians(a)); bone(f'l{i}', 'body', (s * .13 * c, .13 * d - .02, Z)); bone(f's{i}', f'l{i}', (s * .43 * c, .43 * d - .02, .80))
