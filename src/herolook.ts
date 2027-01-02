@@ -26,12 +26,6 @@ const dome = (r: number, part = 0.5, n = 18) => new THREE.SphereGeometry(r, n, 9
 const ring = (r: number, t: number, n = 24) => new THREE.TorusGeometry(r, t, 6, n);
 const cone = (r: number, h: number, n = 8) => new THREE.ConeGeometry(r, h, n);
 const shard = (r: number, h: number) => { const g = new THREE.CylinderGeometry(0, r, h * 0.35, 6).translate(0, h * 0.5, 0), b = new THREE.CylinderGeometry(r, r * 0.6, h * 0.65, 6); return mergeGeometries([g, b])!; };
-const horn = (len: number, r: number, bend: number) => {
-  const pts = [0, 0.25, 0.5, 0.75, 1].map(t => new THREE.Vector3(Math.sin(t * bend) * len * 0.7, t * len * 0.85, 0));
-  const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, r, 8), p = g.attributes.position, c = new THREE.CatmullRomCurve3(pts), q = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) { const t = Math.floor(i / 9) / 12; c.getPointAt(Math.min(1, t), q); const s = 1 - t * 0.94; p.setXYZ(i, q.x + (p.getX(i) - q.x) * s, q.y + (p.getY(i) - q.y) * s, q.z + (p.getZ(i) - q.z) * s); }
-  g.computeVertexNormals(); return g;
-};
 /** Short hair: a cap over the skull with tufts swept back. */
 const hairCap = (len: number, seed: number): THREE.BufferGeometry => {
   const parts: THREE.BufferGeometry[] = [dome(0.196, 0.6).scale(1, 0.95, 1.1).rotateX(-0.42).translate(0, 0.15, -0.012)]; let s = seed;
@@ -75,17 +69,14 @@ const helm = (tint?: number, k = 1): HeadPart => ({ from: 'hunter', tint, k });
 export const LOOKS: Record<string, Look> = {
   danka: { head: [woman(0x7d3148)] },
   ruzha: { head: [woman(0xa5552c, 0.94)], cloth: 0x5e3b1f, props: () => wrap() },
-  marta: { head: [], props: () => [[dome(0.24, 0.55), 'steel', 'Head', 0, 0.24, 0], [cyl(0.235, 0.215, 0.26, 20), 'steel', 'Head', 0, 0.11, 0], [cyl(0.24, 0.225, 0.22, 20, true), 'green', 'Head', 0, 0.12, 0.012], [ring(0.235, 0.018).rotateX(Math.PI / 2), 'brass', 'Head', 0, 0.245, 0.004], [ring(0.225, 0.02).rotateX(Math.PI / 2), 'brass', 'Head', 0, -0.01, 0.004], [box(0.018, 0.24, 0.02), 'brass', 'Head', -0.09, 0.12, 0.225], [box(0.018, 0.24, 0.02), 'brass', 'Head', 0.09, 0.12, 0.225]] },
   yevka: { head: [woman(0x4a2f24)] },
   taras: { head: [man()], hair: 0x351d12, props: () => [[hairCap(0.05, 21), 'hair', 'Head', 0, 0, 0], ...gorget()] },
   zoryana: { head: [helm(0xb8c4d8)], cloth: 0x6d2338, props: () => [[box(0.26, 0.6, 0.03), 'cloth', 'Hips', 0, -0.25, -0.24, 0.12], [ball(0.05), 'cyan', 'LeftShoulder', 0.17, 0.2, 0]] },
   iryna: { head: [], cloth: 0x2c2147, props: () => [...empty(), [ball(0.13, 0.95, 1.15, 0.7), 'steel', 'Head', 0, 0.16, 0.085], ...eyes(0.18, 0.175), [shard(0.06, 0.3), 'crystal', 'Hips', 0.2, -0.1, 0.24]] },
-  svit: { head: [], cloth: 0x45308a, props: () => [...empty(0.275), ...eyes(0.18, 0.165, 'cyan', 0.07, 0.036)] },
   fedir: { head: [{ from: 'scout', k: 0.95 }], cloth: 0x4a4029, props: () => [...wrap(), ...([[-0.12, 0.3], [-0.04, 0.1], [0.05, -0.12], [0.13, -0.3]] as const).map(([x, a]): Piece => [box(0.065, 0.8, 0.035), 'plank', 'Spine', x, 0.16, -0.36, 0, 0, a * 0.5]), [box(0.42, 0.05, 0.08), 'leather', 'Spine', 0, 0, -0.36]] },
   ivo: { props: () => [[ring(0.17, 0.03), 'plank', 'Spine', -0.02, 0, -0.33], [ring(0.15, 0.03), 'plank', 'Spine', 0.02, -0.01, -0.36], ...drone(-0.45, 0.66, -0.05)] },
   mykyta: { props: () => [[cone(0.13, 0.34, 12), 'steel', 'Spine', 0, 0.2, -0.36, 0, 0, 0.6], [ring(0.12, 0.02).rotateX(Math.PI / 2), 'brass', 'Spine', 0.08, 0.08, -0.36, 0, 0, 0.6], [cyl(0.1, 0.1, 0.2, 12), 'dark', 'Spine', 0.13, -0.0, -0.36, 0, 0, 0.6], ...drone(0.44, 0.6, -0.08)] },
   oles: { head: [man()], props: () => [...gorget(), [dome(0.215, 0.5).scale(1, 0.95, 1.08), 'dark', 'Head', 0, 0.215, -0.012], [ring(0.207, 0.014).scale(1, 1.08, 1).rotateX(Math.PI / 2), 'brass', 'Head', 0, 0.215, -0.008], [box(0.028, 0.05, 0.3), 'brass', 'Head', 0, 0.415, -0.02], ...goggles(0.225), ...drone(0.44, 0.62, -0.05)] },
-  alder: { head: [], cloth: 0x3d3a1c, props: () => [...empty(), [ball(0.14, 0.95, 1.15, 0.75), 'wood', 'Head', 0, 0.16, 0.075], ...eyes(0.19, 0.175, 'gold', 0.055, 0.026), [cone(0.095, 0.3, 8).rotateX(Math.PI).scale(1, 1, 0.6), 'moss', 'Head', 0, -0.02, 0.17], [horn(0.3, 0.026, 0.9), 'wood', 'Head', 0.12, 0.33, -0.02, 0, 0, -0.35], [horn(0.18, 0.018, -0.9), 'wood', 'Head', 0.2, 0.47, -0.02, 0, 0, -0.35], [horn(0.3, 0.026, -0.9), 'wood', 'Head', -0.12, 0.33, -0.02, 0, 0, 0.35], [horn(0.18, 0.018, 0.9), 'wood', 'Head', -0.2, 0.47, -0.02, 0, 0, 0.35]] },
 };
 
 // ---------- materials ----------
