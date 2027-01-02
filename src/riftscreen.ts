@@ -39,7 +39,7 @@ function info(f: RsFloor) {
 }
 function best(f: RsFloor, first: boolean) {
   const t = f.locked ? '' : first ? 'Ten rooms, a guardian in the last' : f.best >= f.rooms ? `Cleared, ${f.rooms} of ${f.rooms}` : f.best ? `Best ${f.best} of ${f.rooms}` : 'Not entered yet';
-  return t ? `<span class="rs-best">${f.again && f.tale ? '' /* v163: the ticks above say "cleared"; three texts ran off a phone */ : t}${f.again ? '<b class="rs-again"${f.tale ? ' style="margin:0"' : ''}>A chest again today</b>' : ''}</span>${f.tale && !first ? `<button type="button" class="rs-tale" data-rs-tale aria-label="The tale of this floor, ${f.tale} of 5 pages found. Read">Tale, ${f.tale} of 5</button>` : ''}` : '';
+  return t ? `<span class="rs-best">${f.again && f.tale ? '' /* v163: the ticks above say "cleared"; three texts ran off a phone */ : t}${f.again ? `<b class="rs-again"${f.tale ? ' style="margin:0"' : ''}>A chest again today</b>` : ''}</span>${f.tale && !first ? `<button type="button" class="rs-tale" data-rs-tale aria-label="The tale of this floor, ${f.tale} of 5 pages found. Read">Tale, ${f.tale} of 5</button>` : ''}` : '';
 }
 // Power against the floor's suggested power: green when it is enough, ember when it is not. The hero is on screen,
 // so the name is only in the label.
