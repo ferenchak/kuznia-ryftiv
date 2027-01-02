@@ -1,20 +1,30 @@
 /* the 3D base (town3d.ts): the scene, its waiting line, and the signs on wild land and on yards during a move */
-.b3d { position: absolute; inset: 0; background: linear-gradient(#0b1226b8, #0b122666 60%, #0b122699), #0a0f1c url(/base3d/sky.webp?v=2) var(--at, 16%) 0 / cover no-repeat; touch-action: none; }
+.b3d { position: absolute; inset: 0; background: linear-gradient(#0b1226b8, #0b122666 60%, #0b122699), #0a0f1c url(/base3d/sky.webp?v=3) var(--at, 16%) 0 / cover no-repeat; touch-action: none; }
 .b3d canvas { position: relative; display: block; width: 100%; height: 100%; }
 .b3-wait { position: absolute; left: 50%; top: 46%; translate: -50% 0; margin: 0; padding-bottom: 12px; font: 600 16px/1.3 var(--ui); color: #f3ead9; background: linear-gradient(#e08a3c 0 0) 0 100% / calc(var(--v, 0) * 100%) 4px no-repeat; }
 .b3-signs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
 .b3-signs button { position: absolute; left: 0; top: 0; pointer-events: auto; min-height: 44px; border: 0; cursor: pointer; }
-@media (max-aspect-ratio: 1) { .b3d { background: linear-gradient(#0b122640, #0b122640 60%, #0b122699), #0a0f1c url(/base3d/sky.webp?v=2) 27% 0 / auto 130% no-repeat; } }
+@media (max-aspect-ratio: 1) { .b3d { background: linear-gradient(#0b122640, #0b122640 60%, #0b122699), #0a0f1c url(/base3d/sky.webp?v=3) 27% 0 / auto 130% no-repeat; } }
 /* a phone shows the part of the sky with the ringed planet, over the Raid Gate */
 .b3d::after { content: ''; position: absolute; inset: 0 0 auto; height: 120px; background: linear-gradient(#0a0f1cd9, #0a0f1c00); pointer-events: none; }
 .b3-signs button:focus-visible { outline: 3px solid #2bd4c8; outline-offset: 2px; }
 .b3-hit { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 16px 0 12px; border-radius: 24px; background: #e08a3c; color: #1a1206; font: 700 16px/1 var(--ui); font-variant-numeric: tabular-nums; box-shadow: 0 2px 10px #0008; }
 .b3-hit svg { width: 22px; height: 22px; fill: currentColor; }
-/* yards to move to: a lit ring lying on the ground, the swap in gold, the old place grey */
-.b3-yard { --c: #2bd4c8; width: 84px; height: 56px; padding: 0; border-radius: 50%; background: radial-gradient(closest-side, #0000 48%, color-mix(in srgb, var(--c) 34%, #0000) 82%, var(--c) 86%, var(--c) 93%, #08222a 96%, #0000), radial-gradient(closest-side, var(--c) 13%, #08222a 15% 20%, #0000 22%); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 60%, #0000)); }
+/* the way to the lower lands and back */
+.b3-more { position: absolute; left: 0; top: 0; z-index: 4; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border: 2px solid #c9a45c; border-radius: 50%; background: #131f33e6; color: #f3ead9; cursor: pointer; }
+.b3-more[hidden] { display: none; }
+.b3-more svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.b3-more.up svg { rotate: 180deg; }
+.b3-more:focus-visible { outline: 3px solid #2bd4c8; outline-offset: 2px; }
+
+/* yards to move to: a thin line on the ground that goes behind the building, and one small badge at its foot; gold = the two swap, grey = the old place */
+.b3-yard { --c: #2bd4c8; width: 88px; height: 58px; padding: 0; background: none; display: grid; place-items: end center; }
+.b3-yard::before { content: ''; position: absolute; inset: 0 0 11px; border: 3px solid var(--c); border-radius: 50%; filter: drop-shadow(0 1px 1px #04101c) drop-shadow(0 0 5px color-mix(in srgb, var(--c) 70%, #0000)); mask: linear-gradient(#0000 30%, #000 72%); }
+.b3-yard svg { position: relative; width: 26px; height: 26px; padding: 4px; box-sizing: border-box; border-radius: 50%; background: #0d1a2b; border: 2px solid var(--c); fill: none; stroke: var(--c); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .b3-yard.swap { --c: #f0b545; }
-.b3-yard.from { --c: #a3abba; filter: none; }
-.b3-yard.on { --c: #fff; background: radial-gradient(closest-side, #ffffffb0 30%, #2bd4c866 80%, #fff 86%, #fff 94%, #08222a 97%, #0000); }
+.b3-yard.from { --c: #c3cad6; }
+.b3-yard.on::before { border-width: 4px; mask: none; background: radial-gradient(closest-side, #0000 62%, #2bd4c866); }
+.b3-yard.on svg { width: 32px; height: 32px; background: #2bd4c8; stroke: #06222a; border-color: #eafffb; }
 @media (prefers-reduced-motion: no-preference) { .b3-hit svg { animation: b3hit 1.6s ease-in-out infinite; transform-origin: 30% 80%; } @keyframes b3hit { 0%, 55%, 100% { rotate: 0deg; } 70% { rotate: -24deg; } 82% { rotate: 8deg; } } }
 .b3-hit { white-space: nowrap; }
 .b3-hit.first:not(.go) { border-radius: 10px; }

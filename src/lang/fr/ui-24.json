@@ -44,5 +44,7 @@
  "Five guardians in a row, one every ten rooms, as strong as on floor {0}. The first clear leaves two supply chests. Your best is room {1}.": "Cinq gardiens d’affilée, un toutes les dix salles, aussi forts qu’à l’étage {0}. La première réussite laisse deux coffres de ressources. Record : salle {1}.",
  "Five guardians in a row, one every ten rooms, as strong as on floor {0}. The first clear leaves two supply chests.": "Cinq gardiens d’affilée, un toutes les dix salles, aussi forts qu’à l’étage {0}. La première réussite laisse deux coffres de ressources.",
  "Clear floor {0}, or reach room {1} there twice, to open floor {2}.": "Videz l’étage {0}, ou atteignez-y deux fois la salle {1}, pour ouvrir l’étage {2}.",
- "Clear floor {0}, or reach room {1} there twice, to find the far side.": "Videz l’étage {0}, ou atteignez-y deux fois la salle {1}, pour trouver la face cachée."
+ "Clear floor {0}, or reach room {1} there twice, to find the far side.": "Videz l’étage {0}, ou atteignez-y deux fois la salle {1}, pour trouver la face cachée.",
+ "Back to the Keep": "Retour au donjon",
+ "See the lower lands": "Voir les terres basses"
 }
