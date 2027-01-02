@@ -1126,7 +1126,7 @@ const MS = (d: number): Ms[] => [
 const msWhat = (m: Ms) => [m.ore && `${m.oreN === 2 ? 'two' : 'a'} Rare ${ELEMENTS[m.ore].name.toLowerCase()} ore`, m.gold && `${m.gold} gold`, m.dust && `${m.dust} dust`, m.glass && `${m.glass} Minisol`].filter(Boolean).join(', ');
 // Room gold: the rift pays piles that grow over the first decade; a 50-room floor would pay about 8 times a 10-room one.
 // This brings a full floor to about 2.5 times the old pay. The tutorial floor (10 rooms) keeps full pay.
-const ROOM_GOLD_K = 0.5; // v158: a run is two and a half times as long and costs twice the energy, so a day brings as much gold as with twenty rooms
+const ROOM_GOLD_K = 0.42; // v158: a run is two and a half times as long and costs twice the energy, so a day brings about as much gold as with twenty rooms
 // Delve gold comes from the gold banked in cleared rooms; this rate keeps a floor 1 clear near its v12 pay.
 const BANK_RATE = 1; // the rift's room piles are already in real gold, Gold tooth and depth included
 // v16: the Long watch talent adds an hour of patrol per level.

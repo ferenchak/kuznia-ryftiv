@@ -10,7 +10,7 @@ const OLD = process.argv[2] === 'old';
 // `far` prints power and floor on every tenth day of a season, and the far side. Until v82 rooms 16 reached by weaker heroes on lower floors opened the next
 // floor here, which the game never did, so the days it gave for floors past 10 were too early (floor 30 on day 26, really about 46 with the numbers of then).
 // `flow` prints what comes in, goes out and lies in the purse on days 1, 7, 30 and 60 (a week's mean around the last three).
-const R50 = !process.argv.includes('rooms20'), FL = R50 ? 50 : 20, GK = +(process.env.GK ?? (R50 ? .5 : .6)), DK = +(process.env.DK ?? 2.7), NEAR = +(process.env.NEAR ?? (R50 ? 2 : 3)), XK = +(process.env.XK ?? 4), OK = +(process.env.OK ?? 1); // v158: fifty rooms a run
+const R50 = !process.argv.includes('rooms20'), FL = R50 ? 50 : 20, GK = +(process.env.GK ?? (R50 ? .42 : .6)), DK = +(process.env.DK ?? 2.7), NEAR = +(process.env.NEAR ?? (R50 ? 2 : 3)), XK = +(process.env.XK ?? 4), OK = +(process.env.OK ?? 1); // v158: fifty rooms a run
 const V62 = !['old', 'v49', 'v52', 'v53', 'v55', 'v61'].includes(process.argv[2]), WEEK_SHARDS = 12, OVER_DUST = 15, KEEP_GOLD = [2400, 3200, 4200, 5400, 7000], KEEP_ORE = [[1, 4], [1, 8], [2, 3], [2, 4], [2, 6]], MEN_ORE = [null, [0, 4], [0, 8], [1, 3], [1, 4], [1, 6], [2, 2], [2, 3], [2, 4], [2, 6]], menDust = n => 20 * n + 8 * n * n, restDust = (l, k) => (40 + 10 * l) * k;
 // v63: energy, Laurels and Minisol on the same calendar. Laurels: five fights a day, fewer for a casual player; the week's two shards and one gear chest are bought first,
 // then arena seals for the five Marshals, then the looks. Minisol: gifts, levels, floors, the clan and the week; it pays for a Legendary forging every other day, the fifth
