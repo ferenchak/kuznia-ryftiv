@@ -139,7 +139,7 @@ const closed = l => l.land >= 0 && lands[l.land].state !== 'open';
   const fires = glare(0xff5a1c, lands.length * 3), sparks = glare(0xffb050, 14), flash = glare(0xffd9a0, 1)[0], won = glare(0x4f8dff, 2);
   const EMBER = [[0xff5a1c, [.95, .16, .06]], [0x2fae52, [.10, .62, .22]], [0x7a3cff, [.42, .16, .95]]];      // red iron, pale fire in bones, violet in black rock
   fires.forEach((m, k) => m.material.color.setHex(EMBER[Math.floor(k / 3) % 3][0]));
-  function burn(t) { lands.forEach((d, i) => { const a = gateAt(d), live = d.state === 'shut' || d.state === 'siege', first = lands.findIndex(q => q.state !== 'open') === i; [[-2.45, .2, 5.3, 3.4], [2.45, .2, 5.3, 3.4], [0, -1.6, 3.1, 4.6]].forEach(([x, y, z, r], j) => { const m = fires[i * 3 + j]; m.visible = live; if (!live) return; const f = calm ? 1 : 1 + .16 * Math.sin(t * 7 + j * 2.1 + i) + .08 * Math.sin(t * 13 + j); m.position.set(a[0] + x, a[2] + z, -a[1] - y); m.scale.setScalar(r * (.94 + .06 * f)); m.material.opacity = (first ? j === 2 ? .3 * (d.hp ?? 4) / 4 : .5 : .22) * f; }); }); }
+  function burn(t) { lands.forEach((d, i) => { const a = gateAt(d), live = d.state === 'shut' || d.state === 'siege', first = lands.findIndex(q => q.state !== 'open') === i; [[-2.45, .2, 5.3, 3.4], [2.45, .2, 5.3, 3.4], [0, -1.6, 3.1, 4.6]].forEach(([x, y, z, r], j) => { const m = fires[i * 3 + j]; m.visible = live; if (!live) return; const f = calm ? 1 : 1 + .16 * Math.sin(t * 7 + j * 2.1 + i) + .08 * Math.sin(t * 13 + j); m.position.set(a[0] + x, a[2] + z, -a[1] - y); m.scale.setScalar(r * (.94 + .06 * f)); m.material.opacity = (first ? j === 2 ? .13 * (d.hp ?? 4) / 4 : .42 : .2) * f; }); }); }
   function strikeAt(x, y, z) { if (calm) return; for (const m of sparks) { const a = Math.random() * 6.28, v = 1.2 + Math.random() * 2.6; m.visible = true; move(380 + Math.random() * 220, k => { m.position.set(x + Math.cos(a) * v * out(k), z + 1.6 * Math.sin(3.14 * k) * Math.random() ** .1 + Math.abs(Math.sin(a)) * v * .5 * k, -y + .4); m.scale.setScalar(.75 * (1 - k) + .1); m.material.opacity = 1 - k * k; }, () => { m.visible = false; }); } jolt = 1; }
   function shine(m, x, y, z, r, ms) { m.visible = true; m.position.set(x, z, -y); move(ms, k => { m.scale.setScalar(r * (.35 + .65 * out(k))); m.material.opacity = calm ? 0 : (1 - k) ** 1.6; }, () => { m.visible = false; }); }
   const beams = [-2.45, 2.45].map(x => { const g = new T.PlaneGeometry(1, 1).translate(0, .5, 0), u = { uT: { value: 0 }, uC: { value: new T.Color() }, uO: { value: 0 } }, m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
@@ -175,7 +175,8 @@ const closed = l => l.land >= 0 && lands[l.land].state !== 'open';
   }
 
   function opened(d) {
-    d.state = 'open'; Object.assign(to, { az: 0, zoom: 1, x: 0, y: d.at[1] + 2 }); const s = spotOf(37 + d.i);      // both new yards come into sight for (const l of lots) if (l.land === d.i) dust(l.c[0], l.c[1], l.z, 2.6, 8); s.set(d.at[0], -d.at[1], Math.max(...d.r) * 1.15, 0);
+    d.state = 'open'; Object.assign(to, { az: 0, zoom: 1, x: 0, y: d.at[1] + 2 }); const s = spotOf(37 + d.i);      /* both new yards come into sight */
+    for (const l of lots) if (l.land === d.i) dust(l.c[0], l.c[1], l.z, 2.6, 8); s.set(d.at[0], -d.at[1], Math.max(...d.r) * 1.15, 0);
     move(1400, k => { s.w = io(k); }, () => { for (let j = 0; j < 9; j++) coverSpot(d, j).w = 0; mark(); });
   }
   const BLOWS = 4, gateAt = d => cover(d, 'g').userData.at;

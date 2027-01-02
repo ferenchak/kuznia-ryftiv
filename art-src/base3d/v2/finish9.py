@@ -1,7 +1,7 @@
 # bake + paintings -> the page: finish6.py paint land built
 import json,sys,math,os,shutil,cv2,random
 
-B,D='/tmp/w/v6/bake8/','/home/user/corner-page4/'; src=open('/tmp/w/v6/corner8.py').read(); g={'math':math}; exec(src[src.index('ROWS = ['):src.index('def wild(x, y)')],g)
+B,D='/tmp/w/v6/bake9/','/home/user/corner-page4/'; src=open('/tmp/w/v6/corner8.py').read(); g={'math':math}; exec(src[src.index('ROWS = ['):src.index('def wild(x, y)')],g)
 d=json.load(open(B+'scene.json'))
 for f in os.listdir(B):
     if f.endswith('.webp') or f=='scene-data.json': shutil.copy(B+f,D+f)
