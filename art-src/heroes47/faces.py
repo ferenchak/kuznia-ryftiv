@@ -8,7 +8,7 @@ H = dict(alder=(152,36,82), bila=(158,42,104), bohdan=(166,36,82), bor=(134,40,1
  hnat=(148,29,83), iryna=(178,38,88), ivo=(154,33,80), kael=(145,55,80), kit=(158,30,80), lada=(170,32,80), lesya=(166,32,86), lira=(200,34,82),
  marta=(152,34,84), mia=(166,48,82), mykyta=(160,86,92), myron=(180,30,84), nyx=(174,44,92), olena=(160,28,78), oles=(152,64,80), orysia=(165,30,74),
  ostap=(142,80,85), pylyp=(196,30,80), ruzha=(140,36,86), sava=(138,68,88), stepan=(159,22,79), svit=(146,38,90), taras=(147,44,75), tor=(188,56,130),
- vira=(138,34,82), vixen=(134,42,100), vovk=(144,88,82), wren=(134,34,84), yarko=(128,40,96), yevka=(128,35,81), zina=(178,42,86), zoryana=(136,52,80))
+ vira=(138,34,82), vixen=(135,45,90), vovk=(144,88,82), wren=(134,34,84), yarko=(128,40,96), yevka=(128,35,81), zina=(178,42,86), zoryana=(136,52,80))
 d = sys.argv[1]
 for k, (x, y, b) in H.items():
     i = Image.open(f'{d}/{k}.webp').convert('RGBA'); i = i.crop(i.getbbox()); fw = max(i.width, i.height * .75); q = fw / 320; pad = (fw - i.width) / 2
