@@ -10,5 +10,5 @@ for a,b in zip(sys.argv[1::2],sys.argv[2::2]):
     # one grade: canvas red to dark crimson, grass to olive, the neon a little quieter
     w=lambda c,r:np.clip(1.6-np.abs((H-c+180)%360-180)/r,0,1); f=lambda m:cv2.GaussianBlur(m,(0,0),1.2)
     red=f(w(6,11)*np.clip((S-.55)*5,0,1)*(V<.93)); green=w(78,26)*np.clip((S-.2)*4,0,1); cy=w(188,24)*np.clip((S-.3)*4,0,1)
-    h[...,0]=(H-8*red-9*green)%360; h[...,1]=S*(1-.26*green-.14*cy); h[...,2]=V*(1-.24*red-.06*green-.07*cy)
+    h[...,0]=(H-8*red-9*green)%360; h[...,1]=S*(1-.40*green-.14*cy); h[...,2]=V*(1-.24*red-.17*green-.07*cy)
     cv2.imwrite(b,(cv2.cvtColor(h,cv2.COLOR_HSV2BGR).clip(0,1)*255).astype(np.uint8))

@@ -175,13 +175,13 @@ const closed = l => l.land >= 0 && lands[l.land].state !== 'open';
   }
 
   function opened(d) {
-    d.state = 'open'; Object.assign(to, { az: 0, zoom: 1, x: 0, y: d.at[1] + 2 }); const s = spotOf(37 + d.i);      /* both new yards come into sight */
+    d.state = 'open'; Object.assign(to, { az: 0, zoom: 1, x: 0, y: d.at[1] - 2 }); const s = spotOf(37 + d.i);      /* both new yards come into sight */
     for (const l of lots) if (l.land === d.i) dust(l.c[0], l.c[1], l.z, 2.6, 8); s.set(d.at[0], -d.at[1], Math.max(...d.r) * 1.15, 0);
     move(1400, k => { s.w = io(k); }, () => { for (let j = 0; j < 9; j++) coverSpot(d, j).w = 0; mark(); });
   }
   const BLOWS = 4, gateAt = d => cover(d, 'g').userData.at;
   function siege(d) {      // the first tap: he runs down the street and leaps on the gate; every tap after that is a blow
-    const a = gateAt(d); if (d.state === 'shut') { d.state = 'siege'; d.hp = BLOWS; near(d); to.zoom = 2.3 * (H > W ? 1 : .85); to.x = 0; to.y = a[1] - 2.2;
+    const a = gateAt(d); if (d.state === 'shut') { d.state = 'siege'; d.hp = BLOWS; near(d); to.zoom = 1.8 * (H > W ? 1 : .85); to.x = 0; to.y = a[1] - 2.2;
       if (man.h && !calm) { man.at = [a[0], a[1] + 9]; man.z = a[2]; man.land = d.i; man.act = null; man.go = [{ d: { z: a[2] }, at: [a[0], a[1] + 3.2] }, { leap: [a[0], a[1] - .5, a[2] + 4.55] }]; man.h.root.visible = foot.visible = true; } }
     if (d.state !== 'siege' || (d.due = (d.due ?? 0) + 1) > BLOWS) return; if (man.h && man.at && !calm) man.go.push({ smite: () => blowOn(d) }); else blowOn(d); mark();
   }

@@ -24,5 +24,7 @@
  "Clear land": "town3d",
  "Clear the land, {0} heaps left": "town3d",
  "Win the gate": "town3d",
- "Strike the gate, {0} left": "town3d"
+ "Strike the gate, {0} left": "town3d",
+ "Back to the Keep": "Back to the Keep",
+ "See the lower lands": "See the lower lands"
 }

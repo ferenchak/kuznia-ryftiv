@@ -10,6 +10,13 @@
 .b3-signs button:focus-visible { outline: 3px solid #2bd4c8; outline-offset: 2px; }
 .b3-hit { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 16px 0 12px; border-radius: 24px; background: #e08a3c; color: #1a1206; font: 700 16px/1 var(--ui); font-variant-numeric: tabular-nums; box-shadow: 0 2px 10px #0008; }
 .b3-hit svg { width: 22px; height: 22px; fill: currentColor; }
+/* the way to the lower lands and back */
+.b3-more { position: absolute; left: 0; top: 0; z-index: 4; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border: 2px solid #c9a45c; border-radius: 50%; background: #131f33e6; color: #f3ead9; cursor: pointer; }
+.b3-more[hidden] { display: none; }
+.b3-more svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.b3-more.up svg { rotate: 180deg; }
+.b3-more:focus-visible { outline: 3px solid #2bd4c8; outline-offset: 2px; }
+
 /* yards to move to: a thin line on the ground that goes behind the building, and one small badge at its foot; gold = the two swap, grey = the old place */
 .b3-yard { --c: #2bd4c8; width: 88px; height: 58px; padding: 0; background: none; display: grid; place-items: end center; }
 .b3-yard::before { content: ''; position: absolute; inset: 0 0 11px; border: 3px solid var(--c); border-radius: 50%; filter: drop-shadow(0 1px 1px #04101c) drop-shadow(0 0 5px color-mix(in srgb, var(--c) 70%, #0000)); mask: linear-gradient(#0000 30%, #000 72%); }

@@ -15,7 +15,7 @@ export async function makeBase(stage, opts) {
   const mark = () => opts.moved();
 //LIVE//
   function opened(d) {
-    d.state = 'open'; Object.assign(to, { az: 0, zoom: 1, x: 0, y: d.at[1] + 2 }); const s = spotOf(37 + d.i);      /* both new yards come into sight */
+    d.state = 'open'; Object.assign(to, { az: 0, zoom: 1, x: 0, y: d.at[1] - 2 }); const s = spotOf(37 + d.i);      /* both new yards come into sight */
     for (const l of lots) if (l.land === d.i) dust(l.c[0], l.c[1], l.z, 2.6, 8); s.set(d.at[0], -d.at[1], Math.max(...d.r) * 1.15, 0);
     move(1400, k => { s.w = io(k); }, () => { for (let j = 0; j < 9; j++) coverSpot(d, j).w = 0; mark(); });
   }

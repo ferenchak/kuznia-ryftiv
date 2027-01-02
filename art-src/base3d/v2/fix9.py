@@ -8,6 +8,7 @@ R("let beamOn = 0, beamWon = 0, beamAt = null;","let beamOn = 0, beamWon = 0, be
 R("&& !beamWon) beamAt = gateAt(d);","&& !beamWon) { beamAt = gateAt(d); beamOf = lands.indexOf(d); }")
 R("[.12, .5, .8] : [.95, .16, .06]","[.12, .5, .8] : EMBER[beamOf % 3][1]")
 # the gate being won stands in the middle of the free part of the screen, above the buttons, the lowest one too
+R("to.zoom = 2.3 *","to.zoom = 1.8 *")
 R("to.y = a[1] + 2.6;","to.y = a[1] - 2.2;")
 R(".3 * (d.hp ?? 4) / 4 : .5 : .22",".13 * (d.hp ?? 4) / 4 : .42 : .2")      # a glow, not a veil over the iron
 open(D+'corner.js','w').write(s)
