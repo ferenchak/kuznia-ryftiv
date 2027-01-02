@@ -874,3 +874,16 @@ Same bodies, bones and attacks as v133; better shapes and surfaces, no paid gene
 - `own=0.8` in `calm.mjs` and `finish.mjs` leaves alone what is painted below or to the right of that line of the atlas. Without it the violet cape turns to steel.
 - A cape follows the legs only a little (weight .22) and bulges back at the knee, or the raised heel goes through it.
 - Her card is still the old one, without the pen in her hand.
+
+## v157: the bone serpent and the Slag Marshal
+- Serpent: `spine()` makes a round, swept blade (flat facets looked like glass); `aged(objects, at)` darkens old bone toward its joint, so the grime is in the shape and not in the sheet. Her crown is two open hoops, the upper one glows. In the shader (`uDeep` 1.7) only green parts burn green.
+- Furnace: torso, arms and helm of hero `ostap`: `plate_body.py <ostap.glb> forge-body.npz bend=24 low=.80`, made broad in `furnace()`. The hearth is a real hollow with coals; slag has a dark crust (`lava` in the shader). Its sheet is its own view, sharpened (`go1.sh` in the project files).
+- `views.html?...&painted=1` shows a figure with its sheet and wear as in the fight; `portrait3d.cjs` uses it, so a clan picture now looks like the boss itself.
+- `foes.py` errors are easy to miss: the old files stay. `go1.sh` stops on them.
+
+## v158: Stitch-9, Lumiel and Old Alder, the last heroes without a body of their own
+- No model service, no credits: `bash art-src/heroes139/kit.sh marta|svit|alder`. Every hero now has an own battle body and weapon; `herolook.ts` keeps only the looks over the class bodies.
+- Stitch-9: Danael's slim body, a plague helm made there, the syringe (`heroes127/gear.py x marta`) across the body in both hands.
+- Lumiel and Old Alder share `heroes139/robe.py` on Zinael's body: `strip()` hangs cloth cut out of the card in front of the body, `ring_()` makes a standing collar, `drop()` and `crumbs()` take the old dress away without leaving threads. Lumiel's hood is empty: a smooth black shell with two lights hides the face.
+- Alder's coat front is two such strips with the card's gold edge; the torn dress below the hem is cut off. His beard is a strip on the head bone whose edges sink into the cheeks.
+- Atlas strip below y 2048 is 512 high: picture height plus offset must stay within it.

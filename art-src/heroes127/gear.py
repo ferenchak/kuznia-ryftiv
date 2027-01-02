@@ -127,10 +127,10 @@ def bohdan():
     m.save('bohdan-mace', 60, meta={'tip': [0, 0, c]})
 
 
-def wrap():
+def wrap(c=(66, 44, 36), turn=21, slant=.22):
     """A handle bound with a strip of leather: slanting turns, dark between them."""
-    y, x = np.mgrid[0:256, 0:128].astype(float); t = (y + x * .22) / 21 % 1; r = np.random.default_rng(7).normal(0, 5, (256, 128, 1)); v = .45 + .75 * np.sin(np.pi * np.clip(t * 1.12, 0, 1)) ** .6
-    return Image.fromarray(np.clip(v[..., None] * np.array([66, 44, 36]) + r, 0, 255).astype(np.uint8))
+    y, x = np.mgrid[0:256, 0:128].astype(float); t = (y + x * slant) / turn % 1; r = np.random.default_rng(7).normal(0, 5, (256, 128, 1)); v = .45 + .75 * np.sin(np.pi * np.clip(t * 1.12, 0, 1)) ** .6
+    return Image.fromarray(np.clip(v[..., None] * np.array(c) + r, 0, 255).astype(np.uint8))
 
 
 def lamp():
@@ -244,13 +244,13 @@ def marta():
     """Stitch-9's long syringe. The card is turned so that the axis lies level; every ring of it takes its own strip of the picture, front and back alike.
     st: x along the axis, top and bottom edge, in the turned picture; `take` is where the paint comes from when a glove covers the place."""
     c = Image.new('RGBA', (900, 1180)); c.paste(Image.open(H + 'marta.webp').convert('RGBA')); im = c.rotate(-42.669, resample=Image.BICUBIC, center=(75, 640), translate=(-25, -440)).crop((0, 0, 860, 400)).resize((1720, 800), Image.LANCZOS)
-    m = Model(dict(all=(im, (40, 200, 1720, 460), (0, 0, 1680, 260))), (1680, 260)); m.fire = 1; Q = 1200.; zero = 570; n = 18; a = np.linspace(0, 2 * np.pi, n + 1)
+    m = Model(dict(all=(im, (40, 200, 1720, 460), (0, 0, 1680, 260))), (1680, 260)); m.fire = 1; Q = 1200.; zero = 640; n = 18; a = np.linspace(0, 2 * np.pi, n + 1)
     def ring(x0, t0, b0, x1, t1, b1, take=None, r=(1, 1)):
         g, uv = np.zeros((2, n + 1, 3)), np.zeros((2, n + 1, 2))
         for k, (x, t, b, s) in enumerate(((x0, t0, b0, r[0]), (x1, t1, b1, r[1]))):
-            h = (b - t) / 2; g[k, :, 0] = np.sin(a) * h * s / Q; g[k, :, 1] = np.cos(a) * h * s / Q; g[k, :, 2] = (x - zero) / Q
+            h = (b - t) / 2 * (1.14 if 655 < min(x0, x1) and max(x0, x1) < 1219 else 1); g[k, :, 0] = np.sin(a) * h * s / Q; g[k, :, 1] = np.cos(a) * h * s / Q; g[k, :, 2] = (x - zero) / Q
             px, pt, pb = (x, t, b) if take is None else take[k]; uv[k] = m.uv('all', np.full(n + 1, px), (pt + pb) / 2 - np.cos(a) * (pb - pt) / 2 * .93)
-        m.grid(g, uv, out=(0, 0, ((x0 + x1) / 2 - zero) / Q) if abs(x1 - x0) > 3 else None, flip=abs(x1 - x0) <= 3 and (b1 - t1) * r[1] < (b0 - t0) * r[0])
+        m.grid(g, uv, out=(0, 0, ((x0 + x1) / 2 - zero) / Q + (0 if abs(x1 - x0) > 3 else -1 if (b1 - t1) * r[1] < (b0 - t0) * r[0] else 1)))
     knob = [(46, 390, 398), (58, 356, 432), (80, 345, 446), (110, 343, 446), (140, 354, 434), (162, 364, 422)]
     for p, q in zip(knob[:-1], knob[1:]): ring(*p, *q)
     ring(164, 358, 422, 244, 355, 420); ring(244, 355, 420, 245, 366, 404)
@@ -260,7 +260,7 @@ def marta():
     ring(1218, 340, 402, 1392, 340, 402, take=((262, 364, 404), (468, 353, 398)), r=(1.05, 1.05)); ring(1392, 340, 402, 1394, 350, 452, r=(1.05, .9))
     ring(1394, 350, 452, 1434, 350, 452, r=(.9, .9)); ring(1434, 354, 446, 1450, 354, 446, r=(.9, .9)); ring(1450, 360, 442, 1500, 384, 426, r=(.9, .9)); ring(1500, 388, 416, 1546, 390, 412); ring(1546, 396, 406, 1702, 399, 402)
     # the hose of the card is left out: the front hand closes just there, and it came out between the fingers
-    m.save('marta-syringe', 60, meta={'tip': [0, 0, .94], 'sup': [0, 0, .62]})
+    m.save('marta-syringe', 60, meta={'tip': [0, 0, .885], 'sup': [0, 0, .58]})
 
 
 def tube(m, pts, r, box, seg=8, n=40):
@@ -435,6 +435,41 @@ def vira():
     pane('vira-page', straight('vira'), .66, .54, rod, gap=.06, bend=.07)
 
 
+def claw(m, pts, r, box, seg=8, n=24, flat=1.):
+    """A horn through points, thick where r says, pointed at its end."""
+    from scipy.interpolate import CubicSpline
+    pts = np.array(pts, float); q = np.linspace(0, 1, len(pts)); u = np.linspace(0, 1, n); c = CubicSpline(q, pts) if len(pts) > 2 else None; P3 = c(u); T = c(u, 1); T /= np.linalg.norm(T, axis=1, keepdims=True); R = np.interp(u, np.linspace(0, 1, len(r)), r)[:, None, None]
+    o = pts.mean(0) * [1, 1, 0]; o = o / max(np.linalg.norm(o), 1e-6) if np.linalg.norm(o) > .01 else np.array([1., 0, 0]); s = np.cross(T, np.cross(o, [0, 0, 1.])); s /= np.linalg.norm(s, axis=1, keepdims=True); k = np.cross(T, s); w = np.linspace(0, 2 * np.pi, seg + 1) + np.pi / 4
+    G = P3[:, None] + R * (s[:, None] * np.cos(w)[None, :, None] + flat * k[:, None] * np.sin(w)[None, :, None]); a = np.array([0, seg // 4]); d = G[0, a[0]] - P3[0]
+    nn = np.cross(G[1, 0] - G[0, 0], G[0, 1] - G[0, 0]); m.grid(G, m.patch(box, np.repeat(np.abs(np.linspace(-1, 1, seg + 1))[None], n, 0), np.repeat(u[:, None], seg + 1, 1)), flip=bool(nn @ d < 0))
+
+
+def svit():
+    """Lumiel's staff: a dark pole with brass rings and a lamp at the foot, two horns at the head and a violet flame between them."""
+    m = Model(dict(wood=(worn((52, 46, 50), (.2, .5, .8)), (0, 0, 128, 128), (0, 0, 128, 384)), brass=(worn((150, 106, 52)), (0, 0, 128, 128), (132, 0, 128, 128)), leather=(wrap(), (0, 0, 128, 256), (264, 0, 128, 256)), horn=(worn((70, 52, 74), (), 4), (0, 0, 128, 128), (396, 0, 110, 256)), flame=(crystal((58, 14, 150), (186, 96, 250)), (0, 0, 96, 256), (0, 388, 128, 120)), lamp=(crystal((20, 130, 170), (130, 240, 250)), (0, 0, 96, 256), (132, 388, 64, 64))), size=(512, 512)); b = lambda n, w=122, h=122: (n, 6, 6, w, h)
+    wood, brass, horn, fl, lamp, lea = b('wood'), b('brass'), b('horn'), ('flame', 3, 3, 93, 253), ('lamp', 3, 3, 93, 253), b('leather', 122, 250)
+    m.lathe([[.036, -1.02], [.040, 0], [.036, .74]], wood, 14); m.lathe([[.043, -.11], [.045, -.10], [.045, .11], [.043, .12]], lea, 14)
+    for z, r in ((-.97, .060), (-.70, .050), (.25, .050), (.74, .060), (.80, .054)): m.lathe([[.03, z - .022], [r, z - .018], [r * 1.06, z], [r, z + .018], [.03, z + .022]], brass, 16)
+    m.lathe([[.0, -1.20], [.035, -1.19], [.062, -1.13], [.062, -1.11]], brass, 14); m.lathe([[.048, -1.11], [.048, -1.03]], lamp, 10); m.lathe([[.066, -1.03], [.070, -1.0], [.050, -.96]], brass, 14)
+    for a in range(5): t = a * 2 * np.pi / 5; m.box([.052 * np.cos(t), .052 * np.sin(t), -1.07], [.010, .010, .05], brass)
+    m.lathe([[.045, .80], [.060, .88], [.040, .96]], horn, 12)
+    claw(m, [(0, .02, .84), (0, .11, .98), (0, .17, 1.12), (0, .15, 1.28), (0, .05, 1.43)], (.045, .056, .044, .030, .003), horn, 8, 26, .8); claw(m, [(0, -.02, .84), (0, -.10, .96), (0, -.20, 1.06), (0, -.24, 1.20), (0, -.19, 1.33)], (.045, .054, .042, .026, .003), horn, 8, 26, .8)
+    for s in (1, -1): claw(m, [(s * .02, 0, .86), (s * .08, .0, .97), (s * .10, .01, 1.08), (s * .06, .02, 1.18)], (.030, .030, .020, .002), horn, 6, 16)
+    for dx, dy, h, r in ((0, 0, 1.62, .062), (.035, .03, 1.38, .040), (-.035, -.035, 1.32, .038)): claw(m, [(dx * .3, dy * .3, .90), (dx + .02, dy - .04, 1.04), (dx * 1.6, dy + .035, .5 * (1.04 + h) - .04), (dx, dy - .03, h - .12), (dx * .5, dy + .02, h)], (.02, r, r * .9, r * .45, .002), fl, 7, 26)
+    m.save('svit-staff', 60, metal=.25, rough=.6, meta={'tip': [0, 0, 1.45], 'sup': [0, 0, .52]})
+
+
+def alder():
+    """Old Alder's staff: a haft bound in leather, a cracked violet stone in four iron claws, an iron foot with one lit ring."""
+    m = Model(dict(wrap=(wrap((58, 46, 54), 128, .5), (0, 0, 128, 256), (0, 0, 128, 384)), brass=(worn((150, 108, 54)), (0, 0, 128, 128), (132, 0, 128, 128)), iron=(worn((74, 68, 72), (.1, .9), 4), (0, 0, 128, 128), (264, 0, 128, 256)), gem=(crystal((52, 14, 140), (196, 100, 250), 9), (0, 0, 96, 256), (396, 0, 110, 256)), ring=(Image.new('RGB', (8, 8), (176, 90, 255)), (0, 0, 8, 8), (0, 390, 20, 20))), size=(512, 512)); b = lambda n, w=122, h=122: (n, 6, 6, w, h); hide, brass, iron, gem, ring = b('wrap', 122, 250), b('brass'), b('iron'), ('gem', 2, 2, 94, 254), ('ring', 1, 1, 7, 7)
+    for i in range(12): z = -.92 + i * .1375; m.lathe([[.042, z], [.047, z + .012], [.047, z + .125], [.042, z + .1375]], hide, 14)
+    for z, r in ((-.94, .058), (.735, .060), (.90, .074)): m.lathe([[.04, z - .030], [r, z - .024], [r * 1.05, z], [r, z + .024], [.04, z + .030]], brass, 16)
+    m.lathe([[0, -1.16], [.040, -1.15], [.060, -1.10], [.062, -1.07]], iron, 14); m.lathe([[.060, -1.07], [.060, -1.05]], ring, 14); m.lathe([[.062, -1.05], [.060, -.96]], iron, 14); m.lathe([[.046, .74], [.050, .90]], iron, 14); m.lathe([[.066, .92], [.085, 1.0], [.070, 1.08], [0, 1.09]], iron, 12)
+    for i in range(4):
+        t = i * np.pi / 2 + .5; c, s = np.cos(t), np.sin(t); k = (1., .9, 1.06, .94)[i]; claw(m, [(c * .05, s * .05, .94), (c * .15, s * .15, 1.04 * k + .02), (c * .175, s * .175, 1.20 * k), (c * .12, s * .12, 1.40 * k)], (.040, .046, .038, .002), iron, 4, 14, .75); claw(m, [(c * .12, s * .12, 1.03), (c * .18, s * .18, 1.0), (c * .225, s * .225, 1.06), (c * .245, s * .245, 1.14)], (.030, .026, .018, .002), iron, 4, 10, .7)
+    shard(m, [[.045, 1.05], [.125, 1.24], [.120, 1.42], [.0, 1.68]], gem, 6); m.save('alder-staff', 60, metal=.3, rough=.6, meta={'tip': [0, 0, 1.5], 'sup': [0, 0, .52]})
+
+
 def orysia():
     """v149: Orisae's smoke lantern, turned out of the card and hung by its ring from the fist, and a short brass smoke pistol."""
     C = Image.open(H + 'orysia.webp').convert('RGBA'); C = C.resize((round(C.width * 2390 / C.height), 2390), Image.LANCZOS); L = C.crop((1140, 1160, 1376, 1580)); K = 1 / 660  # two picture points to a card point; one arm is 330 card points long
@@ -477,5 +512,5 @@ def lesya():
     pane('lesya-tablet', straight('lesya'), .56, .52, rod, frame='edge')
 
 
-ALL = dict(lesya=lesya, orysia=orysia, mia=mia, vira=vira, bohdan=bohdan, halyna=halyna, marta=marta, vovk=vovk, bila=bila, yarko=yarko, myron=myron)
+ALL = dict(svit=svit, alder=alder, lesya=lesya, orysia=orysia, mia=mia, vira=vira, bohdan=bohdan, halyna=halyna, marta=marta, vovk=vovk, bila=bila, yarko=yarko, myron=myron)
 for one in sys.argv[2:] or [*ALL, 'stepan']: ALL[one]() if one in ALL else stepan(sys.argv[1])  # gear.py <stepan's picture> [which ones]
