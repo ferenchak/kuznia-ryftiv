@@ -2,7 +2,7 @@
 // The whole base as one 3D scene: a baked mesh, three paintings thrown back onto it from the painter's place, wild land that is
 // cleared by hand, buildings that change yards. No labels and no saves here: town3d.ts has them.
 import * as T from 'three';
-const AT = '/base3d/', V = 2, raw = h => new T.Color().setHex(h, T.LinearSRGBColorSpace);      // colours are ready for the screen as they are
+const AT = '/base3d/', V = 3, raw = h => new T.Color().setHex(h, T.LinearSRGBColorSpace);      // colours are ready for the screen as they are
 
 //HEAD//
 let kept = null;      // the mesh is unpacked once a visit; the renderer comes and goes with every run

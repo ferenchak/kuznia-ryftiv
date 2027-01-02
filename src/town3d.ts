@@ -114,11 +114,12 @@ export function createTown(opts: TownOpts): Town | null {
       }
     }
   }
+  const TICK = 'M5 12.500l4.500 4.500L19 7.500', SWAP = 'M4 9h14l-4-4M20 15H6l4 4', HOME = 'M5 12l7-7 7 7M7.500 11v8h9v-8', DOWN = 'M12 4v14M6 12.500l6 6 6-6';
   const HAMMER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.500 3 21 9l-2.600 3.200-2.600-2.100L7 21l-3.200-2.600 8.800-10.900L10.900 6.200z"/></svg>';
   /** what the wild land and a move ask for: one button on the next heap, one on every yard that can be taken */
   function heaps() {
     const b = base!, want: { at: P3; cls: string; html: string; say: string; run(): void }[] = [];
-    if (mv) for (const l of b.lots) { if (l.i === 3 || shut(l)) continue; const other = [...seat].find(([k, n]) => n === l.i && k !== mv!.key)?.[0]; want.push({ at: [l.c[0], l.c[1], l.z + .4], cls: `b3-yard${l.i === mv.to ? ' on' : l.i === mv.from ? ' from' : other ? ' swap' : ''}`, html: '', say: l.i === mv.from ? 'Where it stands now' : other ? 'Swap places here' : 'Free yard', run: () => choose(l.i) }); }
+    if (mv) for (const l of b.lots) { if (l.i === 3 || shut(l)) continue; const other = [...seat].find(([k, n]) => n === l.i && k !== mv!.key)?.[0] && l.on; want.push({ at: [l.c[0], l.c[1] - 1.1, l.z + .2], cls: `b3-yard${l.i === mv.to ? ' on' : l.i === mv.from ? ' from' : other ? ' swap' : ''}`, html: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${l.i === mv.to ? TICK : l.i === mv.from ? HOME : other ? SWAP : DOWN}"/></svg>`, say: l.i === mv.from ? 'Where it stands now' : other ? 'Swap places here' : 'Free yard', run: () => choose(l.i) }); }
     else { const d = front(); if (d && ours(d) && (d.state === 'shut' || d.state === 'siege')) { const a = b.gate(d.i), hit = d.state === 'siege', left = d.hp ?? b.BLOWS; want.push({ at: [a[0], a[1] - (hit ? 3.2 : 4.6), a[2]], cls: `b3-hit first${hit ? ' go' : ''}`, html: hit ? `${HAMMER}<b>Strike</b><span>${b.BLOWS - left}/${b.BLOWS}</span>` : `${HAMMER}<b>Win the gate</b>`, say: hit ? `Strike the gate, ${left} left` : 'Win the gate', run: () => { b.siege(d.i); dirty = true; } }); } }
     if (!mv) for (const d of b.lands) if (d.state === 'free') { const j = b.next(d.i), a = j < 0 ? null : b.heap(d.i, j); if (a) want.push({ at: [a[0], a[1], a[2] + 3.4], cls: 'b3-hit', html: `${HAMMER}<b>Clear land</b><span>${d.heaps - d.left}/${d.heaps}</span>`, say: `Clear the land, ${d.left} heaps left`, run: () => strike(d.i, b.next(d.i)) }); }
     const old = [...signs.children] as HTMLButtonElement[], had = old.findIndex(e => e === document.activeElement);
