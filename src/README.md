@@ -886,7 +886,7 @@ Same bodies, bones and attacks as v133; better shapes and surfaces, no paid gene
 - A cape follows the legs only a little (weight .22) and bulges back at the knee, or the raised heel goes through it.
 - Her card is still the old one, without the pen in her hand.
 
-## v159: the lamp spider and the abbot's glass
+## v162: the lamp spider and the abbot's glass
 - Spider (`lampeater()`): legs of four sleeves with bristles, a scythe for the last joint, eight black eyes with a coal in each, teeth inside the fangs, a dome of lit glass under iron tracery in place of the roof that hid the fire from the game's camera.
 - `uDeep` 1.005 is his own look in the shader: glass hot low down and sooty at the crown, fire light (`warm`) and a wet sheen (`wet`) on the shell, rust on the lantern only.
 - Abbot: glass, hands and mask are dark inside and bright along edges and cracks (`cold`), amethyst in place of pink. Two modelled faces (porcelain, ice) were tried and lost to the shard mask with the reviewer.
